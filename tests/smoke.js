@@ -22,20 +22,20 @@ await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
-// питание
-await p.click('[data-tab=food]');await p.click('[data-act=addFood][data-meal=lunch]');await p.fill('#q','гречк');await p.click('[data-act=selFood]');await p.fill('#grams','200');await p.click('[data-act=saveFood]');
-const kc=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('masa_v1'));return Math.round(Object.values(s.food)[0][0].k)});
-assert(kc===220,'food kcal computed for 200 g buckwheat (220)');
+// питание: счётчики приёмов пищи и вода
+await p.click('[data-tab=food]');await p.click('[data-act=meal][data-id=lunch][data-v="1"]');await p.click('[data-act=meal][data-id=lunch][data-v="1"]');await p.click('[data-act=meal][data-id=protein][data-v="1"]');
+const ml=await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).meals)[0]);
+assert(ml.lunch===2&&ml.protein===1,'meal counters saved (lunch x2, protein x1)');
+await p.click('[data-act=meal][data-id=lunch][data-v="-1"]');
+assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).meals)[0].lunch))===1,'meal counter decrements');
 await p.click('[data-act=water][data-v="250"]');
 assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).water)[0]))===250,'water logged');
-await p.click('[data-act=delFood]');
-assert(await p.locator('.food').count()===0,'food entry deleted');
 // прогресс и профиль
 await p.click('[data-tab=prog]');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights.slice(-1)[0].w))===77.4,'weight saved');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
-await p.click('[data-tab=me]');assert(await p.inputValue('#p_height')==='177'&&await p.inputValue('#p_age')==='35','profile defaults 177/35');
+await p.click('[data-tab=me]');assert(await p.inputValue('#p_goal')==='80','profile default goal 80');
 await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
