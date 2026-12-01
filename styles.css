@@ -17,19 +17,20 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--fon
 body{display:flex;justify-content:center}
 #app{width:100%;max-width:480px;min-height:100dvh;position:relative}
 #view{padding:0 18px calc(118px + env(safe-area-inset-bottom))}
-.num,.rt,.stat b,.ring .c b,.big,.numc{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
+.num,.rt,.stat b,.ring .c b,.big{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em}
 h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
 h3{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
 .top{padding:0 0 12px}
 .eyebrow{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
-.mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acc)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acc)}.warn{color:var(--warn)}
 svg.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin:14px 0}
 .row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 
+button,input,select,summary{touch-action:manipulation}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:var(--card2);border-radius:var(--r3);padding:13px 16px;cursor:pointer;transition:transform .12s,opacity .12s,background .2s}
 button:active{transform:scale(.96)}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -37,8 +38,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-
 .btn-d{background:var(--bad-d);color:var(--bad)}
 .btn-w{width:100%;padding:18px;font-size:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px}
 .btn-s{padding:9px 16px;font-size:13px;border-radius:999px}
-.btn-light{background:var(--acc);color:var(--on-acc)}
-input,select{font:inherit;font-weight:700;color:var(--fg);background:var(--card2);border:1.5px solid transparent;border-radius:var(--r3);padding:13px 14px;width:100%;min-width:0;transition:border-color .15s}
+input,select{font:inherit;font-size:16px;font-weight:700;color:var(--fg);background:var(--card2);border:1.5px solid transparent;border-radius:var(--r3);padding:13px 14px;width:100%;min-width:0;transition:border-color .15s}
 input::placeholder{color:var(--mut);font-weight:500}
 input:focus,select:focus{outline:0;border-color:var(--acc)}
 select option{background:#1d1d20;color:#fff}
@@ -89,8 +89,6 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 .gnum{font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}
 
 /* тренировка */
-.numc{width:38px;height:38px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:15px;flex:none}
-.numc.ok{background:var(--acc);color:var(--on-acc)}
 .ex{background:var(--card);border-radius:var(--r);margin:12px 0;overflow:hidden}
 .ex.ss{box-shadow:inset 3px 0 0 var(--acc)}
 .ex-h{display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;cursor:pointer}

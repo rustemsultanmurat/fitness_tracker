@@ -13,7 +13,7 @@ const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return i
 const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const IC = {check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
   drop:'<path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z"/>', plus:'<path d="M12 5v14M5 12h14"/>', chev:'<path d="M6 9l6 6 6-6"/>', left:'<path d="M15 6l-6 6 6 6"/>', right:'<path d="M9 6l6 6-6 6"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', flame:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>', play:'<path d="M7 4.5v15l12-7.5z"/>', swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>'};
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', play:'<path d="M7 4.5v15l12-7.5z"/>', swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>'};
 const ic = (n, s) => `<svg class="ic" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
 const topHead = (eyebrow, title) => `<div class="top"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -25,12 +25,13 @@ const Store = {
   save(s) { try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) { toast('Не удалось сохранить данные'); } }
 };
 const today0 = ymd();
+const DEFAULT_PROFILE = {weight: 76, height: 177, age: 35, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0};
 const S = Object.assign({
-  v: 1,
-  profile: {weight: 76, height: 177, age: 35, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0},
+  v: 1, profile: DEFAULT_PROFILE,
   choices: {}, session: null, workouts: [], food: {}, water: {}, weights: [{d: today0, w: 76}], recents: []
 }, Store.load() || {});
-if (S.profile.height === 178 && S.profile.age === 28) { S.profile.height = 177; S.profile.age = 35; }
+S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
+if (S.profile.height === 178 && S.profile.age === 28) { S.profile.height = 177; S.profile.age = 35; }   // миграция старых тестовых значений
 const save = () => Store.save(S);
 
 /* ---------- расчёты питания ---------- */
@@ -60,7 +61,7 @@ function defaultDay() {
   DAY_ORDER.forEach(id => { const d = (DAYS[id].wd - wd + 7) % 7; if (d < bd) { bd = d; best = id; } });
   return best;
 }
-const ui = {tab: 'train', day: defaultDay(), open: 0, foodDate: today0, rest: null, add: null, restFor: null};
+const ui = {tab: 'train', day: defaultDay(), open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -163,7 +164,7 @@ function viewTrain() {
   const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
   const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   const slots = day.slots.map((s, i) => {
-    const exId = exOf(ui.day, i), ex = EX[exId], sg = suggest(exId, s), multi = s.opts.length > 1;
+    const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
       <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
@@ -172,7 +173,7 @@ function viewTrain() {
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     <div class="chips" style="margin-top:16px">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
-      <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.slots.length} упражнений · ≈ 55 мин</div></div>${ring}</div>
+      <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div>${ring}</div>
       <button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button></div>
     <h2>План на день</h2>${slots}
     <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
@@ -180,7 +181,7 @@ function viewTrain() {
 function viewSession() {
   const ses = S.session, day = DAYS[ses.dayId], st = sessionStats(ses);
   const warm = ['5 мин лёгкого кардио', 'Суставная разминка', '1–2 разминочных подхода с лёгким весом'];
-  const cards = ses.ex.map((e, i) => exCard(ses, day, e, i)).join('');
+  const cards = ses.ex.map((e, i) => exCard(day, e, i)).join('');
   const pct = st.total ? st.sets / st.total * 100 : 0;
   return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div>
       <button class="btn-p btn-s" data-act="finish">Завершить</button></div>
@@ -191,7 +192,7 @@ function viewSession() {
     ${cards}
     <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>`;
 }
-function exCard(ses, day, e, i) {
+function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
   const head = `<div class="ex-h" data-act="open" data-i="${i}">
     <div class="grow"><div class="sm mut" style="font-weight:600">${slot.ss ? 'Суперсет · ' : ''}${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
@@ -202,7 +203,7 @@ function exCard(ses, day, e, i) {
     <span class="pl num">${slot.reps[0]}–${slot.reps[1]}</span>
     ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${s.w}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
     <input type="number" inputmode="numeric" min="0" value="${s.r}" data-in="r" data-i="${i}" data-k="${k}">
-    <button class="ck" data-act="done" data-i="${i}" data-k="${k}">${ic('check')}</button></div>`).join('');
+    <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`).join('');
   const last = sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
   return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
@@ -229,10 +230,10 @@ function viewFood() {
     const items = (S.food[d] || []).filter(e => e.meal === id);
     const kc = items.reduce((a, e) => a + e.k, 0);
     return `<div class="card"><div class="row sp"><h3>${name} <span class="mut sm num">${Math.round(kc)} ккал</span></h3><button class="btn-s btn-b" data-act="addFood" data-meal="${id}">${ic('plus', 14)} Добавить</button></div>
-      ${items.map(e => `<div class="food"><div class="grow"><div>${esc(e.name)}${e.amt ? ` <span class="mut sm">${e.amt} ${e.u || 'г'}</span>` : ''}</div><div class="sm mut">Б ${r1(e.p)} · Ж ${r1(e.f)} · У ${r1(e.c)}</div></div><b>${Math.round(e.k)}</b><button class="x" data-act="delFood" data-id="${e.id}">${ic('x')}</button></div>`).join('')}</div>`;
+      ${items.map(e => `<div class="food"><div class="grow"><div>${esc(e.name)}${e.amt ? ` <span class="mut sm">${esc(e.amt)} ${esc(e.u || 'г')}</span>` : ''}</div><div class="sm mut">Б ${r1(e.p)} · Ж ${r1(e.f)} · У ${r1(e.c)}</div></div><b>${Math.round(e.k)}</b><button class="x" data-act="delFood" data-id="${e.id}" aria-label="Удалить">${ic('x')}</button></div>`).join('')}</div>`;
   }).join('');
   return `${topHead('Дневник', 'Питание')}
-    <div class="daynav"><button data-act="fdate" data-v="-1">${ic('left')}</button><b>${d === today0 ? 'Сегодня, ' : ''}${fmtDate(d)}</b><button data-act="fdate" data-v="1" ${d >= today0 ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
+    <div class="daynav"><button data-act="fdate" data-v="-1" aria-label="Предыдущий день">${ic('left')}</button><b>${d === today0 ? 'Сегодня, ' : ''}${fmtDate(d)}</b><button data-act="fdate" data-v="1" aria-label="Следующий день" ${d >= today0 ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
     <div class="card"><div class="row"><div class="ring">${ring(tot.k / T.kcal, tot.k > T.kcal * 1.1 ? 'var(--warn)' : 'var(--acc)')}<div class="c"><b>${Math.round(tot.k)}</b><span class="sm mut">из ${T.kcal} ккал</span></div></div>
       <div class="grow"><div class="sm mut">${left >= 0 ? 'Осталось' : 'Перебор'}</div><div class="big ${left >= 0 ? 'acc' : 'warn'}">${Math.abs(Math.round(left))} <span class="sm mut" style="font-family:var(--font)">ккал</span></div>
       <div class="sm mut" style="margin-top:8px;line-height:1.35">Расход ${T.tdee} + профицит ${T.surplus} ккал</div></div></div>
@@ -367,7 +368,7 @@ const ACT = {
     if (allDone) { stopRest(); toast('Все подходы выполнены! Нажми «Завершить»'); return; }
     const nextEx = exDone ? ses.ex.findIndex(x => x.sets.some(y => !y.done)) : i;
     const nm = EX[ses.ex[nextEx].exId].n;
-    startRest(restFor(slot, e.exId), exDone ? 'дальше: ' + nm : 'подход ' + (k + 2) + ' · ' + EX[e.exId].n);
+    startRest(restFor(slot, e.exId), exDone ? 'дальше: ' + nm : 'подход ' + (e.sets.findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },
@@ -382,7 +383,7 @@ const ACT = {
   /* питание */
   fdate: (t) => { const d = addDays(ui.foodDate, +t.dataset.v); if (d <= today0) { ui.foodDate = d; render(); } },
   water: (t) => { const d = ui.foodDate; S.water[d] = Math.max(0, (S.water[d] || 0) + +t.dataset.v); save(); render(); },
-  addFood: (t) => { ui.add = {meal: t.dataset.meal, tab: t.dataset.meal === 'drink' ? 'db' : 'db', sel: null, grams: 100}; openSheet(addSheet()); fillFoodList(); },
+  addFood: (t) => { ui.add = {meal: t.dataset.meal, tab: 'db', sel: null, grams: 100}; openSheet(addSheet()); fillFoodList(); },
   atab: (t) => { ui.add.tab = t.dataset.v; ui.add.sel = null; openSheet(addSheet()); fillFoodList(); },
   selFood: (t) => { ui.add.sel = FOODS[+t.dataset.i]; ui.add.grams = 100; openSheet(addSheet()); updCalc(); },
   unsel: () => { ui.add.sel = null; openSheet(addSheet()); fillFoodList(); },
@@ -404,7 +405,8 @@ const ACT = {
     const w = num($('#wnew').value); if (w < 30 || w > 300) return toast('Введи вес в кг');
     S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w}]); save(); render(); toast('Вес записан');
   },
-  delWorkout: (t) => { if (confirm('Удалить эту тренировку из истории?')) { S.workouts = S.workouts.filter(w => w.id !== t.dataset.id); save(); render(); } },
+  delWorkout: (t) => openSheet(`<h3>Удалить тренировку?</h3><p class="mut">Запись исчезнет из истории и прогрессии весов.</p><button class="btn-d btn-w" data-act="delWorkoutOk" data-id="${esc(t.dataset.id)}">Да, удалить</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Нет</button>`),
+  delWorkoutOk: (t) => { S.workouts = S.workouts.filter(w => w.id !== t.dataset.id); save(); closeSheet(); render(); },
   /* профиль */
   saveProfile: () => {
     const p = S.profile, g = (id) => $('#p_' + id).value;
@@ -419,7 +421,8 @@ const ACT = {
     a.download = 'masa-backup-' + today0 + '.json'; a.click();
   },
   import: () => $('#file').click(),
-  reset: () => { if (confirm('Стереть ВСЕ данные без возможности восстановления?')) { localStorage.removeItem(Store.KEY); location.reload(); } }
+  reset: () => openSheet(`<h3>Стереть все данные?</h3><p class="mut">Тренировки, питание и вес будут удалены без возможности восстановления. Сначала можно скачать копию.</p><button class="btn-d btn-w" data-act="resetOk">Да, стереть всё</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`),
+  resetOk: () => { localStorage.removeItem(Store.KEY); location.reload(); }
 };
 function pickSheet(i, inSession) {
   const dayId = S.session ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
@@ -440,14 +443,17 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
-  if (k === 'w' || k === 'r') { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
-  if (k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
+  if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
+  if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
   if (t.id === 'file' && t.files[0]) {
     const fr = new FileReader();
     fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };
     fr.readAsText(t.files[0]);
   }
 });
+
+// приложение могло пролежать в фоне всю ночь — при возврате обновляем «сегодня»
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ymd() !== today0) location.reload(); });
 
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
