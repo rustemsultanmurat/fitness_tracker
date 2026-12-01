@@ -291,18 +291,21 @@ function viewStats() {
     <div class="g2" style="margin-top:14px">${tile('Тренировок', T.n)}${tile('Время', T.n ? hm(T.min) : '—')}${tile('Подходов', nfmt(T.sets))}${tile('Объём', nfmt(T.vol) + ' <small>кг</small>')}</div></div>`;
 }
 
-/* ---------- приёмы пищи: окна по 7 дней, листаются назад ---------- */
+/* ---------- приёмы пищи: календарные недели (пн–вс), листаются назад ---------- */
 const MEAL_PAGES = 26;
 function mealsCard() {
-  let mx = 5; const pageDays = (k) => Array.from({length: 7}, (_, i) => addDays(today0, i - 6 - 7 * k));
-  for (let k = 0; k < MEAL_PAGES; k++) pageDays(k).forEach(d => { mx = Math.max(mx, mealsTotal(d)); });
+  const mon0 = addDays(today0, 1 - (new Date().getDay() || 7)), weekDays = (k) => Array.from({length: 7}, (_, i) => addDays(mon0, i - 7 * k));
+  let mx = 5; for (let k = 0; k < MEAL_PAGES; k++) weekDays(k).forEach(d => { mx = Math.max(mx, mealsTotal(d)); });
+  const f = (d) => { const x = parseD(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
   let pages = '';
-  for (let k = MEAL_PAGES - 1; k >= 0; k--) {   // слева самые старые, справа — последние 7 дней
-    const days = pageDays(k), logged = days.filter(d => mealsTotal(d) > 0);
+  for (let k = MEAL_PAGES - 1; k >= 0; k--) {   // слева самые старые, справа — текущая неделя
+    const days = weekDays(k), logged = days.filter(d => mealsTotal(d) > 0);
     const avg = logged.length ? r1(logged.reduce((a, d) => a + mealsTotal(d), 0) / logged.length) : 0;
-    const f = (d) => { const x = parseD(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
-    const bars = days.map(d => { const c = mealsTotal(d); return `<div class="bc"><div class="tr"><i style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}"></i></div><span>${fmtDate(d, {weekday: 'short'})}<br><b>${parseD(d).getDate()}</b></span></div>`; }).join('');
-    pages += `<div class="wpage"><div class="sm mut" style="margin:4px 0 14px;font-weight:600">${k === 0 ? 'Последние 7 дней' : f(days[0]) + ' – ' + f(days[6])} · в среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>`;
+    const bars = days.map(d => {
+      const c = mealsTotal(d), fut = d > today0, td = d === today0;
+      return `<div class="bc"><div class="tr" ${fut ? 'style="opacity:.45"' : ''}><i style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}"></i></div><span ${td ? 'style="color:var(--acc)"' : ''}>${fmtDate(d, {weekday: 'short'})}<br><b ${td ? 'style="color:var(--acc)"' : ''}>${parseD(d).getDate()}</b></span></div>`;
+    }).join('');
+    pages += `<div class="wpage"><div class="sm mut" style="margin:4px 0 14px;font-weight:600">${k === 0 ? 'Эта неделя' : k === 1 ? 'Прошлая неделя' : f(days[0]) + ' – ' + f(days[6])} · в среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>`;
   }
   return `<div class="card"><h3>Приёмы пищи</h3><div class="weeks" id="mweeks" style="margin-top:2px">${pages}</div></div>`;
 }
