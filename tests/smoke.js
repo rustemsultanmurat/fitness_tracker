@@ -6,8 +6,12 @@ const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else consol
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
 await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto((process.env.BASE||'http://localhost:8123/'));
-assert(await p.locator('.xcard').count()>=6,'plan shows exercise cards');
+assert(await p.locator('.xcard').count()===0&&await p.locator('.wcard').count()===4,'app opens on the general training page (4 workouts, no plan expanded)');
+assert((await p.locator('.wcard .nx').count())===1,'the next workout in the cycle is marked');
+await p.click('[data-act=day][data-id=u1]');
+assert(await p.locator('.xcard').count()>=6,'plan shows exercise cards after choosing a workout');
 assert((await p.locator('.chip').allTextContents()).join('|')==='Верх A|Низ A|Верх B|Низ B','day chips are plain names');
+await p.click('[data-act=dayBack]');assert(await p.locator('.xcard').count()===0&&await p.locator('.wcard').count()===4,'"Все тренировки" returns to the general page');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
@@ -52,7 +56,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert((await p.locator('.chip.on').textContent()).trim()==='Низ A','next workout in the cycle is suggested after finishing Верх A');
+assert((await p.locator('.wcard',{has:p.locator('.nx')}).locator('b').textContent()).trim()==='Низ A','next workout in the cycle is suggested after finishing Верх A');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');

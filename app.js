@@ -59,7 +59,7 @@ function defaultDay() {   // предлагаем следующую по кру
   const last = S.workouts.length ? S.workouts[0].dayId : null, i = DAY_ORDER.indexOf(last);
   return DAY_ORDER[(i + 1) % DAY_ORDER.length];
 }
-const ui = {tab: 'train', day: defaultDay(), wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', day: null, wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -108,7 +108,7 @@ function finishSession() {
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
-  S.session = null; save(); closeSheet(); stopRest(); ui.day = defaultDay(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
+  S.session = null; save(); closeSheet(); stopRest(); ui.day = null; ui.tab = 'prog'; render(); toast('Тренировка сохранена');
 }
 
 /* ---------- таймер отдыха ---------- */
@@ -170,8 +170,20 @@ document.addEventListener('scroll', (e) => {
   if (w && w.clientWidth && w.id === 'weeks') ui.wk = Math.round(w.scrollLeft / w.clientWidth);
   if (w && w.clientWidth && w.id === 'mweeks') ui.mk = Math.round(w.scrollLeft / w.clientWidth);
 }, true);
+function trainHome() {
+  const next = defaultDay();   // следующая по кругу после последней сделанной — только подсказка
+  const cards = DAY_ORDER.map(id => {
+    const d = DAYS[id], n = d.slots.filter(x => x.ss !== 'b').length;
+    return `<button class="wcard" data-act="day" data-id="${id}"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
+      <div class="grow"><b>${d.title}</b>${id === next ? '<span class="nx">Следующая</span>' : ''}<div class="sm mut">${d.sub}</div><div class="sm mut">${n} упражнений · ≈ 55 мин</div></div><span class="mut">${ic('right', 18)}</span></button>`;
+  }).join('');
+  return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
+    <h2>Выбери тренировку</h2>${cards}
+    <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
+}
 function viewTrain() {
   if (S.session) return viewSession();
+  if (!ui.day) return trainHome();
   const day = DAYS[ui.day];
   const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
@@ -190,7 +202,8 @@ function viewTrain() {
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
-    <div class="chips" style="margin-top:16px">${chips}</div>
+    <button class="btn-s" data-act="dayBack" style="margin-top:14px">${ic('left', 14)} Все тренировки</button>
+    <div class="chips" style="margin-top:10px">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       <button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button></div>
@@ -392,6 +405,7 @@ function render() {
 const ACT = {
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
+  dayBack: () => { ui.day = null; render(); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {
     const st = ui.st, v = +t.dataset.v, now = new Date();
