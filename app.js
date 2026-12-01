@@ -55,13 +55,11 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-function defaultDay() {
-  const wd = new Date().getDay() || 7; // 1..7
-  let best = 'u1', bd = 9;
-  DAY_ORDER.forEach(id => { const d = (DAYS[id].wd - wd + 7) % 7; if (d < bd) { bd = d; best = id; } });
-  return best;
+function defaultDay() {   // предлагаем следующую по кругу тренировку после последней сделанной
+  const last = S.workouts.length ? S.workouts[0].dayId : null, i = DAY_ORDER.indexOf(last);
+  return DAY_ORDER[(i + 1) % DAY_ORDER.length];
 }
-const ui = {tab: 'train', day: defaultDay(), open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', day: defaultDay(), wk: null, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -106,7 +104,7 @@ function finishSession() {
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
-  S.session = null; save(); closeSheet(); stopRest(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
+  S.session = null; save(); closeSheet(); stopRest(); ui.day = defaultDay(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
 }
 function restFor(slot, exId) {
   if (slot.ss === 'a') return 20;
@@ -148,20 +146,32 @@ setInterval(() => {
 }, 250);
 
 /* ---------- рендер: вкладка «Тренировка» ---------- */
+const WEEKS_BACK = 26, WEEKS_AHEAD = 8, MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 function weekStrip() {
-  const now = new Date(), wd = now.getDay() || 7, mon = addDays(ymd(now), 1 - wd);
-  const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-  const cells = names.map((n, i) => {
-    const d = addDays(mon, i), plan = DAY_ORDER.find(id => DAYS[id].wd === i + 1);
-    const done = S.workouts.some(w => w.date === d);
-    return `<div class="wd ${d === today0 ? 'today' : ''} ${done ? 'done' : ''} ${plan ? 'plan' : ''}"><span>${n}</span><i class="dn">${done ? ic('check', 15) : parseD(d).getDate()}</i></div>`;
-  }).join('');
-  return `<div class="week">${cells}</div>`;
+  const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], mon0 = addDays(today0, 1 - (new Date().getDay() || 7));
+  const rng = (a, b) => { const x = parseD(a), y = parseD(b); return x.getDate() + (x.getMonth() !== y.getMonth() ? ' ' + MONTHS[x.getMonth()] : '') + ' – ' + y.getDate() + ' ' + MONTHS[y.getMonth()]; };
+  let pages = '';
+  for (let k = -WEEKS_BACK; k <= WEEKS_AHEAD; k++) {
+    const mon = addDays(mon0, 7 * k), cells = names.map((n, i) => {
+      const d = addDays(mon, i), done = S.workouts.some(w => w.date === d);
+      return `<div class="wd ${d === today0 ? 'today' : ''} ${done ? 'done' : ''}"><span>${n}</span><i class="dn">${done ? ic('check', 15) : parseD(d).getDate()}</i></div>`;
+    }).join('');
+    pages += `<div class="wpage"><div class="wlabel">${k === 0 ? 'Эта неделя' : k === -1 ? 'Прошлая неделя' : rng(mon, addDays(mon, 6))}</div><div class="week">${cells}</div></div>`;
+  }
+  return `<div class="weeks" id="weeks">${pages}</div>`;
 }
-function weekDone() { const mon = addDays(today0, 1 - (new Date().getDay() || 7)); return S.workouts.filter(w => w.date >= mon && w.date <= addDays(mon, 6)).length; }
+// прокрутка недель: по умолчанию показываем текущую, выбранную неделю запоминаем между перерисовками
+function restoreWeek() {
+  const w = $('#weeks'); if (!w) return;
+  w.scrollLeft = w.clientWidth * (ui.wk === null ? WEEKS_BACK : ui.wk);
+}
+document.addEventListener('scroll', (e) => {
+  const w = e.target;
+  if (w && w.id === 'weeks' && w.clientWidth) ui.wk = Math.round(w.scrollLeft / w.clientWidth);
+}, true);
 function viewTrain() {
   if (S.session) return viewSession();
-  const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
+  const day = DAYS[ui.day];
   const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
@@ -169,11 +179,10 @@ function viewTrain() {
       <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
-  const ring = `<div class="mring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--card3)" stroke-width="6"/><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 26 * pct / 100} 999"/></svg><b>${pct}%</b></div>`;
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     <div class="chips" style="margin-top:16px">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
-      <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div>${ring}</div>
+      <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       <button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button></div>
     <h2>План на день</h2>${slots}
     <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
@@ -293,6 +302,7 @@ function render() {
   const v = $('#view');
   v.innerHTML = ({train: viewTrain, food: viewFood, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  restoreWeek();
 }
 
 /* ---------- действия ---------- */
