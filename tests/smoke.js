@@ -37,6 +37,11 @@ assert(await p.locator('.ex.ss .rnd').count()===3,'superset shows 3 rounds with 
 for(let r=0;r<3;r++){await p.click(`[data-act=done][data-i="5"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest===null),'no rest after the first exercise of the superset (round '+(r+1)+')');
 await p.click(`[data-act=done][data-i="6"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest.total)===(r<2?60:120),'rest after superset round '+(r+1)+' is '+(r<2?60:120)+' s');}
 await p.click('[data-act=restStop]');
+// перезапуск приложения во время тренировки: сама она не открывается, есть плашка «Продолжить», данные целы
+await p.reload();await p.waitForSelector('.xcard');
+assert(await p.locator('.sesbar').count()===0&&await p.locator('[data-act=resume]').count()===1&&await p.locator('[data-act=start]').count()===0,'after relaunch the workout does not open by itself; a Resume card is shown');
+await p.click('[data-act=resume]');
+assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
