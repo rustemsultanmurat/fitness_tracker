@@ -59,7 +59,7 @@ function defaultDay() {   // предлагаем следующую по кру
   const last = S.workouts.length ? S.workouts[0].dayId : null, i = DAY_ORDER.indexOf(last);
   return DAY_ORDER[(i + 1) % DAY_ORDER.length];
 }
-const ui = {tab: 'train', day: defaultDay(), wk: null, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', day: defaultDay(), wk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -255,6 +255,40 @@ function weightChart() {
     <text x="${pl}" y="${H - 4}" style="fill:var(--mut)" font-size="10">${fmtDate(p.start, {day: 'numeric', month: 'short'})}</text><text x="${W - 6}" y="${H - 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${fmtDate(targets().end, {month: 'short', year: '2-digit'})}</text></svg>
     <div class="sm mut" style="margin-top:4px;font-weight:600">Сплошная — факт, пунктир — план (${p.weight} → ${p.goal} кг за ${p.months} мес.)</div>`;
 }
+
+/* ---------- статистика активности: месяц / год ---------- */
+const nfmt = (n) => Math.round(n).toLocaleString('ru-RU');
+const hm = (min) => Math.floor(min / 60) + ' ч ' + String(Math.round(min % 60)).padStart(2, '0') + ' м';
+function statsOf(list) {
+  return {n: list.length, min: list.reduce((a, w) => a + Math.max(0, (w.end - w.start) / 60000), 0), sets: list.reduce((a, w) => a + (w.sets || 0), 0), vol: list.reduce((a, w) => a + (w.vol || 0), 0)};
+}
+function viewStats() {
+  const st = ui.st, now = new Date(), isM = st.mode === 'm';
+  const pre = isM ? st.y + '-' + String(st.m + 1).padStart(2, '0') : String(st.y);
+  const list = S.workouts.filter(w => w.date.startsWith(pre)), T = statsOf(list);
+  const atNow = isM ? (st.y === now.getFullYear() && st.m === now.getMonth()) : st.y === now.getFullYear();
+  const title = isM ? new Date(st.y, st.m, 1).toLocaleDateString('ru-RU', {month: 'long'}) + ' ' + st.y : String(st.y);
+  let body = '';
+  if (isM) {
+    const first = new Date(st.y, st.m, 1), lead = (first.getDay() || 7) - 1, dim = new Date(st.y, st.m + 1, 0).getDate();
+    const on = new Set(list.map(w => +w.date.slice(8, 10)));
+    const hd = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'].map(n => `<div class="dh">${n}</div>`).join('');
+    const cells = Array.from({length: lead}, () => '<div></div>').join('') + Array.from({length: dim}, (_, i) => {
+      const day = i + 1, isToday = st.y === now.getFullYear() && st.m === now.getMonth() && day === now.getDate();
+      return `<div class="cd ${on.has(day) ? 'on' : ''} ${isToday ? 'today' : ''}">${day}</div>`;
+    }).join('');
+    body = `<div class="cal">${hd}${cells}</div>`;
+  } else {
+    const per = Array.from({length: 12}, (_, i) => S.workouts.filter(w => w.date.startsWith(st.y + '-' + String(i + 1).padStart(2, '0'))).length);
+    const mx = Math.max(8, ...per);
+    body = `<div class="bars" style="margin-top:6px">${per.map((k, i) => `<div class="bc"><div class="tr"><i style="height:${k / mx * 100}%;${k ? '' : 'opacity:0'}"></i></div><span>${i + 1}<br><b>${k || '·'}</b></span></div>`).join('')}</div>`;
+  }
+  const tile = (l, v) => `<div class="stat sq"><span class="sm mut">${l}</span><b>${v}</b></div>`;
+  return `<div class="card"><div class="row sp"><h3>Активность</h3><div class="chips" style="padding:0"><button class="chip ${isM ? 'on' : ''}" data-act="stMode" data-v="m">Месяц</button><button class="chip ${isM ? '' : 'on'}" data-act="stMode" data-v="y">Год</button></div></div>
+    <div class="daynav" style="margin:12px 0 10px"><button data-act="stNav" data-v="-1" aria-label="Назад">${ic('left')}</button><b>${title}</b><button data-act="stNav" data-v="1" aria-label="Вперёд" ${atNow ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
+    ${body}
+    <div class="g2" style="margin-top:14px">${tile('Тренировок', T.n)}${tile('Время', T.n ? hm(T.min) : '—')}${tile('Подходов', nfmt(T.sets))}${tile('Объём', nfmt(T.vol) + ' <small>кг</small>')}</div></div>`;
+}
 function viewProg() {
   const cw = currentWeight();
   const days = Array.from({length: 7}, (_, i) => addDays(today0, i - 6));
@@ -269,6 +303,7 @@ function viewProg() {
     <div class="card"><div class="g4"><div class="stat"><b>${cw}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal}</b><span class="sm mut">цель</span></div><div class="stat"><b>${r1(S.profile.goal - cw)}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
+    ${viewStats()}
     <div class="card"><h3>Приёмы пищи за 7 дней</h3><div class="sm mut" style="margin:4px 0 14px;font-weight:600">В среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>
     <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>`;
 }
@@ -309,6 +344,13 @@ function render() {
 const ACT = {
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
+  stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
+  stNav: (t) => {
+    const st = ui.st, v = +t.dataset.v, now = new Date();
+    if (st.mode === 'm') { const d = new Date(st.y, st.m + v, 1); if (d > new Date(now.getFullYear(), now.getMonth(), 1)) return; st.y = d.getFullYear(); st.m = d.getMonth(); }
+    else { if (st.y + v > now.getFullYear()) return; st.y += v; }
+    render();
+  },
   start: () => startSession(),
   open: (t) => { ui.open = ui.open === +t.dataset.i ? -1 : +t.dataset.i; render(); },
   pick: (t) => pickSheet(+t.dataset.i, false),
