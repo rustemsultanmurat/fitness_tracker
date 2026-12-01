@@ -28,6 +28,7 @@ assert(await p.locator('details.wk').count()===1,'workout saved to history');
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');return w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3}),'meals chart scrolls and opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('mweeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');const r=w.getBoundingClientRect();return [...w.querySelectorAll('.wpage')].some(x=>{const b=x.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1&&x.textContent.includes('Прошлая неделя')})}),'meals chart scrolls to the previous calendar week');
+assert(await p.locator('#mweeks .bc i.cnt').count()===0,'no numbers on meal bars while nothing is logged');
 assert(await p.locator('.cd.on').count()===1,'month calendar marks the workout day');
 assert((await p.locator('.stat.sq b').first().textContent()).trim()==='1','stats: 1 workout this month');
 await p.click('[data-act=stNav][data-v="-1"]');assert(await p.locator('.cd.on').count()===0,'previous month has no workouts');
@@ -50,6 +51,7 @@ assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa
 // прогресс и профиль
 await p.click('[data-tab=prog]');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights.slice(-1)[0].w))===77.4,'weight saved');
+assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','today meal bar shows the count (2)');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
 await p.click('[data-tab=me]');assert(await p.inputValue('#p_goal')==='80','profile default goal 80');
