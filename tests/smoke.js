@@ -6,7 +6,7 @@ const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else consol
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
 await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto((process.env.BASE||'http://localhost:8123/'));
-assert(await p.locator('.xcard').count()>=6,'plan shows exercise cards');
+assert(await p.locator('.xcard').count()>=6&&(await p.locator('h2').filter({hasText:'Программа тренировки'}).count())===1,'plan shows exercise cards under "Программа тренировки"');
 assert((await p.locator('.chip').allTextContents()).join('|')==='Верх A|Низ A|Верх B|Низ B','day chips are plain names');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
@@ -37,8 +37,15 @@ assert(await p.locator('.ex.ss .rnd').count()===3,'superset shows 3 rounds with 
 for(let r=0;r<3;r++){await p.click(`[data-act=done][data-i="5"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest===null),'no rest after the first exercise of the superset (round '+(r+1)+')');
 await p.click(`[data-act=done][data-i="6"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest.total)===(r<2?60:120),'rest after superset round '+(r+1)+' is '+(r<2?60:120)+' s');}
 await p.click('[data-act=restStop]');
+// перезапуск приложения во время тренировки: сама она не открывается, есть плашка «Продолжить», данные целы
+await p.reload();await p.waitForSelector('.xcard');
+assert(await p.locator('.sesbar').count()===0&&await p.locator('[data-act=resume]').count()===1&&await p.locator('[data-act=start]').count()===0,'after relaunch the workout does not open by itself; a Resume card is shown');
+await p.click('[data-act=resume]');
+assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
+assert((await p.locator('#tabs button.on').getAttribute('data-tab'))==='train'&&await p.locator('.wd.today.done').count()===1,'after finishing, the Training tab opens and today has a check');
+await p.click('[data-tab=prog]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');return w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3}),'meals chart scrolls and opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('mweeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
@@ -52,7 +59,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert((await p.locator('.chip.on').textContent()).trim()==='Низ A','next workout in the cycle is suggested after finishing Верх A');
+assert((await p.locator('.chip.on').textContent()).trim()==='Верх A','no "next workout" suggestion: the selected workout stays as chosen (Верх A)');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
