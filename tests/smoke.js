@@ -19,6 +19,7 @@ await p.click('[data-act=start]');
 await p.click('.chk input >> nth=0');
 assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/2','warm-up counter updates (2 items, no warm-up set in the list)');
 assert(await p.locator('.sr.warm').count()===1&&(await p.locator('.sr.warm .n').textContent()).trim()==='0','first exercise has a zero (warm-up) set');
+assert((await p.locator('.ex-b .hint').first().textContent()).includes('Подход 0 — разминочный')&&(await p.locator('.ex-b .hint').first().textContent()).includes('подбери рабочий вес'),'hint explains the warm-up set and the working weight');
 await p.fill('[data-in=w][data-i="0"][data-k="0"]','20');await p.click('[data-act=done][data-i="0"][data-k="0"]');
 assert(await p.locator('#rest .rt').count()===1&&await p.evaluate(()=>ui.rest.total)===60,'rest after the warm-up set is 60 s');await p.click('[data-act=restStop]');
 await p.fill('[data-in=w][data-i="0"][data-k="1"]','60');await p.fill('[data-in=r][data-i="0"][data-k="1"]','8');
