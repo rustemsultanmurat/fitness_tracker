@@ -29,6 +29,12 @@ await p.click('[data-act=restStop]');
 assert(await p.locator('#rest .restbox').count()===0,'rest timer skipped');
 {const n=await p.locator('[data-act=done][data-i="0"]').count();for(let k=2;k<n;k++){await p.click(`[data-act=done][data-i="0"][data-k="${k}"]`);if(k<n-1)assert(await p.evaluate(()=>ui.rest.total)===60,'rest after set '+(k+1)+' is 60 s');}
 assert(await p.evaluate(()=>ui.rest.total)===120,'rest between exercises is 120 s');await p.click('[data-act=restStop]');}
+// суперсет: А → сразу Б (без отдыха) → отдых 60 с; после последнего круга — 120 с
+await p.click('[data-act=open][data-i="5"]');
+assert(await p.locator('.ex.ss .rnd').count()===3,'superset shows 3 rounds with both exercises');
+for(let r=0;r<3;r++){await p.click(`[data-act=done][data-i="5"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest===null),'no rest after the first exercise of the superset (round '+(r+1)+')');
+await p.click(`[data-act=done][data-i="6"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest.total)===(r<2?60:120),'rest after superset round '+(r+1)+' is '+(r<2?60:120)+' s');}
+await p.click('[data-act=restStop]');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
