@@ -82,25 +82,29 @@ function suggest(exId, slot) {
   return {w: hitTop ? maxW + inc : maxW, up: hitTop, last};
 }
 function newSets(dayId, i, exId) {
-  const slot = DAYS[dayId].slots[i], sg = suggest(exId, slot);
-  return Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
+  const slot = DAYS[dayId].slots[i], sg = suggest(exId, slot), ex = EX[exId];
+  const work = Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
+  if (i !== 0) return work;
+  // нулевой (разминочный) подход первого упражнения: лёгкий вес — примерно половина рабочего (или пусто, если веса ещё нет)
+  const ww = ex.unit || !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
+  return [{warm: true, w: ww, r: ex.unit ? slot.reps[1] : 10, done: false}].concat(work);
 }
 function startSession() {
   const day = DAYS[ui.day];
-  S.session = {id: uid(), dayId: ui.day, start: Date.now(), warm: [false, false, false],
+  S.session = {id: uid(), dayId: ui.day, start: Date.now(), warm: [false, false],
     ex: day.slots.map((s, i) => { const exId = exOf(ui.day, i); return {exId, sets: newSets(ui.day, i, exId)}; })};
   ui.open = 0; save(); render();
 }
 function sessionStats(ses) {
   let sets = 0, vol = 0, total = 0;
-  ses.ex.forEach(e => e.sets.forEach(s => { total++; if (s.done) { sets++; vol += (s.w || 0) * s.r; } }));
+  ses.ex.forEach(e => e.sets.filter(s => !s.warm).forEach(s => { total++; if (s.done) { sets++; vol += (s.w || 0) * s.r; } }));
   return {sets, vol, total};
 }
 function finishSession() {
   const ses = S.session; if (!ses) return;
   const day = DAYS[ses.dayId];
   const exs = ses.ex.map((e, i) => ({exId: e.exId, name: EX[e.exId].n, unit: EX[e.exId].unit || 'повт',
-    sets: e.sets.filter(s => s.done).map(s => ({w: num(s.w), r: num(s.r), max: day.slots[i].reps[1]}))})).filter(e => e.sets.length);
+    sets: e.sets.filter(s => s.done && !s.warm).map(s => ({w: num(s.w), r: num(s.r), max: day.slots[i].reps[1]}))})).filter(e => e.sets.length);
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
@@ -186,13 +190,13 @@ function viewTrain() {
 }
 function viewSession() {
   const ses = S.session, day = DAYS[ses.dayId], st = sessionStats(ses);
-  const warm = ['5 мин лёгкого кардио', 'Суставная разминка', '1–2 разминочных подхода с лёгким весом'];
+  const warm = ['5 мин лёгкого кардио', 'Суставная разминка'];
   const cards = ses.ex.map((e, i) => exCard(day, e, i)).join('');
   const pct = st.total ? st.sets / st.total * 100 : 0;
   return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div></div>
       <div class="row sm" style="margin-top:10px;font-weight:700"><span class="mut">${ic('timer', 16)}</span><span id="elapsed" class="num" style="font-size:16px">${mmss((Date.now() - ses.start) / 1000)}</span><span class="mut">· ${st.sets} из ${st.total} подходов</span></div>
       <div class="pb"><i style="width:${pct}%"></i></div></div>
-    <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.filter(Boolean).length}/3</span></span>${ic('chev', 18)}</summary>
+    <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.slice(0, warm.length).filter(Boolean).length}/${warm.length}</span></span>${ic('chev', 18)}</summary>
       ${warm.map((w, i) => `<label class="chk"><input type="checkbox" data-in="warm" data-i="${i}" ${ses.warm[i] ? 'checked' : ''}> <span>${w}</span></label>`).join('')}</details>
     ${cards}
     <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>
@@ -202,11 +206,12 @@ function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
   const head = `<div class="ex-h" data-act="open" data-i="${i}">
     <div class="grow"><div class="sm mut" style="font-weight:600">${slot.ss ? 'Суперсет · ' : ''}${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
-    <div class="dots">${e.sets.map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
+    <div class="dots">${e.sets.filter(s => !s.warm).map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
   if (!open) return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}</div>`;
   const sg = suggest(e.exId, slot), unit = ex.unit || 'повт';
-  const rows = e.sets.map((s, k) => `<div class="sr ${s.done ? 'done' : ''}"><span class="n">${k + 1}</span>
-    <span class="pl num">${slot.reps[0]}–${slot.reps[1]}</span>
+  const off = e.sets.some(x => x.warm) ? 1 : 0;
+  const rows = e.sets.map((s, k) => `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${s.warm ? '0' : k + 1 - off}</span>
+    <span class="pl num">${s.warm ? 'разм.' : slot.reps[0] + '–' + slot.reps[1]}</span>
     ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${s.w}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
     <input type="number" inputmode="numeric" min="0" value="${s.r}" data-in="r" data-i="${i}" data-k="${k}">
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`).join('');
@@ -373,17 +378,18 @@ const ACT = {
     save(); closeSheet(); render();
   },
   done: (t) => {
-    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k], slot = DAYS[ses.dayId].slots[i];
+    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k];
+    const wk = (x) => x.sets.filter(y => !y.warm);   // рабочие подходы (разминочный не считается)
     s.done = !s.done; save();
     if (!s.done) { render(); return; }
-    const allDone = ses.ex.every(x => x.sets.every(y => y.done));
-    const exDone = e.sets.every(x => x.done);
-    if (exDone) { const nx = ses.ex.findIndex(x => x.sets.some(y => !y.done)); if (nx >= 0) ui.open = nx; }
+    const allDone = ses.ex.every(x => wk(x).every(y => y.done));
+    const exDone = wk(e).every(x => x.done);
+    if (exDone) { const nx = ses.ex.findIndex(x => wk(x).some(y => !y.done)); if (nx >= 0) ui.open = nx; }
     render();
     if (allDone) { stopRest(); toast('Все подходы выполнены! Нажми «Завершить»'); return; }
-    const nextEx = exDone ? ses.ex.findIndex(x => x.sets.some(y => !y.done)) : i;
+    const nextEx = exDone ? ses.ex.findIndex(x => wk(x).some(y => !y.done)) : i;
     const nm = EX[ses.ex[nextEx].exId].n;
-    startRest(exDone ? REST_EX : REST_SET, exDone ? 'дальше: ' + nm : 'подход ' + (e.sets.findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
+    startRest(exDone ? REST_EX : REST_SET, exDone ? 'дальше: ' + nm : 'подход ' + (wk(e).findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },
@@ -446,7 +452,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
   if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
-  if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
+  if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.slice(0, 2).filter(Boolean).length + '/2'; }
   if (t.id === 'file' && t.files[0]) {
     const fr = new FileReader();
     fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; o.savedAt = Date.now(); localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };

@@ -182,3 +182,5 @@ details>summary::-webkit-details-marker{display:none}
 .stat.sq{text-align:left;padding:14px}.stat.sq span{display:block;margin-bottom:6px;font-size:12px}.stat.sq b{font-size:24px}.stat.sq small{font-size:13px;font-weight:700;color:var(--mut)}
 
 .bc .tr i.cnt{font-style:normal;display:grid;place-items:end center;padding-bottom:7px;box-sizing:border-box;min-height:34px;color:var(--on-acc);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.sr.warm .n,.sr.warm .pl{color:var(--acc);opacity:.8}.sr.warm input{opacity:.85}
