@@ -16,13 +16,13 @@
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
 body{display:flex;justify-content:center}
 #app{width:100%;max-width:480px;min-height:100dvh;position:relative}
-#view{padding:calc(14px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
+#view{padding:calc(22px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
 .num,.rt,.stat b,.ring .c b,.big{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em}
 h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
 h3{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
 .top{padding:0 0 12px}
-.eyebrow{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.eyebrow{font-size:15px;font-weight:700;color:#c4c4cb;margin-bottom:4px}
 .mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acc)}.warn{color:var(--warn)}
 svg.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 
