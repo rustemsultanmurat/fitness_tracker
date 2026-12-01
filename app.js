@@ -158,14 +158,13 @@ function weekStrip() {
   return `<div class="week">${cells}</div>`;
 }
 function weekDone() { const mon = addDays(today0, 1 - (new Date().getDay() || 7)); return S.workouts.filter(w => w.date >= mon && w.date <= addDays(mon, 6)).length; }
-function thumb(exId, cls = '') { return `<div class="thumb ${cls}"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><img src="img/ex/${exId}.webp" alt="" loading="lazy" onerror="this.remove()"></div>`; }
 function viewTrain() {
   if (S.session) return viewSession();
   const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
   const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][DAYS[id].wd - 1]} · ${DAYS[id].title}</button>`).join('');
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], sg = suggest(exId, s), multi = s.opts.length > 1;
-    return `<div class="xcard">${thumb(exId)}<div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
+    return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
       <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
@@ -194,7 +193,7 @@ function viewSession() {
 }
 function exCard(ses, day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
-  const head = `<div class="ex-h" data-act="open" data-i="${i}">${thumb(e.exId)}
+  const head = `<div class="ex-h" data-act="open" data-i="${i}">
     <div class="grow"><div class="sm mut" style="font-weight:600">${slot.ss ? 'Суперсет · ' : ''}${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
     <div class="dots">${e.sets.map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
   if (!open) return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}</div>`;
@@ -206,7 +205,6 @@ function exCard(ses, day, e, i) {
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}">${ic('check')}</button></div>`).join('');
   const last = sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
   return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}<div class="ex-b">
-    ${thumb(e.exId, 'exhero')}
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(last)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
@@ -427,7 +425,7 @@ function pickSheet(i, inSession) {
   const dayId = S.session ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}">${thumb(id)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {
