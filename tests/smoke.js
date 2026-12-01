@@ -14,7 +14,9 @@ await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.c
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
 await p.click('[data-act=day][data-id=u1]');
-assert(await p.locator('.xcard').count()===7,'Верх A has 7 slots (incl. superset)');
+assert(await p.locator('.xcard').count()===6,'Верх A shows 6 exercises (superset is one card)');
+for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
+await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=start]');
 await p.click('.chk input >> nth=0');
 assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/2','warm-up counter updates (2 items, no warm-up set in the list)');
