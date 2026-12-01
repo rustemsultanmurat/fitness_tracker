@@ -21,8 +21,12 @@ assert((await p.locator('details.card summary .mut').first().textContent()).trim
 await p.fill('[data-in=w][data-i="0"][data-k="0"]','60');await p.fill('[data-in=r][data-i="0"][data-k="0"]','8');
 await p.click('[data-act=done][data-i="0"][data-k="0"]');
 assert(await p.locator('#rest .rt').count()===1,'rest timer shown after set');
+assert(await p.evaluate(()=>ui.rest.total)===60,'rest between sets is 60 s');
 await p.click('[data-act=restStop]');
 assert(await p.locator('#rest .restbox').count()===0,'rest timer skipped');
+{const n=await p.locator('[data-act=done][data-i="0"]').count();for(let k=1;k<n;k++){await p.click(`[data-act=done][data-i="0"][data-k="${k}"]`);if(k<n-1)assert(await p.evaluate(()=>ui.rest.total)===60,'rest after set '+(k+1)+' is 60 s');}
+assert(await p.evaluate(()=>ui.rest.total)===120,'rest between exercises is 120 s');await p.click('[data-act=restStop]');}
+assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');return w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3}),'meals chart scrolls and opens on the current week');

@@ -106,10 +106,6 @@ function finishSession() {
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
   S.session = null; save(); closeSheet(); stopRest(); ui.day = defaultDay(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
 }
-function restFor(slot, exId) {
-  if (slot.ss === 'a') return 20;
-  return EX[exId].t === 'c' ? 120 : 75;
-}
 
 /* ---------- таймер отдыха ---------- */
 let audioCtx;
@@ -177,7 +173,7 @@ function viewTrain() {
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>отдых ${REST_SET / 60}/${REST_EX / 60} мин</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -193,14 +189,14 @@ function viewSession() {
   const warm = ['5 мин лёгкого кардио', 'Суставная разминка', '1–2 разминочных подхода с лёгким весом'];
   const cards = ses.ex.map((e, i) => exCard(day, e, i)).join('');
   const pct = st.total ? st.sets / st.total * 100 : 0;
-  return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div>
-      <button class="btn-p btn-s" data-act="finish">Завершить</button></div>
+  return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div></div>
       <div class="row sm" style="margin-top:10px;font-weight:700"><span class="mut">${ic('timer', 16)}</span><span id="elapsed" class="num" style="font-size:16px">${mmss((Date.now() - ses.start) / 1000)}</span><span class="mut">· ${st.sets} из ${st.total} подходов</span></div>
       <div class="pb"><i style="width:${pct}%"></i></div></div>
     <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.filter(Boolean).length}/3</span></span>${ic('chev', 18)}</summary>
       ${warm.map((w, i) => `<label class="chk"><input type="checkbox" data-in="warm" data-i="${i}" ${ses.warm[i] ? 'checked' : ''}> <span>${w}</span></label>`).join('')}</details>
     ${cards}
-    <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>`;
+    <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>
+    <button class="btn-p btn-w" data-act="finish" style="margin-top:12px">Завершить тренировку</button>`;
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
@@ -220,7 +216,7 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(last)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(restFor(slot, e.exId))}</span>
+    <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
     ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
 }
 
@@ -387,7 +383,7 @@ const ACT = {
     if (allDone) { stopRest(); toast('Все подходы выполнены! Нажми «Завершить»'); return; }
     const nextEx = exDone ? ses.ex.findIndex(x => x.sets.some(y => !y.done)) : i;
     const nm = EX[ses.ex[nextEx].exId].n;
-    startRest(restFor(slot, e.exId), exDone ? 'дальше: ' + nm : 'подход ' + (e.sets.findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
+    startRest(exDone ? REST_EX : REST_SET, exDone ? 'дальше: ' + nm : 'подход ' + (e.sets.findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },
