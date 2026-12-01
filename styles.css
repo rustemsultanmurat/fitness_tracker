@@ -194,3 +194,5 @@ details>summary::-webkit-details-marker{display:none}
 .swb{width:40px;height:40px;padding:0;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;flex:none}.swb svg{width:16px;height:16px}
 .sws{display:flex;flex-direction:column;gap:6px;flex:none}
 .swp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-size:13px}.swp svg{width:14px;height:14px}
+
+.sring{width:30px;height:30px;flex:none}
