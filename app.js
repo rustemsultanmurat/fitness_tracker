@@ -180,19 +180,18 @@ function viewTrain() {
   const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
   const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
+  const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
   const slots = day.slots.map((s, i) => {
     if (s.ss === 'b') return '';
     num++;
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
-      return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
-      <div class="row wrap" style="gap:8px">${s.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i}"><span>Заменить А</span><i>${ic('swap', 15)}</i></button>` : ''}${s2.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i + 1}"><span>Заменить Б</span><i>${ic('swap', 15)}</i></button>` : ''}</div></div></div>`;
+      return `<div class="xcard"><div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${meta(s, ex)}</div>
+        <div class="sws">${s.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${s2.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
     }
-    return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
-      ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
+    return `<div class="xcard"><div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
+      ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}

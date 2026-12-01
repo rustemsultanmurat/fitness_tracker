@@ -188,5 +188,9 @@ details>summary::-webkit-details-marker{display:none}
 .rnd{margin-top:6px}.rnd .rh{font-size:12px;font-weight:800;color:var(--acc);margin:12px 0 2px}.rnd .rl{font-size:12px;font-weight:700;color:var(--mut);margin:6px 0 -2px}
 
 /* программа внутри одной карточки с названием и кнопкой «Начать» */
-.goal .plan{margin-top:16px}.goal .plan .xcard:first-child{margin-top:0}.goal .plan .xcard:last-child{margin-bottom:0}
-.goal .xcard{background:var(--card2)}.goal .xbar{background:var(--card3)}
+.goal .plan{margin-top:16px}.goal .xcard{background:none;border-radius:0;padding:14px 0;margin:0;border-top:1px solid var(--line);align-items:center;gap:12px}
+.goal .plan .xcard:last-child{padding-bottom:0}
+.xm2{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--mut);margin-top:6px}.xm2 span{display:inline-flex;align-items:center;gap:5px}.xm2 .ic{color:var(--acc)}
+.swb{width:40px;height:40px;padding:0;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;flex:none}.swb svg{width:16px;height:16px}
+.sws{display:flex;flex-direction:column;gap:6px;flex:none}
+.swp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-size:13px}.swp svg{width:14px;height:14px}
