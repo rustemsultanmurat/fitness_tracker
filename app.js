@@ -242,8 +242,7 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
-    ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
+    ${slot.opts.length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
 }
 // суперсет: два упражнения идут по кругу — подход A, сразу подход B, затем отдых (1 мин); после последнего круга — 2 мин
 function ssCard(day, ses, i) {
@@ -260,7 +259,6 @@ function ssCard(day, ses, i) {
     <div>${exA.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${exB.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>Вес, кг</span><span>Факт, повт</span><span></span></div>${rounds}
-    <div class="sm mut" style="margin-top:8px;font-weight:600">${ic('timer', 14)} Сначала А, сразу Б, потом отдых ${mmss(REST_SET)}; после последнего круга — ${mmss(REST_EX)}</div>
     <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
 }
 

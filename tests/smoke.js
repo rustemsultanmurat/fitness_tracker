@@ -30,6 +30,7 @@ assert((await p.evaluate(()=>S.group))==='3'&&(await p.locator('.chip.on[data-ac
 await p.click('[data-act=group][data-g="4"]');
 await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=start]');
+assert(!(await p.locator('.ex-b').first().textContent()).includes('Отдых'),'no rest text inside the exercise card during a workout');
 await p.click('.chk input >> nth=0');
 assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/2','warm-up counter updates (2 items, no warm-up set in the list)');
 assert(await p.locator('.sr.warm').count()===1&&(await p.locator('.sr.warm .n').textContent()).trim()==='0','first exercise has a zero (warm-up) set');
