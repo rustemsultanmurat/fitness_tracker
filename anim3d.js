@@ -9,62 +9,145 @@
   const L = {th: .43, sh: .43, ua: .30, fa: .27}, HIPW = .09, SHW = .2;
 
   /* ---------- материалы ---------- */
-  const SKIN = 0x8c9eba, MUSC = 0x9db0cd;
-  const skin = new T.MeshStandardMaterial({color: SKIN, roughness: .7, metalness: .02});
+  T.ColorManagement.enabled = true;
+  const SKIN = 0x8b95a8, MUSC = 0x929cb0;
+  const skin = new T.MeshStandardMaterial({color: SKIN, roughness: .62, metalness: 0});
+  const hair = new T.MeshStandardMaterial({color: 0x2b2420, roughness: .9});
+  const shoe = new T.MeshStandardMaterial({color: 0x20242b, roughness: .7}), sole = new T.MeshStandardMaterial({color: 0x4a525f, roughness: .8});
+  const eyeM = new T.MeshStandardMaterial({color: 0x15181d, roughness: .4});
+  const bump = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 64);
+    for (let x = 0; x < 256; x += 2) { const v = 122 + Math.random() * 14; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 2 + Math.random() * 3, 64); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 1); return t;
+  })();
   const KEYS = ['chest','front_delt','side_delt','rear_delt','biceps','triceps','forearm','lats','traps','mid_back','abs','erector','glutes','quads','hamstrings','calves'];
-  const MUS = {}; KEYS.forEach(k => MUS[k] = new T.MeshStandardMaterial({color: MUSC, roughness: .55, metalness: .02}));
+  const MUS = {}; KEYS.forEach(k => MUS[k] = new T.MeshStandardMaterial({color: MUSC, roughness: .5, metalness: 0, bumpMap: bump, bumpScale: .07}));
   const RULES = [[/верх груди|грудь/i,['chest']],[/трицепс/i,['triceps']],[/бицепс бедра/i,['hamstrings']],[/бицепс|брахиалис/i,['biceps']],[/передн/i,['front_delt']],
     [/средн/i,['side_delt']],[/задн/i,['rear_delt']],[/плечи/i,['front_delt','side_delt']],[/широчайш/i,['lats']],[/середина спины|ромбовид/i,['mid_back']],[/трапец/i,['traps']],
     [/предплеч/i,['forearm']],[/квадрицепс/i,['quads']],[/ягодиц/i,['glutes']],[/икр|камбал/i,['calves']],[/пресс|^кор/i,['abs']],[/разгибатели спины/i,['erector']]];
   const keysOf = list => { const s = new Set(); list.forEach(n => { const r = RULES.find(r => r[0].test(n)); if (r) r[1].forEach(k => s.add(k)); }); return s; };
 
-  /* ---------- фигура ---------- */
-  const sph = new T.SphereGeometry(1, 20, 14);
-  const ell = (par, mat, p, r) => { const m = new T.Mesh(sph, mat); m.position.set(p[0], p[1], p[2]); m.scale.set(r[0], r[1], r[2]); par.add(m); return m; };
-  const cap = (par, mat, r, len, cy) => { const m = new T.Mesh(new T.CapsuleGeometry(r, Math.max(.01, len - 2 * r), 4, 12), mat); m.position.y = cy; par.add(m); return m; };
+  /* ---------- геометрия: лофт эллиптических сечений ---------- */
+  function cr(a, f) { // Catmull-Rom по массиву чисел
+    const n = a.length, i = Math.min(n - 2, Math.max(0, Math.floor(f))), t = f - i;
+    const p0 = a[Math.max(0, i - 1)], p1 = a[i], p2 = a[i + 1], p3 = a[Math.min(n - 1, i + 2)];
+    return .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  }
+  function loftGeo(prof, seg = 24) { // prof: [y, rx, rz, cx, cz]
+    const n = prof.length, R = Math.max(10, n * 4), pos = [], uv = [], idx = [];
+    const col = k => prof.map(p => p[k || 0]);
+    const cols = [0, 1, 2, 3, 4].map(col);
+    for (let i = 0; i < R; i++) {
+      const f = i / (R - 1) * (n - 1), y = cr(cols[0], f), rx = Math.max(.0005, cr(cols[1], f)), rz = Math.max(.0005, cr(cols[2], f)), cx = cr(cols[3], f), cz = cr(cols[4], f);
+      for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2; pos.push(cx + rx * Math.cos(a), y, cz + rz * Math.sin(a)); uv.push(j / seg, i / (R - 1)); }
+    }
+    for (let i = 0; i < R - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  const shade = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+  const mat = k => typeof k === 'string' ? (k === 'skin' ? skin : MUS[k]) : k;
+  function body(par, m, prof, p = [0, 0, 0], rot) { const x = shade(new T.Mesh(loftGeo(prof), mat(m))); x.position.set(p[0], p[1], p[2]); if (rot) x.rotation.set(rot[0], rot[1], rot[2]); par.add(x); return x; }
+  function fus(par, key, p, len, rx, rz, o = {}) { // веретенообразная мышца, тянется вниз (или вверх при o.up)
+    const a = o.a || .45, N = 9, pr = [];
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), tt = Math.pow(t, Math.log(.5) / Math.log(a)), r = Math.pow(Math.max(0, Math.sin(Math.PI * tt)), .7); pr.push([-t * len, rx * r, rz * r, 0, 0]); }
+    return body(par, key, pr, p, o.up ? [Math.PI, 0, o.rz || 0] : o.r);
+  }
+  const sph = new T.SphereGeometry(1, 24, 16);
+  function ell(par, m, p, r, rot) { const x = shade(new T.Mesh(sph, mat(m))); x.position.set(p[0], p[1], p[2]); x.scale.set(r[0], r[1], r[2]); if (rot) x.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0); par.add(x); return x; }
   const grp = (par, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); par.add(g); return g; };
 
+  /* ---------- сцена ---------- */
   const scene = new T.Scene();
-  scene.add(new T.HemisphereLight(0xdfe8ff, 0x20242c, .95));
-  const sun = new T.DirectionalLight(0xffffff, .9); sun.position.set(2, 4, 3); scene.add(sun);
-  const back = new T.DirectionalLight(0x88aaff, .35); back.position.set(-3, 2, -3); scene.add(back);
-  const floor = new T.Mesh(new T.CircleGeometry(1.5, 48), new T.MeshStandardMaterial({color: 0x1c232d, roughness: 1}));
-  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x1a1e26, .5));
+  const sun = new T.DirectionalLight(0xfff4e8, .95); sun.position.set(2.2, 4.5, 3); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: .5, far: 12}); sun.shadow.bias = -.0006; sun.shadow.radius = 4;
+  scene.add(sun);
+  const rim = new T.DirectionalLight(0x7aa2ff, .6); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const fill = new T.DirectionalLight(0xffffff, .25); fill.position.set(-3, 1, 3); scene.add(fill);
+  const floor = new T.Mesh(new T.CircleGeometry(1.7, 64), new T.MeshStandardMaterial({color: 0x0a0e13, roughness: 1}));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const ring = new T.Mesh(new T.RingGeometry(1.68, 1.72, 64), new T.MeshBasicMaterial({color: 0x2c3646})); ring.rotation.x = -Math.PI / 2; ring.position.y = .002; scene.add(ring);
 
+  /* ---------- фигура (мужской атлетичный манекен ~177 см) ---------- */
   const F = {};
   F.root = grp(scene, 0, .94, 0);
   F.pel = grp(F.root, 0, 0, 0);
-  ell(F.pel, skin, [0, .04, 0], [.15, .1, .1]); ell(F.pel, skin, [0, .14, 0], [.135, .14, .095]);
-  ell(F.pel, MUS.abs, [0, .15, .085], [.07, .13, .035]);
-  [1, -1].forEach(s => { ell(F.pel, MUS.erector, [s * .045, .12, -.085], [.035, .12, .03]); ell(F.pel, MUS.glutes, [s * .085, -.01, -.085], [.085, .09, .07]); });
+  // таз и поясница
+  body(F.pel, 'skin', [[-.12,.01,.01,0,0],[-.09,.1,.085,0,-.012],[-.04,.165,.11,0,-.014],[.03,.168,.112,0,-.012],[.1,.15,.104,0,0],[.18,.14,.098,0,.002],[.25,.146,.102,0,.004],[.27,.01,.01,0,.004]]);
   F.chest = grp(F.pel, 0, .22, 0);
-  ell(F.chest, skin, [0, .15, 0], [.185, .2, .115]);
+  // грудная клетка и плечевой пояс
+  body(F.chest, 'skin', [[-.04,.01,.01,0,.004],[-.02,.145,.1,0,.004],[.04,.158,.108,0,.008],[.12,.178,.118,0,.012],[.2,.19,.118,0,.008],[.27,.17,.1,0,-.004],[.33,.115,.078,0,-.014],[.38,.06,.056,0,-.014],[.4,.01,.01,0,-.014]]);
   [1, -1].forEach(s => {
-    ell(F.chest, MUS.chest, [s * .09, .19, .09], [.095, .08, .05]);
-    ell(F.chest, MUS.lats, [s * .125, .1, -.07], [.075, .14, .04]);
-    ell(F.chest, MUS.mid_back, [s * .06, .18, -.1], [.06, .07, .03]);
+    ell(F.chest, 'skin', [s * .135, .275, -.012], [.085, .045, .06], [0, 0, -s * .25]);          // ключица/надплечье
+    // грудные: верхний и нижний пучки
+    ell(F.chest, 'chest', [s * .082, .215, .098], [.088, .05, .034], [0, s * .12, s * .28]);
+    ell(F.chest, 'chest', [s * .088, .15, .108], [.097, .055, .032], [0, s * .08, -s * .14]);
+    ell(F.chest, 'chest', [s * .15, .19, .075], [.04, .06, .035], [0, 0, 0]);
+    // широчайшая, ромбовидная, подостная
+    ell(F.chest, 'lats', [s * .125, .06, -.07], [.062, .17, .034], [0, 0, -s * .28]);
+    ell(F.chest, 'lats', [s * .15, .2, -.075], [.04, .03, .03]);
+    ell(F.chest, 'mid_back', [s * .13, .235, -.098], [.065, .05, .022], [0, 0, s * .2]);
+    ell(F.chest, 'mid_back', [s * .05, .17, -.108], [.045, .075, .02], [0, 0, s * .1]);
+    // трапеция: верх, середина, низ
+    ell(F.chest, 'traps', [s * .075, .325, -.045], [.09, .035, .032], [0, 0, -s * .32]);
+    ell(F.chest, 'traps', [s * .055, .235, -.108], [.085, .06, .02], [0, 0, -s * .12]);
+    ell(F.chest, 'traps', [s * .03, .1, -.108], [.05, .11, .018], [0, 0, 0]);
+    // пресс (прямая + косые), поясничные разгибатели, ягодицы
+    [.065, .125, .185].forEach((y, k) => ell(F.pel, 'abs', [s * .032, y, .099 - k * 0], [.031, .027, .018]));
+    ell(F.pel, 'abs', [s * .032, .245, .1], [.033, .03, .018]);
+    ell(F.pel, 'abs', [s * .122, .14, .03], [.024, .09, .055], [0, 0, s * .12]);
+    fus(F.pel, 'erector', [s * .042, .28, -.088], .36, .036, .03, {up: false, r: [Math.PI, 0, 0], a: .5});
+    ell(F.pel, 'glutes', [s * .088, -.02, -.1], [.092, .088, .066], [.2, 0, 0]);
+    ell(F.pel, 'glutes', [s * .13, .06, -.068], [.05, .055, .04]);
   });
-  ell(F.chest, MUS.traps, [0, .31, -.065], [.11, .06, .05]);
-  F.neck = grp(F.chest, 0, .33, 0); cap(F.neck, skin, .045, .12, .03);
-  F.head = grp(F.neck, 0, .1, 0); ell(F.head, skin, [0, .1, 0], [.095, .115, .105]); ell(F.head, skin, [0, .08, .1], [.02, .025, .02]);
+  // шея и голова
+  F.neck = grp(F.chest, 0, .36, 0);
+  body(F.neck, 'skin', [[-.03,.065,.06,0,-.01],[.03,.052,.052,0,0],[.1,.05,.05,0,.004],[.14,.045,.045,0,.01]]);
+  F.head = grp(F.neck, 0, .1, 0);
+  ell(F.head, 'skin', [0, .115, -.006], [.088, .108, .098]);          // череп
+  ell(F.head, 'skin', [0, .045, .03], [.074, .062, .082]);            // челюсть
+  ell(F.head, 'skin', [0, .016, .074], [.032, .028, .03]);            // подбородок
+  ell(F.head, 'skin', [0, .078, .097], [.014, .028, .022], [.2, 0, 0]); // нос
+  ell(F.head, 'skin', [0, .108, .086], [.062, .014, .022]);           // надбровье
+  ell(F.head, hair, [0, .15, -.014], [.093, .08, .1]);                // волосы
+  [1, -1].forEach(s => { ell(F.head, 'skin', [s * .092, .085, 0], [.011, .03, .02]); ell(F.head, eyeM, [s * .032, .098, .092], [.008, .008, .006]); });
 
   F.arm = [1, -1].map(s => {
-    const ua = grp(F.chest, s * SHW, .25, 0), fa = grp(ua, 0, -L.ua, 0);
-    cap(ua, skin, .042, L.ua, -L.ua / 2); cap(fa, skin, .034, L.fa, -L.fa / 2);
-    ell(ua, skin, [0, 0, 0], [.055, .055, .055]);
-    ell(ua, MUS.front_delt, [0, -.035, .04], [.05, .065, .04]); ell(ua, MUS.side_delt, [s * .04, -.035, 0], [.04, .07, .05]); ell(ua, MUS.rear_delt, [0, -.035, -.042], [.05, .065, .04]);
-    ell(ua, MUS.biceps, [0, -.14, .03], [.04, .1, .04]); ell(ua, MUS.triceps, [0, -.14, -.036], [.045, .11, .042]);
-    ell(fa, MUS.forearm, [0, -.07, 0], [.04, .1, .04]); ell(fa, skin, [0, -.285, 0], [.038, .05, .028]);
+    const ua = grp(F.chest, s * .2, .25, 0), fa = grp(ua, 0, -L.ua, 0);
+    body(ua, 'skin', [[.03,.036,.036,0,0],[0,.048,.046,0,0],[-.06,.042,.04,0,0],[-.16,.038,.036,0,0],[-.26,.033,.032,0,0],[-.31,.03,.03,0,0]]);
+    ell(ua, 'skin', [0, 0, 0], [.056, .056, .056]);
+    // дельты
+    fus(ua, 'front_delt', [0, .045, .033], .16, .03, .029, {a: .3});
+    fus(ua, 'side_delt', [s * .04, .05, 0], .16, .027, .042, {a: .3});
+    fus(ua, 'rear_delt', [0, .045, -.036], .16, .031, .029, {a: .3});
+    // бицепс (две головки), трицепс (три головки)
+    fus(ua, 'biceps', [s * .013, -.04, .034], .23, .024, .032, {a: .45}); fus(ua, 'biceps', [-s * .013, -.04, .032], .23, .022, .03, {a: .42});
+    fus(ua, 'triceps', [s * .028, -.04, -.032], .23, .03, .032, {a: .4}); fus(ua, 'triceps', [-s * .006, -.035, -.038], .25, .032, .032, {a: .4});
+    // предплечье + кисть
+    body(fa, 'skin', [[.03,.036,.036,0,0],[0,.04,.04,0,0],[-.05,.04,.04,0,0],[-.12,.034,.032,0,0],[-.2,.026,.025,0,0],[-.27,.022,.02,0,0]]);
+    ell(fa, 'skin', [0, 0, 0], [.04, .04, .04]);
+    fus(fa, 'forearm', [0, -.008, .012], .22, .038, .034, {a: .25}); fus(fa, 'forearm', [s * .006, -.008, -.016], .21, .033, .03, {a: .25});
+    ell(fa, 'skin', [0, -.305, .006], [.04, .045, .022]);                                   // ладонь
+    for (let k = 0; k < 4; k++) ell(fa, 'skin', [(k - 1.5) * .02, -.345, .022], [.01, .026, .012]);   // пальцы (сжатые)
+    ell(fa, 'skin', [-s * .036, -.31, .02], [.012, .03, .012], [0, 0, -s * .5]);            // большой палец
     return {ua, fa};
   });
   F.leg = [1, -1].map(s => {
     const th = grp(scene, s * HIPW, .94, 0), sh = grp(th, 0, -L.th, 0), foot = grp(scene, 0, 0, 0);
-    cap(th, skin, .07, L.th, -L.th / 2); cap(sh, skin, .05, L.sh, -L.sh / 2); ell(th, skin, [0, -L.th, 0], [.058, .058, .058]);
-    ell(th, MUS.quads, [0, -.2, .04], [.075, .18, .065]); ell(th, MUS.hamstrings, [0, -.2, -.04], [.07, .17, .06]);
-    ell(sh, MUS.calves, [0, -.13, -.035], [.055, .11, .05]);
-    const fm = new T.Mesh(new T.BoxGeometry(.09, .06, .25), skin); fm.position.set(0, -.045, .07); foot.add(fm);
+    body(th, 'skin', [[.02,.07,.07,0,0],[0,.086,.084,0,-.004],[-.1,.082,.08,0,0],[-.2,.068,.068,0,.004],[-.33,.052,.054,0,.006],[-.43,.046,.046,0,0]]);
+    ell(th, 'skin', [0, -L.th, 0], [.06, .06, .06]);
+    fus(th, 'quads', [0, -.04, .062], .33, .04, .036, {a: .5}); fus(th, 'quads', [s * .06, -.05, .038], .34, .045, .044, {a: .4}); fus(th, 'quads', [-s * .05, -.12, .046], .26, .042, .038, {a: .7});
+    fus(th, 'hamstrings', [s * .036, -.04, -.052], .36, .043, .04, {a: .45}); fus(th, 'hamstrings', [-s * .036, -.04, -.052], .36, .041, .037, {a: .45});
+    body(sh, 'skin', [[.03,.046,.046,0,0],[0,.05,.05,0,0],[-.1,.046,.05,0,-.012],[-.22,.036,.038,0,-.004],[-.34,.03,.03,0,.002],[-.43,.027,.027,0,0]]);
+    fus(sh, 'calves', [-s * .026, -.01, -.044], .27, .04, .038, {a: .3}); fus(sh, 'calves', [s * .026, -.01, -.04], .25, .037, .034, {a: .3}); fus(sh, 'calves', [0, -.1, -.03], .24, .034, .028, {a: .4});
+    // стопа: кроссовок
+    ell(foot, shoe, [0, -.04, .075], [.046, .042, .125]); ell(foot, shoe, [0, -.025, -.012], [.04, .05, .05]);
+    const so = new T.Mesh(new T.BoxGeometry(.09, .022, .27), sole); so.position.set(0, -.078, .07); foot.add(so);
     return {th, sh, foot};
   });
+  F.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  F.leg.forEach(l => { l.th.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); l.foot.traverse(o => { if (o.isMesh) o.castShadow = true; }); });
 
   /* ---------- IK ---------- */
   const _x = new T.Vector3(), _m = new T.Matrix4();
@@ -198,6 +281,8 @@
     try {
       renderer = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: false});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0, 0);
+      renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .72;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
       const c = renderer.domElement; c.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';
       let drag = null;
       c.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; c.setPointerCapture(e.pointerId); });
@@ -263,8 +348,8 @@
     const c = an.ct === 'A' ? 1 - t : t, pulse = .5 + .5 * Math.sin(time * 5);
     KEYS.forEach(k => {
       const m = MUS[k];
-      if (cur.p.has(k)) { m.color.setHex(0xff3b3b); m.emissive.setHex(0xff1a1a); m.emissiveIntensity = .25 + .55 * c + .08 * pulse; }
-      else if (cur.s.has(k)) { m.color.setHex(0xffa63d); m.emissive.setHex(0xff8a00); m.emissiveIntensity = .12 + .3 * c; }
+      if (cur.p.has(k)) { m.color.setHex(0xd4202a); m.emissive.setHex(0xff1010); m.emissiveIntensity = .18 + .5 * c + .06 * pulse; }
+      else if (cur.s.has(k)) { m.color.setHex(0xe08a1e); m.emissive.setHex(0xff7a00); m.emissiveIntensity = .1 + .25 * c; }
       else { m.color.setHex(MUSC); m.emissive.setHex(0); m.emissiveIntensity = 0; }
     });
   }
