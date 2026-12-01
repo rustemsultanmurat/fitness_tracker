@@ -13,3 +13,7 @@ create policy "own snapshot" on public.snapshots
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Права для вошедшего пользователя (в новых проектах Supabase они не выдаются таблице автоматически).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.snapshots to authenticated;
