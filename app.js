@@ -173,7 +173,7 @@ function viewTrain() {
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>отдых ${REST_SET / 60}/${REST_EX / 60} мин</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
