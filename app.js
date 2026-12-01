@@ -303,7 +303,7 @@ function mealsCard() {
     const avg = logged.length ? r1(logged.reduce((a, d) => a + mealsTotal(d), 0) / logged.length) : 0;
     const bars = days.map(d => {
       const c = mealsTotal(d), fut = d > today0, td = d === today0;
-      return `<div class="bc"><div class="tr" ${fut ? 'style="opacity:.45"' : ''}><i style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}"></i></div><span ${td ? 'style="color:var(--acc)"' : ''}>${fmtDate(d, {weekday: 'short'})}<br><b ${td ? 'style="color:var(--acc)"' : ''}>${parseD(d).getDate()}</b></span></div>`;
+      return `<div class="bc"><div class="tr" ${fut ? 'style="opacity:.45"' : ''}><i class="${c > 0 ? 'cnt' : ''}" style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}">${c > 0 ? c : ''}</i></div><span ${td ? 'style="color:var(--acc)"' : ''}>${fmtDate(d, {weekday: 'short'})}<br><b ${td ? 'style="color:var(--acc)"' : ''}>${parseD(d).getDate()}</b></span></div>`;
     }).join('');
     pages += `<div class="wpage"><div class="sm mut" style="margin:4px 0 14px;font-weight:600">${k === 0 ? 'Эта неделя' : k === 1 ? 'Прошлая неделя' : f(days[0]) + ' – ' + f(days[6])} · в среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>`;
   }
