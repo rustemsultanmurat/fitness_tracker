@@ -22,9 +22,10 @@ const Store = {
 const today0 = ymd();
 const S = Object.assign({
   v: 1,
-  profile: {weight: 76, height: 178, age: 28, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0},
+  profile: {weight: 76, height: 177, age: 35, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0},
   choices: {}, session: null, workouts: [], food: {}, water: {}, weights: [{d: today0, w: 76}], recents: []
 }, Store.load() || {});
+if (S.profile.height === 178 && S.profile.age === 28) { S.profile.height = 177; S.profile.age = 35; }
 const save = () => Store.save(S);
 
 /* ---------- расчёты питания ---------- */
@@ -195,7 +196,7 @@ function exCard(ses, day, e, i) {
   const last = sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
   return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}<div class="ex-b">
     <div class="animbox" data-anim="${e.exId}"></div>
-    <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag">${esc(m)}</span>`).join('')}</div>
+    <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:4px 0">${esc(ex.tip)}</div>
     <div class="hint">${esc(last)}${sg.up ? '<br><b class="acc">↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <table class="sets"><tr><th>#</th><th>План</th><th>${ex.unit ? '' : 'Вес, кг'}</th><th>Факт, ${unit}</th><th></th></tr>${rows}</table>

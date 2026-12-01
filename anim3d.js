@@ -1,0 +1,286 @@
+/* 3D-анимация техники упражнений (three.js).
+   Манекен с костями и мышцами; руки и ноги решаются 2-звенным IK по целям (кисти/стопы),
+   поэтому хват, опора стоп и траектории снарядов анатомически согласованы.
+   Работающие мышцы подсвечены: красный — основные, оранжевый — вспомогательные; яркость растёт в фазе сокращения. */
+(function () {
+  'use strict';
+  if (!window.THREE) { window.mountAnim = h => { h.innerHTML = '<div class="mut sm" style="padding:40px 10px;text-align:center">3D-анимация недоступна</div>'; }; return; }
+  const T = THREE, rad = d => d * Math.PI / 180, V = (x, y, z) => new T.Vector3(x, y, z), VA = a => new T.Vector3(a[0], a[1], a[2]);
+  const L = {th: .43, sh: .43, ua: .30, fa: .27}, HIPW = .09, SHW = .2;
+
+  /* ---------- материалы ---------- */
+  const SKIN = 0x8c9eba, MUSC = 0x9db0cd;
+  const skin = new T.MeshStandardMaterial({color: SKIN, roughness: .7, metalness: .02});
+  const KEYS = ['chest','front_delt','side_delt','rear_delt','biceps','triceps','forearm','lats','traps','mid_back','abs','erector','glutes','quads','hamstrings','calves'];
+  const MUS = {}; KEYS.forEach(k => MUS[k] = new T.MeshStandardMaterial({color: MUSC, roughness: .55, metalness: .02}));
+  const RULES = [[/верх груди|грудь/i,['chest']],[/трицепс/i,['triceps']],[/бицепс бедра/i,['hamstrings']],[/бицепс|брахиалис/i,['biceps']],[/передн/i,['front_delt']],
+    [/средн/i,['side_delt']],[/задн/i,['rear_delt']],[/плечи/i,['front_delt','side_delt']],[/широчайш/i,['lats']],[/середина спины|ромбовид/i,['mid_back']],[/трапец/i,['traps']],
+    [/предплеч/i,['forearm']],[/квадрицепс/i,['quads']],[/ягодиц/i,['glutes']],[/икр|камбал/i,['calves']],[/пресс|^кор/i,['abs']],[/разгибатели спины/i,['erector']]];
+  const keysOf = list => { const s = new Set(); list.forEach(n => { const r = RULES.find(r => r[0].test(n)); if (r) r[1].forEach(k => s.add(k)); }); return s; };
+
+  /* ---------- фигура ---------- */
+  const sph = new T.SphereGeometry(1, 20, 14);
+  const ell = (par, mat, p, r) => { const m = new T.Mesh(sph, mat); m.position.set(p[0], p[1], p[2]); m.scale.set(r[0], r[1], r[2]); par.add(m); return m; };
+  const cap = (par, mat, r, len, cy) => { const m = new T.Mesh(new T.CapsuleGeometry(r, Math.max(.01, len - 2 * r), 4, 12), mat); m.position.y = cy; par.add(m); return m; };
+  const grp = (par, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); par.add(g); return g; };
+
+  const scene = new T.Scene();
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x20242c, .95));
+  const sun = new T.DirectionalLight(0xffffff, .9); sun.position.set(2, 4, 3); scene.add(sun);
+  const back = new T.DirectionalLight(0x88aaff, .35); back.position.set(-3, 2, -3); scene.add(back);
+  const floor = new T.Mesh(new T.CircleGeometry(1.5, 48), new T.MeshStandardMaterial({color: 0x1c232d, roughness: 1}));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+  const F = {};
+  F.root = grp(scene, 0, .94, 0);
+  F.pel = grp(F.root, 0, 0, 0);
+  ell(F.pel, skin, [0, .04, 0], [.15, .1, .1]); ell(F.pel, skin, [0, .14, 0], [.135, .14, .095]);
+  ell(F.pel, MUS.abs, [0, .15, .085], [.07, .13, .035]);
+  [1, -1].forEach(s => { ell(F.pel, MUS.erector, [s * .045, .12, -.085], [.035, .12, .03]); ell(F.pel, MUS.glutes, [s * .085, -.01, -.085], [.085, .09, .07]); });
+  F.chest = grp(F.pel, 0, .22, 0);
+  ell(F.chest, skin, [0, .15, 0], [.185, .2, .115]);
+  [1, -1].forEach(s => {
+    ell(F.chest, MUS.chest, [s * .09, .19, .09], [.095, .08, .05]);
+    ell(F.chest, MUS.lats, [s * .125, .1, -.07], [.075, .14, .04]);
+    ell(F.chest, MUS.mid_back, [s * .06, .18, -.1], [.06, .07, .03]);
+  });
+  ell(F.chest, MUS.traps, [0, .31, -.065], [.11, .06, .05]);
+  F.neck = grp(F.chest, 0, .33, 0); cap(F.neck, skin, .045, .12, .03);
+  F.head = grp(F.neck, 0, .1, 0); ell(F.head, skin, [0, .1, 0], [.095, .115, .105]); ell(F.head, skin, [0, .08, .1], [.02, .025, .02]);
+
+  F.arm = [1, -1].map(s => {
+    const ua = grp(F.chest, s * SHW, .25, 0), fa = grp(ua, 0, -L.ua, 0);
+    cap(ua, skin, .042, L.ua, -L.ua / 2); cap(fa, skin, .034, L.fa, -L.fa / 2);
+    ell(ua, skin, [0, 0, 0], [.055, .055, .055]);
+    ell(ua, MUS.front_delt, [0, -.035, .04], [.05, .065, .04]); ell(ua, MUS.side_delt, [s * .04, -.035, 0], [.04, .07, .05]); ell(ua, MUS.rear_delt, [0, -.035, -.042], [.05, .065, .04]);
+    ell(ua, MUS.biceps, [0, -.14, .03], [.04, .1, .04]); ell(ua, MUS.triceps, [0, -.14, -.036], [.045, .11, .042]);
+    ell(fa, MUS.forearm, [0, -.07, 0], [.04, .1, .04]); ell(fa, skin, [0, -.285, 0], [.038, .05, .028]);
+    return {ua, fa};
+  });
+  F.leg = [1, -1].map(s => {
+    const th = grp(scene, s * HIPW, .94, 0), sh = grp(th, 0, -L.th, 0), foot = grp(scene, 0, 0, 0);
+    cap(th, skin, .07, L.th, -L.th / 2); cap(sh, skin, .05, L.sh, -L.sh / 2); ell(th, skin, [0, -L.th, 0], [.058, .058, .058]);
+    ell(th, MUS.quads, [0, -.2, .04], [.075, .18, .065]); ell(th, MUS.hamstrings, [0, -.2, -.04], [.07, .17, .06]);
+    ell(sh, MUS.calves, [0, -.13, -.035], [.055, .11, .05]);
+    const fm = new T.Mesh(new T.BoxGeometry(.09, .06, .25), skin); fm.position.set(0, -.045, .07); foot.add(fm);
+    return {th, sh, foot};
+  });
+
+  /* ---------- IK ---------- */
+  const _x = new T.Vector3(), _m = new T.Matrix4();
+  function orient(g, down, ant, parentQ) {
+    const y = down.clone().negate(), z = ant.clone().addScaledVector(y, -ant.dot(y));
+    if (z.lengthSq() < 1e-8) z.set(0, 0, 1).addScaledVector(y, -y.z);
+    z.normalize(); _x.crossVectors(y, z);
+    const q = new T.Quaternion().setFromRotationMatrix(_m.makeBasis(_x, y, z));
+    g.quaternion.copy(parentQ.clone().invert().multiply(q)); return q;
+  }
+  function limb(S, Tg, pole, L1, L2, ant, G1, G2, parentQ) {
+    const dv = Tg.clone().sub(S), d = dv.length() || 1e-6, dir = dv.clone().divideScalar(d);
+    const dc = Math.min(L1 + L2 - 1e-3, Math.max(Math.abs(L1 - L2) + 1e-3, d));
+    const Tc = S.clone().addScaledVector(dir, dc);
+    const a = (L1 * L1 - L2 * L2 + dc * dc) / (2 * dc), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const pp = pole.clone().addScaledVector(dir, -pole.dot(dir));
+    if (pp.lengthSq() < 1e-6) pp.set(0, 0, 1).addScaledVector(dir, -dir.z);
+    pp.normalize();
+    const E = S.clone().addScaledVector(dir, a).addScaledVector(pp, h), av = pp.clone().multiplyScalar(ant);
+    const q1 = orient(G1, E.clone().sub(S).normalize(), av, parentQ);
+    orient(G2, Tc.clone().sub(E).normalize(), av, q1);
+    return Tc;
+  }
+
+  /* ---------- позы ---------- */
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const bez = (a, m, b, t) => { const u = 1 - t, c = 2 * m - (a + b) / 2; return u * u * a + 2 * u * t * c + t * t * b; };
+  function samp(an, k, t) {
+    const a = an.A[k], b = an.B && an.B[k] !== undefined ? an.B[k] : a, m = an.M && an.M[k];
+    if (typeof a === 'number') return m !== undefined ? bez(a, m, b, t) : lerp(a, b, t);
+    return a.map((x, i) => m ? bez(x, m[i], b[i], t) : lerp(x, b[i], t));
+  }
+  const BENCH = [{p:[0,.40,-.1], s:[.34,.1,1.3]}, {p:[0,.2,-.55], s:[.3,.4,.06]}, {p:[0,.2,.35], s:[.3,.4,.06]}];
+  const SEAT = (y = .4) => ({p:[0,y - .03,0], s:[.4,.07,.42]});
+  const BACKPAD = {p:[0,.95,-.18], s:[.38,.9,.06]};
+  const BARUP = [{p:[0,2.1,0], s:[1.3,.04,.04]}, {p:[.68,1.05,0], s:[.06,2.1,.06]}, {p:[-.68,1.05,0], s:[.06,2.1,.06]}];
+  const P0 = [.93, 0];
+
+  const AN = {
+    bench: {cam:[-55,22,3.3,.65], ct:'B', hmode:'free', headk:0, eq:BENCH,
+      A:{P:[.57,0], lean:-90, h:[.27,.74,-.36], hp:[1,-1,.4], f:[.22,.1,.45], fp:[0,1,.4]}, B:{h:[.24,1.12,-.45]}},
+    incline: {cam:[-55,20,3.4,.8], ct:'B', hmode:'free', headk:0,
+      eq:[{p:[0,.61,-.16], s:[.34,.75,.07], r:[-45,0,0]}, {p:[0,.38,.2], s:[.34,.07,.35]}, {p:[0,.19,.1], s:[.06,.38,.06]}],
+      A:{P:[.5,.15], lean:-45, h:[.27,.93,-.09], hp:[1,-1,.2], f:[.25,.08,.45], fp:[0,1,.4]}, B:{h:[.24,1.32,.08]}},
+    seatrow: {cam:[-50,12,3.8,.75], ct:'B', hmode:'free', headk:.2, anchor:[0,.84,1.7], eq:[SEAT(.4), {p:[0,.2,.72], s:[.5,.4,.05]}],
+      A:{P:[.47,0], lean:12, h:[.11,.84,.6], hp:[.5,-1,-.5], f:[.12,.22,.62], fp:[0,1,.2]}, B:{lean:-8, h:[.12,.84,.16], hp:[.6,.2,-1]}},
+    row: {cam:[150,14,3.6,.8], ct:'B', hmode:'free', headk:.75, eq:[],
+      A:{P:[.82,-.18], lean:62, h:[.24,.49,.26], hp:[.3,.3,-1], f:[.14,.08,0], fp:[0,.2,1]}, B:{h:[.22,.85,.02], hp:[.5,.2,-1]}},
+    rear: {cam:[150,14,3.6,.8], ct:'B', hmode:'free', headk:.75, eq:[],
+      A:{P:[.82,-.18], lean:60, h:[.2,.5,.3], hp:[0,-.3,-1], f:[.14,.08,0], fp:[0,.2,1]}, B:{h:[.55,1,.22]}, M:{h:[.42,.76,.28]}},
+    ohp: {cam:[-35,10,3.6,.95], ct:'B', hmode:'free', headk:0, eq:[SEAT(.4), BACKPAD],
+      A:{P:[.47,0], lean:0, h:[.34,1.12,.05], hp:[1,-1,-.2], f:[.17,.08,.34], fp:[0,1,.4]}, B:{h:[.2,1.47,.02], hp:[1,-.4,-.2]}},
+    pulldown: {cam:[160,10,3.8,1.0], ct:'B', hmode:'free', headk:.2, anchor:[0,2.35,.15], eq:[SEAT(.4), {p:[0,.64,.3], s:[.38,.08,.32]}],
+      A:{P:[.47,-.02], lean:-10, h:[.36,1.45,.03], hp:[.5,-1,-.5], f:[.17,.08,.38], fp:[0,1,.2]}, B:{lean:-16, h:[.29,1.14,.12], hp:[.5,-1,-.7]}},
+    pullup: {cam:[160,8,4.6,1.15], ct:'B', hmode:'free', headk:0, eq:BARUP,
+      A:{P:[1.05,0], lean:3, h:[.3,2.1,.05], hp:[.5,.5,-1], f:[.1,.27,-.12], fp:[0,.2,1]}, B:{P:[1.52,-.14], lean:-12, hp:[.6,-1,-.4], f:[.1,.62,-.4]}},
+    lat: {cam:[-22,8,3.6,.95], ct:'B', hmode:'free', headk:0, eq:[],
+      A:{P:P0, h:[.26,.86,.03], hp:[.3,-1,-.5], f:[.12,.08,0], fp:[0,.2,1]}, B:{h:[.74,1.4,.1], hp:[.2,-1,-.4]}, M:{h:[.59,1.02,.06]}},
+    curl: {cam:[-30,8,3.5,.95], ct:'B', hmode:'free', headk:0, eq:[],
+      A:{P:P0, h:[.25,.86,.1], hp:[.2,-1,-.4], f:[.12,.08,0], fp:[0,.2,1]}, B:{h:[.2,1.27,.27]}, M:{h:[.22,1.1,.31]}},
+    pushdown: {cam:[-30,8,3.6,.95], ct:'B', hmode:'free', headk:.2, anchor:[0,2.35,.35], eq:[],
+      A:{P:P0, lean:8, h:[.14,1.12,.3], hp:[.4,-1,-.5], f:[.12,.08,0], fp:[0,.2,1]}, B:{h:[.15,.84,.12]}, M:{h:[.17,.92,.26]}},
+    skull: {cam:[-55,25,3.3,.7], ct:'A', hmode:'free', headk:0, eq:BENCH,
+      A:{P:[.57,0], lean:-90, h:[.16,1.1,-.47], hp:[.3,1,0], f:[.22,.1,.45], fp:[0,1,.4]}, B:{h:[.14,.73,-.7]}, M:{h:[.17,1.02,-.66]}},
+    ohext: {cam:[-70,8,4.5,1.05], ct:'A', hmode:'free', headk:0, eq:[],
+      A:{P:P0, h:[.06,1.93,-.02], hp:[0,1,-.3], f:[.12,.08,0], fp:[0,.2,1]}, B:{h:[.06,1.55,-.15]}, M:{h:[.08,1.82,-.24]}},
+    squat: {cam:[-70,8,3.6,.85], ct:'A', hmode:'back', hx:.3, headk:.4,
+      A:{P:[.92,0], lean:4, hp:[.4,-.6,-1], f:[.2,.08,0], fp:[0,.2,1]}, B:{P:[.5,-.3], lean:48}, eq:[]},
+    fsquat: {cam:[-70,8,3.6,.85], ct:'A', hmode:'front', hx:.12, headk:.4,
+      A:{P:[.92,0], lean:2, hp:[.2,.3,1], f:[.2,.08,0], fp:[0,.2,1]}, B:{P:[.52,-.24], lean:36}, eq:[]},
+    legpress: {cam:[-70,15,3.8,.6], ct:'B', hmode:'free', headk:0, load0:1,
+      eq:[{p:[0,.55,-.45], s:[.4,.9,.08], r:[-50,0,0]}, {p:[0,.28,-.05], s:[.4,.07,.4]}, {follow:1, p:[0,0,.1], s:[.7,.5,.05], r:[-35,0,0]}],
+      A:{P:[.36,-.15], lean:-50, h:[.27,.52,-.12], hp:[.5,-1,0], f:[.2,.62,.3], fp:[.2,1,.3], pitch:-1.25}, B:{f:[.2,.82,.56]}},
+    rdl: {cam:[-75,8,3.5,.85], ct:'A', hmode:'hang', hz:0, headk:.7, eq:[],
+      A:{P:[.92,0], lean:3, hp:[.3,.3,-1], f:[.12,.08,0], fp:[0,.2,1]}, B:{P:[.85,-.3], lean:60}},
+    hyper: {cam:[-75,8,3.5,.85], ct:'A', hmode:'chest', headk:.7, eq:[],
+      A:{P:[.92,0], lean:3, hp:[.5,-.5,.5], f:[.12,.08,0], fp:[0,.2,1]}, B:{P:[.85,-.3], lean:62}},
+    legcurl: {cam:[140,30,3.5,.6], ct:'B', hmode:'free', headk:0,
+      eq:[{p:[0,.46,-.3], s:[.32,.08,1.4]}],
+      A:{P:[.56,.05], lean:90, h:[.2,.52,.72], hp:[.5,-1,.3], f:[.1,.58,-.8], fp:[0,-.5,-1], pitch:.3}, B:{f:[.1,.96,-.23]}, M:{f:[.1,.87,-.68]}},
+    legcurls: {cam:[-115,14,3.6,.55], ct:'B', hmode:'free', headk:0,
+      eq:[SEAT(.4), {p:[0,.85,-.18], s:[.38,.9,.06]}, {p:[0,.62,.28], s:[.3,.08,.3]}],
+      A:{P:[.48,-.02], lean:-6, h:[.3,.62,.12], hp:[.5,-1,0], f:[.1,.62,.86], fp:[0,1,.2]}, B:{f:[.1,.1,.3]}, M:{f:[.1,.2,.72]}},
+    legext: {cam:[-80,12,3.6,.55], ct:'B', hmode:'free', headk:0, eq:[SEAT(.4), {p:[0,.85,-.18], s:[.38,.9,.06]}],
+      A:{P:[.48,-.02], lean:-8, h:[.3,.6,.12], hp:[.5,-1,0], f:[.1,.14,.46], fp:[0,1,.2]}, B:{f:[.1,.52,.87]}, M:{f:[.1,.2,.73]}},
+    calf: {cam:[150,6,3.4,.8], ct:'B', hmode:'hang', hz:0, headk:0, eq:[],
+      A:{P:P0, hp:[.3,.3,-.6], f:[.12,.08,0], fp:[0,.2,1], pitch:0}, B:{P:[1.04,.02], f:[.12,.18,.03], pitch:.5}},
+    calfs: {cam:[140,12,3.4,.5], ct:'B', hmode:'free', headk:0, eq:[SEAT(.5), {p:[0,.7,.3], s:[.32,.12,.14]}],
+      A:{P:[.55,0], lean:-4, h:[.22,.66,.3], hp:[.5,-1,0], f:[.12,.1,.44], fp:[0,1,.1], pitch:0}, B:{f:[.12,.2,.46], pitch:.5}},
+    crunchm: {cam:[-80,10,3.4,.7], ct:'B', hmode:'chest', headk:.3, eq:[SEAT(.4), BACKPAD],
+      A:{P:[.46,0], lean:-8, curl:0, hp:[.5,-.5,.5], f:[.16,.1,.4], fp:[0,1,.3]}, B:{P:[.44,.02], lean:20, curl:40}},
+    crunchc: {cam:[-80,10,3.4,.85], ct:'B', hmode:'head', headk:.3, anchor:[0,2.35,.2], eq:[{p:[0,.02,-.2], s:[.4,.04,1]}],
+      A:{P:[.5,0], lean:0, curl:0, hp:[.5,-.5,.5], f:[.1,.07,-.42], fp:[0,-.5,1], pitch:1}, B:{P:[.46,-.05], lean:30, curl:50}},
+    hangraise: {cam:[-75,6,4.6,1.1], ct:'B', hmode:'free', headk:0, eq:BARUP,
+      A:{P:[1.06,0], lean:0, h:[.22,2.1,0], hp:[.5,.3,-.3], f:[.1,.22,-.03], fp:[0,.2,1]}, B:{P:[1.05,-.06], lean:-8, f:[.1,1.08,.8]}, M:{f:[.1,.5,.58]}},
+    plank: {cam:[-80,10,3.8,.3], ct:'A', hmode:'free', headk:.5, eq:[],
+      A:{P:[.32,-.2], lean:80, h:[.12,.06,.52], hp:[.5,-.5,-1], f:[.1,.2,-1], fp:[0,.5,1], pitch:1}, B:{P:[.34,-.2], lean:79}},
+    lunge: {cam:[-70,10,4.1,.8], ct:'A', hmode:'hang', hz:0, headk:.6, eq:[{p:[0,.225,-.55], s:[.36,.45,.35]}],
+      A:{P:[.8,-.05], lean:6, hp:[.3,.3,-.6], f:[.12,.08,.4], fR:[-.12,.53,-.55], fp:[0,.3,1], fpR:[0,-1,.1], pitch:0, pitchR:.6}, B:{P:[.45,-.03], lean:12}}
+  };
+
+  /* ---------- снаряды ---------- */
+  const EQ = new T.Group(); scene.add(EQ);
+  const gray = new T.MeshStandardMaterial({color: 0x4a5568, roughness: .8}), plate = new T.MeshStandardMaterial({color: 0x2a313c, roughness: .6, metalness: .3}), steel = new T.MeshStandardMaterial({color: 0xb4bcc8, roughness: .35, metalness: .7});
+  function cylX(r, len, mat) { const m = new T.Mesh(new T.CylinderGeometry(r, r, len, 14), mat); m.rotation.z = Math.PI / 2; return m; }
+  function clearEq() { while (EQ.children.length) { const c = EQ.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+  let cur = null;
+  function buildEq(an, load) {
+    clearEq(); const o = {follow: [], bar: null, dbs: [], lines: [], handle: null};
+    (an.eq || []).forEach(e => {
+      const m = new T.Mesh(new T.BoxGeometry(e.s[0], e.s[1], e.s[2]), gray);
+      m.position.set(e.p[0], e.p[1], e.p[2]); if (e.r) m.rotation.set(rad(e.r[0]), rad(e.r[1] || 0), rad(e.r[2] || 0));
+      EQ.add(m); if (e.follow) o.follow.push({m, off: e.p});
+    });
+    const disc = (g, x, r, th) => { const d = cylX(r, th, plate); d.position.x = x; g.add(d); };
+    if (load === 'bar') { o.bar = new T.Group(); o.bar.add(cylX(.014, 1.5, steel)); [.62, .67, -.62, -.67].forEach(x => disc(o.bar, x, .16, .035)); [.56, -.56].forEach(x => disc(o.bar, x, .02, .05)); EQ.add(o.bar); }
+    if (load === 'db' || load === 'dbn') for (let i = 0; i < 2; i++) { const g = new T.Group(); g.add(cylX(.014, .14, steel)); [.07, -.07].forEach(x => disc(g, x, .07, .035)); if (load === 'dbn') g.rotation.y = Math.PI / 2; EQ.add(g); o.dbs.push(g); }
+    if (load === 'db1') { o.bar = new T.Group(); o.bar.add(cylX(.014, .2, steel)); [.11, -.11].forEach(x => disc(o.bar, x, .085, .04)); EQ.add(o.bar); }
+    if (load === 'cable' && an.anchor) {
+      o.handle = cylX(.014, 1, steel); EQ.add(o.handle);
+      const anc = new T.Mesh(new T.BoxGeometry(.12, .08, .12), gray); anc.position.set(...an.anchor); EQ.add(anc);
+      for (let i = 0; i < 2; i++) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3)); const l = new T.Line(g, new T.LineBasicMaterial({color: 0xcfd8e6})); l.frustumCulled = false; EQ.add(l); o.lines.push(l); }
+    }
+    return o;
+  }
+
+  /* ---------- рендер ---------- */
+  let renderer = null, view = {az: 0, el: 15, d: 3.5, ty: .85, azT: 0};
+  function ensureRenderer() {
+    if (renderer) return true;
+    try {
+      renderer = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: false});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0, 0);
+      const c = renderer.domElement; c.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';
+      let drag = null;
+      c.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; c.setPointerCapture(e.pointerId); });
+      c.addEventListener('pointermove', e => { if (!drag) return; view.azT -= (e.clientX - drag.x) * .5; view.az = view.azT; view.el = Math.max(-10, Math.min(70, view.el + (e.clientY - drag.y) * .3)); drag = {x: e.clientX, y: e.clientY}; });
+      c.addEventListener('pointerup', () => drag = null); c.addEventListener('pointercancel', () => drag = null);
+      return true;
+    } catch (e) { renderer = null; return false; }
+  }
+  const camera = new T.PerspectiveCamera(32, 1, .1, 50);
+
+  window.mountAnim = function (host, exId) {
+    const ex = EX[exId], an = AN[ex.a] || AN.squat;
+    if (!ensureRenderer()) { host.innerHTML = '<div class="mut sm" style="padding:40px 10px;text-align:center">WebGL недоступен в этом браузере</div>'; return; }
+    host.innerHTML = ''; host.appendChild(renderer.domElement);
+    const w = host.clientWidth || 340, h = host.clientHeight || 280;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    const btn = document.createElement('button'); btn.className = 'viewbtn'; btn.textContent = '⟳ Ракурс';
+    btn.onclick = (e) => { e.stopPropagation(); view.azT += 90; }; host.appendChild(btn);
+    const hint = document.createElement('div'); hint.className = 'viewhint'; hint.textContent = 'Крути пальцем'; host.appendChild(hint);
+    view = {az: an.cam[0], azT: an.cam[0], el: an.cam[1], d: an.cam[2], ty: an.cam[3]};
+    const p = keysOf(ex.m), s = keysOf(ex.m2); p.forEach(k => s.delete(k));
+    cur = {host, an, ex, eq: buildEq(an, ex.l), p, s, t0: performance.now()};
+  };
+
+  function apply(t, time) {
+    const an = cur.an, P = {}; Object.keys(an.A).forEach(k => P[k] = samp(an, k, t));
+    const lean = P.lean || 0, curl = P.curl || 0, s2 = [1, -1];
+    F.root.position.set(0, P.P[0], P.P[1]); F.pel.rotation.x = rad(lean); F.chest.rotation.x = rad(curl);
+    F.neck.rotation.x = -rad(lean + curl) * (an.headk === undefined ? .6 : an.headk);
+    scene.updateMatrixWorld(true);
+    const cq = F.chest.getWorldQuaternion(new T.Quaternion()), hands = [], hip = P.P;
+    s2.forEach((s, i) => {
+      const S = F.chest.localToWorld(V(s * SHW, .25, 0)); let tg;
+      switch (an.hmode) {
+        case 'hang': tg = S.clone().add(V(s * .04, -.55, an.hz || 0)); break;
+        case 'back': { const B = F.chest.localToWorld(V(0, .3, -.09)); tg = V(s * (an.hx || .3), B.y, B.z); break; }
+        case 'front': { const B = F.chest.localToWorld(V(0, .28, .105)); tg = V(s * (an.hx || .12), B.y, B.z); break; }
+        case 'chest': tg = F.chest.localToWorld(V(-s * .07, .2, .12)); break;
+        case 'head': tg = F.chest.localToWorld(V(s * .06, .32, .11)); break;
+        default: tg = V(s * P.h[0], P.h[1], P.h[2]);
+      }
+      const hp = P.hp || [.5, -1, -.3];
+      hands.push(limb(S, tg, V(s * hp[0], hp[1], hp[2]), L.ua, L.fa, -1, F.arm[i].ua, F.arm[i].fa, cq));
+    });
+    const ankles = [];
+    s2.forEach((s, i) => {
+      const lg = F.leg[i], H = V(s * HIPW, hip[0], hip[1]); lg.th.position.copy(H);
+      const f = (i === 1 && P.fR) ? P.fR : P.f, fp = (i === 1 && P.fpR) ? P.fpR : (P.fp || [0, .2, 1]);
+      const A = limb(H, V(i === 1 && P.fR ? f[0] : s * f[0], f[1], f[2]), V(s * fp[0], fp[1], fp[2]), L.th, L.sh, 1, lg.th, lg.sh, new T.Quaternion());
+      lg.foot.position.copy(A); lg.foot.rotation.x = (i === 1 && P.pitchR !== undefined) ? P.pitchR : (P.pitch || 0); ankles.push(A);
+    });
+    /* снаряды */
+    const e = cur.eq, mid = hands[0].clone().add(hands[1]).multiplyScalar(.5);
+    if (e.bar) e.bar.position.copy(mid);
+    e.dbs.forEach((g, i) => g.position.copy(hands[i]));
+    if (e.handle) {
+      const span = Math.abs(hands[0].x - hands[1].x) + .24; e.handle.scale.y = span; e.handle.position.copy(mid);
+      const an2 = VA(an.anchor);
+      e.lines.forEach((l, i) => { const a = l.geometry.attributes.position, h = hands[i].clone(); h.x += (i ? -.06 : .06) * 0; a.setXYZ(0, h.x, h.y, h.z); a.setXYZ(1, an2.x, an2.y, an2.z); a.needsUpdate = true; });
+    }
+    e.follow.forEach(f => f.m.position.set(0, ankles[0].y + f.off[1], ankles[0].z + f.off[2]));
+    /* подсветка мышц */
+    const c = an.ct === 'A' ? 1 - t : t, pulse = .5 + .5 * Math.sin(time * 5);
+    KEYS.forEach(k => {
+      const m = MUS[k];
+      if (cur.p.has(k)) { m.color.setHex(0xff3b3b); m.emissive.setHex(0xff1a1a); m.emissiveIntensity = .25 + .55 * c + .08 * pulse; }
+      else if (cur.s.has(k)) { m.color.setHex(0xffa63d); m.emissive.setHex(0xff8a00); m.emissiveIntensity = .12 + .3 * c; }
+      else { m.color.setHex(MUSC); m.emissive.setHex(0); m.emissiveIntensity = 0; }
+    });
+  }
+
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    if (!cur || !renderer || !cur.host.isConnected) return;
+    const time = (ms - cur.t0) / 1000, ph = (time / 4.6) % 1, w = ph < .5 ? ph * 2 : (1 - ph) * 2;
+    const x = Math.min(1, Math.max(0, (w - .06) / .88)), t = window.__force !== undefined ? window.__force : x * x * (3 - 2 * x);
+    apply(t, time);
+    view.az += (view.azT - view.az) * .12;
+    const az = rad(view.az), el = rad(view.el);
+    camera.position.set(view.d * Math.sin(az) * Math.cos(el), view.ty + view.d * Math.sin(el), view.d * Math.cos(az) * Math.cos(el));
+    camera.lookAt(0, view.ty, 0);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+  window.__anims = AN;
+})();

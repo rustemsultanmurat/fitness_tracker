@@ -33,7 +33,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .chip{background:var(--card2);border-radius:20px;padding:7px 13px;white-space:nowrap;font-size:14px}
 .chip.on{background:var(--acc);color:#04170f;font-weight:700}
 .tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:20px;background:var(--card2);margin:0 4px 4px 0}
-.tag.p{background:var(--acc-d);color:var(--acc)}
+.tag.p{background:#4a1d1d;color:#ff7a7a}.tag.s{background:#4a3416;color:#ffb454}
 /* exercise */
 .slot{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .slot:last-child{border:0}
@@ -43,7 +43,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .ex.ss{border-left:3px solid var(--blue)}
 .ex-h{display:flex;gap:12px;align-items:center;padding:13px 14px;cursor:pointer}
 .ex-b{padding:0 14px 14px}
-.animbox{background:var(--card2);border-radius:14px;margin-bottom:10px}
+.animbox{background:radial-gradient(ellipse at 50% 40%,#2a3445,#171d27);border-radius:14px;margin-bottom:10px;position:relative;height:290px;overflow:hidden}
+.viewbtn{position:absolute;top:8px;right:8px;padding:6px 10px;font-size:13px;background:#0008;border-radius:10px}
+.viewhint{position:absolute;bottom:6px;left:10px;font-size:11px;color:var(--mut);pointer-events:none}
 svg.anim{width:100%;height:190px;display:block}
 .anim .fl{stroke:#394456;stroke-width:2}.anim .eq{fill:#3a4558;stroke:none}.anim .eq2{stroke:#3a4558;stroke-width:3;stroke-linecap:round}
 .anim .seg{stroke:#cfd8e6;stroke-width:5;stroke-linecap:round}.anim .seg.thick{stroke-width:8}
