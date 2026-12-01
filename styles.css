@@ -16,12 +16,12 @@
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
 body{display:flex;justify-content:center}
 #app{width:100%;max-width:480px;min-height:100dvh;position:relative}
-#view{padding:max(14px,env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
+#view{padding:env(safe-area-inset-top) 18px calc(118px + env(safe-area-inset-bottom))}
 .num,.rt,.stat b,.ring .c b,.big,.numc{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em}
 h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
 h3{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
-.top{padding:10px 0 16px}
+.top{padding:4px 0 12px}
 .eyebrow{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
 .mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acc)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 svg.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
@@ -76,7 +76,10 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 
 /* карточка упражнения в плане */
 .xcard{display:flex;gap:14px;background:var(--card);border-radius:26px;padding:10px;margin:12px 0}
-.thumb{width:112px;height:92px;border-radius:20px;object-fit:cover;background:#1d1d20;flex:none;display:block}
+.thumb{width:112px;height:92px;border-radius:20px;background:linear-gradient(145deg,#26262a,#1a1a1d);flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:rgba(255,255,255,.28)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb svg{width:34%;height:34%;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.exhero{width:100%;height:210px;border-radius:24px;margin-bottom:14px}
 .xb{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .xt{font-size:16px;font-weight:800;line-height:1.2;letter-spacing:-.01em;padding-top:2px}
 .xm{display:flex;gap:12px;flex-wrap:wrap}
@@ -98,9 +101,6 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 .ex-h .thumb{width:68px;height:56px;border-radius:14px}
 .ex-b{padding:0 16px 18px}
 .dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dots i.d{background:var(--acc)}
-.animbox{background:radial-gradient(ellipse at 50% 35%,#34353b,#1a1a1d);border-radius:24px;margin-bottom:14px;position:relative;height:290px;overflow:hidden;touch-action:pan-y}
-.viewbtn{position:absolute;top:10px;right:10px;padding:7px 13px;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;backdrop-filter:blur(8px)}
-.viewhint{position:absolute;bottom:8px;left:12px;font-size:11px;color:rgba(255,255,255,.55);pointer-events:none}
 .hint{background:var(--card2);border-radius:var(--r3);padding:12px 14px;font-size:13px;margin:10px 0;color:var(--mut)}
 .hint b{color:var(--acc)}
 .sh,.sr{display:grid;grid-template-columns:30px 54px 1fr 1fr 48px;gap:8px;align-items:center}

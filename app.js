@@ -158,7 +158,7 @@ function weekStrip() {
   return `<div class="week">${cells}</div>`;
 }
 function weekDone() { const mon = addDays(today0, 1 - (new Date().getDay() || 7)); return S.workouts.filter(w => w.date >= mon && w.date <= addDays(mon, 6)).length; }
-function thumb(exId) { return `<img class="thumb" src="img/ex/${exId}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`; }
+function thumb(exId, cls = '') { return `<div class="thumb ${cls}"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><img src="img/ex/${exId}.webp" alt="" loading="lazy" onerror="this.remove()"></div>`; }
 function viewTrain() {
   if (S.session) return viewSession();
   const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
@@ -167,7 +167,7 @@ function viewTrain() {
     const exId = exOf(ui.day, i), ex = EX[exId], sg = suggest(exId, s), multi = s.opts.length > 1;
     return `<div class="xcard">${thumb(exId)}<div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
       <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
-      ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Выбрать вариант</span><i>${ic('right')}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
+      ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   const ring = `<div class="mring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--card3)" stroke-width="6"/><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 26 * pct / 100} 999"/></svg><b>${pct}%</b></div>`;
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -206,7 +206,7 @@ function exCard(ses, day, e, i) {
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}">${ic('check')}</button></div>`).join('');
   const last = sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
   return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}<div class="ex-b">
-    <div class="animbox" data-anim="${e.exId}"></div>
+    ${thumb(e.exId, 'exhero')}
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(last)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
@@ -342,7 +342,6 @@ function render() {
   const v = $('#view');
   v.innerHTML = ({train: viewTrain, food: viewFood, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
-  document.querySelectorAll('[data-anim]').forEach(h => mountAnim(h, h.dataset.anim));
 }
 
 /* ---------- действия ---------- */
