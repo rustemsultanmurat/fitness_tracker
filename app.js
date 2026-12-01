@@ -49,7 +49,7 @@ function targets() {
   const daysLeft = Math.max(30, (parseD(end) - parseD(ymd())) / 864e5);
   return {water: Math.round(w * 35 / 50) * 50, end, perMonth: r1((p.goal - w) / (daysLeft / 30.4))};
 }
-const backupHint = () => Cloud.user ? 'Копия хранится в облаке.' : !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
+const backupHint = () => !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
 const dayMeals = (d) => S.meals[d] || {};
 const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0);
 
@@ -283,7 +283,7 @@ function viewMe() {
       <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода в день</span></div><div class="stat"><b>${T.perMonth} кг</b><span class="sm mut">нужный темп в месяц</span></div></div>
       <div class="sm mut" style="margin-top:10px">Если вес за 3–4 недели не растёт — ешь чуть больше; если растёт быстрее 1 кг/мес — чуть меньше.</div></div>
     ${cloudCard()}
-    <div class="card"><h3>Данные</h3><div class="sm mut">Всё хранится только в этом телефоне. ${backupHint()}</div>
+    <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
       <div class="row wrap" style="margin-top:10px"><button data-act="export">Скачать копию</button><button data-act="import">Загрузить копию</button><button class="btn-d" data-act="reset">Стереть всё</button></div>
       <input type="file" id="file" accept="application/json" hidden></div>`;
 }
