@@ -218,6 +218,12 @@ function viewSession() {
     <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>
     <button class="btn-p btn-w" data-act="finish" style="margin-top:12px">Завершить тренировку</button>`;
 }
+// статус упражнения: кружок — пусто / заполняется по мере подходов / полностью сделано (галочка)
+function statusRing(done, total) {
+  if (total && done >= total) return `<svg class="sring" viewBox="0 0 30 30" aria-label="Упражнение выполнено"><circle cx="15" cy="15" r="15" style="fill:var(--acc)"/><path d="M9.5 15.5l4 4 7-8" fill="none" stroke="#0b0c04" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const c = 2 * Math.PI * 12;
+  return `<svg class="sring" viewBox="0 0 30 30" aria-label="Выполнено ${done} из ${total}"><circle cx="15" cy="15" r="12" fill="none" style="stroke:var(--card3)" stroke-width="3"/>${done ? `<circle cx="15" cy="15" r="12" fill="none" style="stroke:var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c * done / total} 999" transform="rotate(-90 15 15)"/>` : ''}</svg>`;
+}
 function setRow(e, i, k, slot, n) {
   const s = e.sets[k], ex = EX[e.exId];
   return `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${n}</span>
@@ -233,7 +239,7 @@ function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
   const head = `<div class="ex-h" data-act="open" data-i="${i}">
     <div class="grow"><div class="sm mut" style="font-weight:600">${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
-    <div class="dots">${e.sets.filter(s => !s.warm).map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
+    ${statusRing(e.sets.filter(s => !s.warm).filter(s => s.done).length, e.sets.filter(s => !s.warm).length)}</div>`;
   if (!open) return `<div class="ex">${head}</div>`;
   const sg = suggest(e.exId, slot), unit = ex.unit || 'повт', off = e.sets.some(x => x.warm) ? 1 : 0;
   const rows = e.sets.map((s, k) => setRow(e, i, k, slot, s.warm ? '0' : k + 1 - off)).join('');
@@ -249,7 +255,7 @@ function ssCard(day, ses, i) {
   const A = ses.ex[i], B = ses.ex[i + 1], sa = day.slots[i], sb = day.slots[i + 1], exA = EX[A.exId], exB = EX[B.exId];
   const open = ui.open === i || ui.open === i + 1, n = Math.min(A.sets.length, B.sets.length);
   const head = `<div class="ex-h" data-act="open" data-i="${i}"><div class="grow"><div class="sm mut" style="font-weight:600">Суперсет</div><div style="font-weight:700">${esc(exA.n)} + ${esc(exB.n)}</div></div>
-    <div class="dots">${Array.from({length: n}, (_, r) => `<i class="${A.sets[r].done && B.sets[r].done ? 'd' : ''}"></i>`).join('')}</div></div>`;
+    ${statusRing(Array.from({length: n}, (_, r) => r).filter(r => A.sets[r].done && B.sets[r].done).length, n)}</div>`;
   if (!open) return `<div class="ex ss">${head}</div>`;
   const info = (e, ex, slot) => { const sg = suggest(e.exId, slot); return `<div class="hint" style="margin:8px 0 0"><b style="color:var(--fg)">${esc(ex.n)}</b> · ${esc(ex.tip)}<br>${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>`; };
   const rounds = Array.from({length: n}, (_, r) => `<div class="rnd"><div class="rh">Подход ${r + 1}</div>

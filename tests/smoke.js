@@ -31,6 +31,7 @@ await p.click('[data-act=group][data-g="4"]');
 await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=start]');
 assert(!(await p.locator('.ex-b').first().textContent()).includes('Отдых'),'no rest text inside the exercise card during a workout');
+assert(await p.locator('.dots').count()===0&&await p.locator('.ex .sring').count()>=1,'exercise status is a circle, not three dots');
 await p.click('.chk input >> nth=0');
 assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/2','warm-up counter updates (2 items, no warm-up set in the list)');
 assert(await p.locator('.sr.warm').count()===1&&(await p.locator('.sr.warm .n').textContent()).trim()==='0','first exercise has a zero (warm-up) set');
@@ -44,6 +45,7 @@ await p.click('[data-act=restStop]');
 assert(await p.locator('#rest .restbox').count()===0,'rest timer skipped');
 {const n=await p.locator('[data-act=done][data-i="0"]').count();for(let k=2;k<n;k++){await p.click(`[data-act=done][data-i="0"][data-k="${k}"]`);if(k<n-1)assert(await p.evaluate(()=>ui.rest.total)===60,'rest after set '+(k+1)+' is 60 s');}
 assert(await p.evaluate(()=>ui.rest.total)===120,'rest between exercises is 120 s');await p.click('[data-act=restStop]');}
+assert(await p.locator('.ex .sring[aria-label="Упражнение выполнено"]').count()>=1,'a finished exercise shows a check circle');
 // суперсет: А → сразу Б (без отдыха) → отдых 60 с; после последнего круга — 120 с
 await p.click('[data-act=open][data-i="5"]');
 assert(await p.locator('.ex.ss .rnd').count()===3,'superset shows 3 rounds with both exercises');
