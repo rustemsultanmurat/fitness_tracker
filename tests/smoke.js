@@ -17,12 +17,25 @@ await p.click('[data-act=day][data-id=u1]');
 assert(await p.locator('.xcard').count()===7,'Верх A has 7 slots (incl. superset)');
 await p.click('[data-act=start]');
 await p.click('.chk input >> nth=0');
-assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/3','warm-up counter updates');
-await p.fill('[data-in=w][data-i="0"][data-k="0"]','60');await p.fill('[data-in=r][data-i="0"][data-k="0"]','8');
-await p.click('[data-act=done][data-i="0"][data-k="0"]');
+assert((await p.locator('details.card summary .mut').first().textContent()).trim()==='1/2','warm-up counter updates (2 items, no warm-up set in the list)');
+assert(await p.locator('.sr.warm').count()===1&&(await p.locator('.sr.warm .n').textContent()).trim()==='0','first exercise has a zero (warm-up) set');
+await p.fill('[data-in=w][data-i="0"][data-k="0"]','20');await p.click('[data-act=done][data-i="0"][data-k="0"]');
+assert(await p.locator('#rest .rt').count()===1&&await p.evaluate(()=>ui.rest.total)===60,'rest after the warm-up set is 60 s');await p.click('[data-act=restStop]');
+await p.fill('[data-in=w][data-i="0"][data-k="1"]','60');await p.fill('[data-in=r][data-i="0"][data-k="1"]','8');
+await p.click('[data-act=done][data-i="0"][data-k="1"]');
 assert(await p.locator('#rest .rt').count()===1,'rest timer shown after set');
+assert(await p.evaluate(()=>ui.rest.total)===60,'rest between sets is 60 s');
 await p.click('[data-act=restStop]');
 assert(await p.locator('#rest .restbox').count()===0,'rest timer skipped');
+{const n=await p.locator('[data-act=done][data-i="0"]').count();for(let k=2;k<n;k++){await p.click(`[data-act=done][data-i="0"][data-k="${k}"]`);if(k<n-1)assert(await p.evaluate(()=>ui.rest.total)===60,'rest after set '+(k+1)+' is 60 s');}
+assert(await p.evaluate(()=>ui.rest.total)===120,'rest between exercises is 120 s');await p.click('[data-act=restStop]');}
+// суперсет: А → сразу Б (без отдыха) → отдых 60 с; после последнего круга — 120 с
+await p.click('[data-act=open][data-i="5"]');
+assert(await p.locator('.ex.ss .rnd').count()===3,'superset shows 3 rounds with both exercises');
+for(let r=0;r<3;r++){await p.click(`[data-act=done][data-i="5"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest===null),'no rest after the first exercise of the superset (round '+(r+1)+')');
+await p.click(`[data-act=done][data-i="6"][data-k="${r}"]`);assert(await p.evaluate(()=>ui.rest.total)===(r<2?60:120),'rest after superset round '+(r+1)+' is '+(r<2?60:120)+' s');}
+await p.click('[data-act=restStop]');
+assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');return w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3}),'meals chart scrolls and opens on the current week');
@@ -40,6 +53,7 @@ await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count
 assert((await p.locator('.chip.on').textContent()).trim()==='Низ A','next workout in the cycle is suggested after finishing Верх A');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
+assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
 // питание: счётчики приёмов пищи и вода
 await p.click('[data-tab=food]');await p.click('[data-act=meal][data-id=lunch][data-v="1"]');await p.click('[data-act=meal][data-id=lunch][data-v="1"]');await p.click('[data-act=meal][data-id=protein][data-v="1"]');
 const ml=await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).meals)[0]);

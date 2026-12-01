@@ -82,33 +82,33 @@ function suggest(exId, slot) {
   return {w: hitTop ? maxW + inc : maxW, up: hitTop, last};
 }
 function newSets(dayId, i, exId) {
-  const slot = DAYS[dayId].slots[i], sg = suggest(exId, slot);
-  return Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
+  const slot = DAYS[dayId].slots[i], sg = suggest(exId, slot), ex = EX[exId];
+  const work = Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
+  if (i !== 0) return work;
+  // нулевой (разминочный) подход первого упражнения: лёгкий вес — примерно половина рабочего (или пусто, если веса ещё нет)
+  const ww = ex.unit || !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
+  return [{warm: true, w: ww, r: ex.unit ? slot.reps[1] : 10, done: false}].concat(work);
 }
 function startSession() {
   const day = DAYS[ui.day];
-  S.session = {id: uid(), dayId: ui.day, start: Date.now(), warm: [false, false, false],
+  S.session = {id: uid(), dayId: ui.day, start: Date.now(), warm: [false, false],
     ex: day.slots.map((s, i) => { const exId = exOf(ui.day, i); return {exId, sets: newSets(ui.day, i, exId)}; })};
   ui.open = 0; save(); render();
 }
 function sessionStats(ses) {
   let sets = 0, vol = 0, total = 0;
-  ses.ex.forEach(e => e.sets.forEach(s => { total++; if (s.done) { sets++; vol += (s.w || 0) * s.r; } }));
+  ses.ex.forEach(e => e.sets.filter(s => !s.warm).forEach(s => { total++; if (s.done) { sets++; vol += (s.w || 0) * s.r; } }));
   return {sets, vol, total};
 }
 function finishSession() {
   const ses = S.session; if (!ses) return;
   const day = DAYS[ses.dayId];
   const exs = ses.ex.map((e, i) => ({exId: e.exId, name: EX[e.exId].n, unit: EX[e.exId].unit || 'повт',
-    sets: e.sets.filter(s => s.done).map(s => ({w: num(s.w), r: num(s.r), max: day.slots[i].reps[1]}))})).filter(e => e.sets.length);
+    sets: e.sets.filter(s => s.done && !s.warm).map(s => ({w: num(s.w), r: num(s.r), max: day.slots[i].reps[1]}))})).filter(e => e.sets.length);
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
   S.session = null; save(); closeSheet(); stopRest(); ui.day = defaultDay(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
-}
-function restFor(slot, exId) {
-  if (slot.ss === 'a') return 20;
-  return EX[exId].t === 'c' ? 120 : 75;
 }
 
 /* ---------- таймер отдыха ---------- */
@@ -177,7 +177,7 @@ function viewTrain() {
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${s.ss === 'a' ? 'без отдыха' : REST_SET / 60 + ' мин'}</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -190,38 +190,62 @@ function viewTrain() {
 }
 function viewSession() {
   const ses = S.session, day = DAYS[ses.dayId], st = sessionStats(ses);
-  const warm = ['5 мин лёгкого кардио', 'Суставная разминка', '1–2 разминочных подхода с лёгким весом'];
-  const cards = ses.ex.map((e, i) => exCard(day, e, i)).join('');
+  const warm = ['5 мин лёгкого кардио', 'Суставная разминка'];
+  const cards = ses.ex.map((e, i) => { const ss = day.slots[i].ss; return ss === 'b' ? '' : ss === 'a' ? ssCard(day, ses, i) : exCard(day, e, i); }).join('');
   const pct = st.total ? st.sets / st.total * 100 : 0;
-  return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div>
-      <button class="btn-p btn-s" data-act="finish">Завершить</button></div>
+  return `<div class="sesbar"><div class="row sp"><div><div class="eyebrow">Идёт тренировка</div><h1>${day.title}</h1></div></div>
       <div class="row sm" style="margin-top:10px;font-weight:700"><span class="mut">${ic('timer', 16)}</span><span id="elapsed" class="num" style="font-size:16px">${mmss((Date.now() - ses.start) / 1000)}</span><span class="mut">· ${st.sets} из ${st.total} подходов</span></div>
       <div class="pb"><i style="width:${pct}%"></i></div></div>
-    <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.filter(Boolean).length}/3</span></span>${ic('chev', 18)}</summary>
+    <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.slice(0, warm.length).filter(Boolean).length}/${warm.length}</span></span>${ic('chev', 18)}</summary>
       ${warm.map((w, i) => `<label class="chk"><input type="checkbox" data-in="warm" data-i="${i}" ${ses.warm[i] ? 'checked' : ''}> <span>${w}</span></label>`).join('')}</details>
     ${cards}
-    <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>`;
+    <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>
+    <button class="btn-p btn-w" data-act="finish" style="margin-top:12px">Завершить тренировку</button>`;
 }
-function exCard(day, e, i) {
-  const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
-  const head = `<div class="ex-h" data-act="open" data-i="${i}">
-    <div class="grow"><div class="sm mut" style="font-weight:600">${slot.ss ? 'Суперсет · ' : ''}${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
-    <div class="dots">${e.sets.map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
-  if (!open) return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}</div>`;
-  const sg = suggest(e.exId, slot), unit = ex.unit || 'повт';
-  const rows = e.sets.map((s, k) => `<div class="sr ${s.done ? 'done' : ''}"><span class="n">${k + 1}</span>
-    <span class="pl num">${slot.reps[0]}–${slot.reps[1]}</span>
+function setRow(e, i, k, slot, n) {
+  const s = e.sets[k], ex = EX[e.exId];
+  return `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${n}</span>
+    <span class="pl num">${s.warm ? 'разм.' : slot.reps[0] + '–' + slot.reps[1]}</span>
     ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${s.w}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
     <input type="number" inputmode="numeric" min="0" value="${s.r}" data-in="r" data-i="${i}" data-k="${k}">
-    <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`).join('');
-  const last = sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
-  return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}<div class="ex-b">
+    <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
+}
+function lastText(sg, ex) {
+  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
+}
+function exCard(day, e, i) {
+  const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
+  const head = `<div class="ex-h" data-act="open" data-i="${i}">
+    <div class="grow"><div class="sm mut" style="font-weight:600">${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
+    <div class="dots">${e.sets.filter(s => !s.warm).map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
+  if (!open) return `<div class="ex">${head}</div>`;
+  const sg = suggest(e.exId, slot), unit = ex.unit || 'повт', off = e.sets.some(x => x.warm) ? 1 : 0;
+  const rows = e.sets.map((s, k) => setRow(e, i, k, slot, s.warm ? '0' : k + 1 - off)).join('');
+  return `<div class="ex">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
-    <div class="hint">${esc(last)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
+    <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(restFor(slot, e.exId))}</span>
+    <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
     ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
+}
+// суперсет: два упражнения идут по кругу — подход A, сразу подход B, затем отдых (1 мин); после последнего круга — 2 мин
+function ssCard(day, ses, i) {
+  const A = ses.ex[i], B = ses.ex[i + 1], sa = day.slots[i], sb = day.slots[i + 1], exA = EX[A.exId], exB = EX[B.exId];
+  const open = ui.open === i || ui.open === i + 1, n = Math.min(A.sets.length, B.sets.length);
+  const head = `<div class="ex-h" data-act="open" data-i="${i}"><div class="grow"><div class="sm mut" style="font-weight:600">Суперсет</div><div style="font-weight:700">${esc(exA.n)} + ${esc(exB.n)}</div></div>
+    <div class="dots">${Array.from({length: n}, (_, r) => `<i class="${A.sets[r].done && B.sets[r].done ? 'd' : ''}"></i>`).join('')}</div></div>`;
+  if (!open) return `<div class="ex ss">${head}</div>`;
+  const info = (e, ex, slot) => { const sg = suggest(e.exId, slot); return `<div class="hint" style="margin:8px 0 0"><b style="color:var(--fg)">${esc(ex.n)}</b> · ${esc(ex.tip)}<br>${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>`; };
+  const rounds = Array.from({length: n}, (_, r) => `<div class="rnd"><div class="rh">Подход ${r + 1}</div>
+    <div class="rl">${esc(exA.n)}</div>${setRow(A, i, r, sa, 'А')}
+    <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
+  return `<div class="ex ss">${head}<div class="ex-b">
+    <div>${exA.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${exB.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
+    ${info(A, exA, sa)}${info(B, exB, sb)}
+    <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>Вес, кг</span><span>Факт, повт</span><span></span></div>${rounds}
+    <div class="sm mut" style="margin-top:8px;font-weight:600">${ic('timer', 14)} Сначала А, сразу Б, потом отдых ${mmss(REST_SET)}; после последнего круга — ${mmss(REST_EX)}</div>
+    <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
 }
 
 /* ---------- вкладка «Питание» ---------- */
@@ -377,17 +401,21 @@ const ACT = {
     save(); closeSheet(); render();
   },
   done: (t) => {
-    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k], slot = DAYS[ses.dayId].slots[i];
+    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k], slots = DAYS[ses.dayId].slots, ss = slots[i].ss;
+    const wk = (x) => x.sets.filter(y => !y.warm);   // рабочие подходы (разминочный не считается)
     s.done = !s.done; save();
     if (!s.done) { render(); return; }
-    const allDone = ses.ex.every(x => x.sets.every(y => y.done));
-    const exDone = e.sets.every(x => x.done);
-    if (exDone) { const nx = ses.ex.findIndex(x => x.sets.some(y => !y.done)); if (nx >= 0) ui.open = nx; }
+    const a0 = ss === 'b' ? i - 1 : i, grp = ss ? [a0, a0 + 1] : [i];   // упражнение или пара суперсета
+    const exDone = grp.every(j => wk(ses.ex[j]).every(y => y.done));
+    const allDone = ses.ex.every(x => wk(x).every(y => y.done));
+    const openOf = (j) => slots[j].ss === 'b' ? j - 1 : j;
+    if (exDone) { const nx = ses.ex.findIndex(x => wk(x).some(y => !y.done)); if (nx >= 0) ui.open = openOf(nx); }
     render();
     if (allDone) { stopRest(); toast('Все подходы выполнены! Нажми «Завершить»'); return; }
-    const nextEx = exDone ? ses.ex.findIndex(x => x.sets.some(y => !y.done)) : i;
-    const nm = EX[ses.ex[nextEx].exId].n;
-    startRest(restFor(slot, e.exId), exDone ? 'дальше: ' + nm : 'подход ' + (e.sets.findIndex(x => !x.done) + 1) + ' · ' + EX[e.exId].n);
+    if (ss === 'a') { stopRest(); return; }   // суперсет: после А сразу делаем Б, без отдыха
+    if (exDone) { const nx = ses.ex.findIndex(x => wk(x).some(y => !y.done)); startRest(REST_EX, 'дальше: ' + (slots[nx].ss === 'a' ? EX[ses.ex[nx].exId].n + ' + ' + EX[ses.ex[nx + 1].exId].n : EX[ses.ex[nx].exId].n)); return; }
+    const nr = wk(e).findIndex(x => !x.done) + 1;
+    startRest(REST_SET, ss ? 'суперсет · подход ' + nr : 'подход ' + nr + ' · ' + EX[e.exId].n);
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },
@@ -450,7 +478,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
   if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
-  if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
+  if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.slice(0, 2).filter(Boolean).length + '/2'; }
   if (t.id === 'file' && t.files[0]) {
     const fr = new FileReader();
     fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; o.savedAt = Date.now(); localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };
