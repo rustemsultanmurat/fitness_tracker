@@ -210,8 +210,9 @@ function setRow(e, i, k, slot, n) {
     <input type="number" inputmode="numeric" min="0" value="${s.r}" data-in="r" data-i="${i}" data-k="${k}">
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
-function lastText(sg, ex) {
-  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
+function lastText(sg, ex, warm) {
+  const w = warm ? 'Подход 0 — разминочный, с лёгким весом. ' : '';
+  return w + (sg.last ? `${warm ? 'Дальше рабочие подходы.<br>' : ''}Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : (warm ? 'Дальше ' : 'Первый раз — ') + 'подбери рабочий вес (1–2 повтора в запасе)');
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
@@ -224,7 +225,7 @@ function exCard(day, e, i) {
   return `<div class="ex">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
-    <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
+    <div class="hint">${lastText(sg, ex, off)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
     <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
     ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
@@ -236,7 +237,7 @@ function ssCard(day, ses, i) {
   const head = `<div class="ex-h" data-act="open" data-i="${i}"><div class="grow"><div class="sm mut" style="font-weight:600">Суперсет</div><div style="font-weight:700">${esc(exA.n)} + ${esc(exB.n)}</div></div>
     <div class="dots">${Array.from({length: n}, (_, r) => `<i class="${A.sets[r].done && B.sets[r].done ? 'd' : ''}"></i>`).join('')}</div></div>`;
   if (!open) return `<div class="ex ss">${head}</div>`;
-  const info = (e, ex, slot) => { const sg = suggest(e.exId, slot); return `<div class="hint" style="margin:8px 0 0"><b style="color:var(--fg)">${esc(ex.n)}</b> · ${esc(ex.tip)}<br>${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>`; };
+  const info = (e, ex, slot) => { const sg = suggest(e.exId, slot); return `<div class="hint" style="margin:8px 0 0"><b style="color:var(--fg)">${esc(ex.n)}</b> · ${esc(ex.tip)}<br>${lastText(sg, ex, false)}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>`; };
   const rounds = Array.from({length: n}, (_, r) => `<div class="rnd"><div class="rh">Подход ${r + 1}</div>
     <div class="rl">${esc(exA.n)}</div>${setRow(A, i, r, sa, 'А')}
     <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
