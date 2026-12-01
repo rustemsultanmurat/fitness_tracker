@@ -161,7 +161,7 @@ function weekDone() { const mon = addDays(today0, 1 - (new Date().getDay() || 7)
 function viewTrain() {
   if (S.session) return viewSession();
   const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
-  const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][DAYS[id].wd - 1]} · ${DAYS[id].title}</button>`).join('');
+  const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   const slots = day.slots.map((s, i) => {
     const exId = exOf(ui.day, i), ex = EX[exId], sg = suggest(exId, s), multi = s.opts.length > 1;
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
