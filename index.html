@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Масса — фитнес-трекер</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+  <div id="rest"></div>
+  <nav id="tabs">
+    <button data-act="tab" data-tab="train"><i>🏋️</i><span>Тренировка</span></button>
+    <button data-act="tab" data-tab="food"><i>🍽️</i><span>Питание</span></button>
+    <button data-act="tab" data-tab="prog"><i>📈</i><span>Прогресс</span></button>
+    <button data-act="tab" data-tab="me"><i>👤</i><span>Профиль</span></button>
+  </nav>
+  <div id="sheet" hidden></div>
+  <div id="toast"></div>
+</div>
+<script src="data.js"></script>
+<script src="anim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
