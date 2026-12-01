@@ -187,11 +187,11 @@ function viewTrain() {
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
       return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets}${s.sMax ? '–' + s.sMax : ''} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
       <div class="row wrap" style="gap:8px">${s.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i}"><span>Заменить А</span><i>${ic('swap', 15)}</i></button>` : ''}${s2.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i + 1}"><span>Заменить Б</span><i>${ic('swap', 15)}</i></button>` : ''}</div></div></div>`;
     }
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets}${s.sMax ? '–' + s.sMax : ''} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -242,7 +242,6 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    ${slot.sMax && e.sets.filter(x => !x.warm).length < slot.sMax ? `<button class="btn-s btn-w" data-act="addSet" data-i="${i}" style="margin-top:10px">+ подход (до ${slot.sMax})</button>` : ''}
     <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
     ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
 }
@@ -435,11 +434,6 @@ const ACT = {
     if (exDone) { const nx = ses.ex.findIndex(x => wk(x).some(y => !y.done)); startRest(REST_EX, 'дальше: ' + (slots[nx].ss === 'a' ? EX[ses.ex[nx].exId].n + ' + ' + EX[ses.ex[nx + 1].exId].n : EX[ses.ex[nx].exId].n)); return; }
     const nr = wk(e).findIndex(x => !x.done) + 1;
     startRest(REST_SET, ss ? 'суперсет · подход ' + nr : 'подход ' + nr + ' · ' + EX[e.exId].n);
-  },
-  addSet: (t) => {   // упражнения с диапазоном подходов (например, 3–4): можно добавить ещё один
-    const i = +t.dataset.i, e = S.session.ex[i], slot = DAYS[S.session.dayId].slots[i], work = e.sets.filter(x => !x.warm), lastW = work.length ? work[work.length - 1].w : '';
-    if (!slot.sMax || work.length >= slot.sMax) return;
-    e.sets.push({w: lastW, r: slot.reps[1], done: false}); save(); render();
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },

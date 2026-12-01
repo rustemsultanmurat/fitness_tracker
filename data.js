@@ -96,10 +96,10 @@ const DAYS = {
     {g:'Бицепс', sets:3, reps:[10,12], opts:['bb_curl','db_curl']}
   ]},
   lg3: { title:'Legs', sub:'Ноги, пресс', slots:[
-    {g:'Ноги — присед / жим', sets:3, sMax:4, reps:[8,10], opts:['squat','leg_press']},
+    {g:'Ноги — присед / жим', sets:3, reps:[8,10], opts:['squat','leg_press']},
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
     {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_l','leg_curl_s']},
-    {g:'Квадрицепс — изоляция', sets:2, sMax:3, reps:[12,15], opts:['leg_ext']},
+    {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext']},
     {g:'Пресс', sets:3, reps:[12,15], opts:['leg_raise','crunch_m']}
   ]}
 };

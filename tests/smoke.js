@@ -20,12 +20,10 @@ for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`)
 assert((await p.locator('[data-act=group]').allTextContents()).join('|')==='3 раза в неделю|4 раза в неделю','two groups: 3 and 4 times a week');
 await p.click('[data-act=group][data-g="3"]');
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
-for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===5,id+' shows 5 exercises');}
-assert((await p.locator('.xcard').first().textContent()).includes('3–4 × 8–10'),'Legs squat shows the 3–4 sets range');
+for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===5,id+' shows 5 exercises');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
-assert(await p.locator('.sr.warm').count()===1&&await p.locator('[data-act=addSet]').count()===1,'Legs session: warm-up set on the first exercise and a "+ подход" button');
-await p.click('[data-act=addSet]');
-assert(await p.locator('.sr:not(.warm)').count()===4&&await p.locator('[data-act=addSet]').count()===0,'adding a set gives 4 working sets and hides the button');
+assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
 await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
 await p.reload();await p.waitForSelector('.xcard');
 assert((await p.evaluate(()=>S.group))==='3'&&(await p.locator('.chip.on[data-act=group]').textContent()).trim()==='3 раза в неделю','the chosen group is remembered after relaunch');
