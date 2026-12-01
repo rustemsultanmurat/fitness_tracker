@@ -32,7 +32,14 @@ const S = Object.assign({
 }, Store.load() || {});
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
 delete S.food; delete S.recents;   // старый учёт калорий и продуктов убран: теперь только счётчики приёмов пищи
-const save = () => Store.save(S);
+const save = () => { S.savedAt = Date.now(); Store.save(S); Cloud.schedule(() => S, () => { if (ui.tab === 'me') render(); }); };
+// облако: забрать более свежую версию (например, с другого устройства) или отправить свою
+const cloudSync = async (manual) => {
+  const r = await Cloud.sync(S, (remote) => { try { localStorage.setItem(Store.KEY, JSON.stringify(remote)); } catch (e) {} });
+  if (r === 'pulled' && !ui.rest) location.reload();
+  else if (manual || ui.tab === 'me') render();
+  return r;
+};
 
 /* ---------- расчёты ---------- */
 function currentWeight() { const w = S.weights.slice().sort((a, b) => a.d.localeCompare(b.d)); return w.length ? w[w.length - 1].w : S.profile.weight; }
@@ -42,7 +49,7 @@ function targets() {
   const daysLeft = Math.max(30, (parseD(end) - parseD(ymd())) / 864e5);
   return {water: Math.round(w * 35 / 50) * 50, end, perMonth: r1((p.goal - w) / (daysLeft / 30.4))};
 }
-const backupHint = () => !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
+const backupHint = () => Cloud.user ? 'Копия хранится в облаке.' : !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
 const dayMeals = (d) => S.meals[d] || {};
 const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0);
 
@@ -258,6 +265,14 @@ function viewProg() {
 }
 
 /* ---------- вкладка «Профиль» ---------- */
+function cloudCard() {
+  if (!Cloud.enabled) return '';
+  if (!Cloud.user) return `<div class="card"><h3>Облако</h3><div class="sm mut">Войди, чтобы данные хранились в облаке и не пропадали вместе с телефоном.</div>
+    <label>Email</label><input id="c_email" type="email" autocomplete="username" inputmode="email"><label>Пароль</label><input id="c_pass" type="password" autocomplete="current-password">
+    <button class="btn-p btn-w" data-act="cloudLogin" style="margin-top:12px">Войти</button></div>`;
+  return `<div class="card"><h3>Облако</h3><div class="sm mut">Вошёл как ${esc(Cloud.user)}. ${esc(Cloud.state.msg || (Cloud.dirty ? 'Отправляю…' : ''))}</div>
+    <div class="row wrap" style="margin-top:10px"><button data-act="cloudSync">Синхронизировать</button><button data-act="cloudLogout">Выйти</button></div></div>`;
+}
 function viewMe() {
   const p = S.profile, T = targets();
   const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v}"></div>`;
@@ -267,6 +282,7 @@ function viewMe() {
     <div class="card"><h3>Цель</h3>
       <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода в день</span></div><div class="stat"><b>${T.perMonth} кг</b><span class="sm mut">нужный темп в месяц</span></div></div>
       <div class="sm mut" style="margin-top:10px">Если вес за 3–4 недели не растёт — ешь чуть больше; если растёт быстрее 1 кг/мес — чуть меньше.</div></div>
+    ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">Всё хранится только в этом телефоне. ${backupHint()}</div>
       <div class="row wrap" style="margin-top:10px"><button data-act="export">Скачать копию</button><button data-act="import">Загрузить копию</button><button class="btn-d" data-act="reset">Стереть всё</button></div>
       <input type="file" id="file" accept="application/json" hidden></div>`;
@@ -342,7 +358,15 @@ const ACT = {
   },
   import: () => $('#file').click(),
   reset: () => openSheet(`<h3>Стереть все данные?</h3><p class="mut">Тренировки, питание, вода и вес будут удалены без возможности восстановления. Сначала можно скачать копию.</p><button class="btn-d btn-w" data-act="resetOk">Да, стереть всё</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`),
-  resetOk: () => { localStorage.removeItem(Store.KEY); location.reload(); }
+  resetOk: async () => { const fresh = {v: 1, savedAt: Date.now()}; try { localStorage.setItem(Store.KEY, JSON.stringify(fresh)); } catch (e) {} await Cloud.forcePush(fresh); location.reload(); },
+  cloudLogin: async () => {
+    const em = $('#c_email').value.trim(), pw = $('#c_pass').value;
+    if (!em || !pw) return toast('Введи email и пароль');
+    try { await Cloud.login(em, pw); } catch (e) { return toast(e.status === 400 ? 'Неверный email или пароль' : 'Не удалось войти — проверь связь'); }
+    toast('Вошли'); await cloudSync(true);
+  },
+  cloudLogout: () => { Cloud.logout(); render(); },
+  cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
 function pickSheet(i, inSession) {
   const dayId = S.session ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
@@ -362,14 +386,16 @@ document.addEventListener('change', (e) => {
   if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
   if (t.id === 'file' && t.files[0]) {
     const fr = new FileReader();
-    fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };
+    fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; o.savedAt = Date.now(); localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };
     fr.readAsText(t.files[0]);
   }
 });
 
 // приложение могло пролежать в фоне всю ночь — при возврате обновляем «сегодня»
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ymd() !== today0) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ymd() !== today0) location.reload(); else cloudSync(); });
+window.addEventListener('online', () => cloudSync());
 
 render();
+cloudSync();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
