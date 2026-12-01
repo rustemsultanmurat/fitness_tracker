@@ -74,8 +74,8 @@
       for (let k = 0; k < 14; k++) { g.fillStyle = `hsla(26,45%,${l - 8}%,.35)`; g.fillRect(x, y + Math.random() * 60, 254, 1); } } }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(6, 6); t.anisotropy = 4; return t;
   })();
-  const wallM = new T.MeshStandardMaterial({color: 0x65758d, roughness: 1, side: T.BackSide});
-  const room = new T.Mesh(new T.BoxGeometry(16, 6, 16), [wallM, wallM, new T.MeshStandardMaterial({color: 0x8a8f99, roughness: 1, side: T.BackSide}), new T.MeshStandardMaterial({color: 0xffffff, map: wood, roughness: .55, side: T.BackSide}), wallM, wallM]);
+  const wallM = new T.MeshStandardMaterial({color: 0x3b3c41, roughness: 1, side: T.BackSide});
+  const room = new T.Mesh(new T.BoxGeometry(16, 6, 16), [wallM, wallM, new T.MeshStandardMaterial({color: 0x2a2b2f, roughness: 1, side: T.BackSide}), new T.MeshStandardMaterial({color: 0xffffff, map: wood, roughness: .55, side: T.BackSide}), wallM, wallM]);
   room.position.y = 3; room.receiveShadow = true; scene.add(room);
 
   /* ---------- фигура (мужской атлетичный манекен ~177 см) ---------- */

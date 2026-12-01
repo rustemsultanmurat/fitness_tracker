@@ -299,7 +299,7 @@ function weightChart() {
   const line = pts.map(x => `${xs(x.d)},${Y(x.w)}`).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${grid.join('')}
     <line x1="${X(t0)}" y1="${Y(p.weight)}" x2="${X(t1)}" y2="${Y(p.goal)}" style="stroke:var(--mut)" stroke-dasharray="5 5" stroke-width="2" stroke-linecap="round"/>
-    <polyline points="${line}" fill="none" style="stroke:var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${xs(x.d)}" cy="${Y(x.w)}" r="4.5" style="fill:var(--card);stroke:var(--acc)" stroke-width="2.5"/>`).join('')}
+    <polyline points="${line}" fill="none" style="stroke:var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${xs(x.d)}" cy="${Y(x.w)}" r="4.5" style="fill:var(--bg);stroke:var(--acc)" stroke-width="2.5"/>`).join('')}
     <text x="${pl}" y="${H - 4}" style="fill:var(--mut)" font-size="10">${fmtDate(p.start, {day: 'numeric', month: 'short'})}</text><text x="${W - 6}" y="${H - 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${fmtDate(targets().end, {month: 'short', year: '2-digit'})}</text></svg>
     <div class="sm mut" style="margin-top:4px;font-weight:600">Сплошная — факт, пунктир — план (${p.weight} → ${p.goal} кг за ${p.months} мес.)</div>`;
 }
