@@ -441,7 +441,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
   if (k === 'w' || k === 'r') { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
-  if (k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); }
+  if (k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.filter(Boolean).length + '/3'; }
   if (t.id === 'file' && t.files[0]) {
     const fr = new FileReader();
     fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o.profile || !o.workouts) throw 0; localStorage.setItem(Store.KEY, JSON.stringify(o)); location.reload(); } catch (x) { toast('Файл не подходит'); } };
