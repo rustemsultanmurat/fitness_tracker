@@ -55,11 +55,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-function defaultDay() {   // предлагаем следующую по кругу тренировку после последней сделанной
-  const last = S.workouts.length ? S.workouts[0].dayId : null, i = DAY_ORDER.indexOf(last);
-  return DAY_ORDER[(i + 1) % DAY_ORDER.length];
-}
-const ui = {tab: 'train', inSession: false, day: defaultDay(), wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: DAY_ORDER[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -108,7 +104,7 @@ function finishSession() {
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
-  S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); ui.day = defaultDay(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
+  S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
 }
 
 /* ---------- таймер отдыха ---------- */
