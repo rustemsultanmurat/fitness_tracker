@@ -28,31 +28,24 @@ const today0 = ymd();
 const DEFAULT_PROFILE = {weight: 76, height: 177, age: 35, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0};
 const S = Object.assign({
   v: 1, profile: DEFAULT_PROFILE,
-  choices: {}, session: null, workouts: [], food: {}, water: {}, weights: [{d: today0, w: 76}], recents: []
+  choices: {}, session: null, workouts: [], meals: {}, water: {}, weights: [{d: today0, w: 76}], lastBackup: null
 }, Store.load() || {});
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
-if (S.profile.height === 178 && S.profile.age === 28) { S.profile.height = 177; S.profile.age = 35; }   // миграция старых тестовых значений
+delete S.food; delete S.recents;   // старый учёт калорий и продуктов убран: теперь только счётчики приёмов пищи
 const save = () => Store.save(S);
 
-/* ---------- расчёты питания ---------- */
+/* ---------- расчёты ---------- */
 function currentWeight() { const w = S.weights.slice().sort((a, b) => a.d.localeCompare(b.d)); return w.length ? w[w.length - 1].w : S.profile.weight; }
 function targets() {
   const p = S.profile, w = currentWeight();
-  const bmr = 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
-  const tdee = bmr * p.activity;
   const end = addDays(p.start, Math.round(p.months * 30.4));
   const daysLeft = Math.max(30, (parseD(end) - parseD(ymd())) / 864e5);
-  let surplus = w >= p.goal ? 0 : Math.min(400, Math.max(150, (p.goal - w) * 7700 / daysLeft));
-  const kcal = Math.round((tdee + surplus) / 10) * 10;
-  const prot = Math.round(w * 2), fat = Math.round(w * 1);
-  const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  return {bmr: Math.round(bmr), tdee: Math.round(tdee), surplus: Math.round(surplus), kcal, p: prot, f: fat, c: carb, water: Math.round(w * 35 / 50) * 50, end, perMonth: r1((p.goal - w) / (daysLeft / 30.4))};
+  return {water: Math.round(w * 35 / 50) * 50, end, perMonth: r1((p.goal - w) / (daysLeft / 30.4))};
 }
-function dayTotals(d) {
-  const t = {k: 0, p: 0, f: 0, c: 0};
-  (S.food[d] || []).forEach(e => { t.k += e.k; t.p += e.p; t.f += e.f; t.c += e.c; });
-  return t;
-}
+const backupHint = () => !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
+const dayMeals = (d) => S.meals[d] || {};
+const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0);
+
 
 /* ---------- состояние UI ---------- */
 function defaultDay() {
@@ -215,74 +208,19 @@ function exCard(day, e, i) {
 }
 
 /* ---------- вкладка «Питание» ---------- */
-function ring(frac, color) {
-  const r = 60, c = 2 * Math.PI * r, f = Math.min(1, frac), over = color === 'var(--warn)';
-  return `<svg viewBox="0 0 148 148"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>
-    <circle cx="74" cy="74" r="${r}" fill="none" style="stroke:var(--card2)" stroke-width="13"/><circle cx="74" cy="74" r="${r}" fill="none" ${over ? 'style="stroke:var(--warn)"' : 'stroke="url(#rg)"'} stroke-width="13" stroke-linecap="round" stroke-dasharray="${c * f} ${c}"/></svg>`;
-}
-function macBar(label, val, tgt, color, unit = 'г') {
-  const pct = tgt ? Math.min(100, val / tgt * 100) : 0;
-  return `<div class="mac"><div class="t"><span>${label}</span><span><b>${Math.round(val)}</b> <span class="mut">/ ${Math.round(tgt)} ${unit}</span></span></div><div class="pb"><i style="width:${pct}%;background:${color}"></i></div></div>`;
-}
 function viewFood() {
-  const d = ui.foodDate, T = targets(), tot = dayTotals(d), water = S.water[d] || 0, left = T.kcal - tot.k;
+  const d = ui.foodDate, T = targets(), water = S.water[d] || 0, dm = dayMeals(d);
   const meals = MEALS.map(([id, name]) => {
-    const items = (S.food[d] || []).filter(e => e.meal === id);
-    const kc = items.reduce((a, e) => a + e.k, 0);
-    return `<div class="card"><div class="row sp"><h3>${name} <span class="mut sm num">${Math.round(kc)} ккал</span></h3><button class="btn-s btn-b" data-act="addFood" data-meal="${id}">${ic('plus', 14)} Добавить</button></div>
-      ${items.map(e => `<div class="food"><div class="grow"><div>${esc(e.name)}${e.amt ? ` <span class="mut sm">${esc(e.amt)} ${esc(e.u || 'г')}</span>` : ''}</div><div class="sm mut">Б ${r1(e.p)} · Ж ${r1(e.f)} · У ${r1(e.c)}</div></div><b>${Math.round(e.k)}</b><button class="x" data-act="delFood" data-id="${e.id}" aria-label="Удалить">${ic('x')}</button></div>`).join('')}</div>`;
+    const n = dm[id] || 0;
+    return `<div class="meal"><div class="grow"><b>${name}</b></div><div class="row"><button class="btn-s" data-act="meal" data-id="${id}" data-v="-1" aria-label="Минус" ${n ? '' : 'disabled style="opacity:.3"'}>−</button><b class="num cnt">${n}</b><button class="btn-s btn-b" data-act="meal" data-id="${id}" data-v="1" aria-label="Плюс">${ic('plus', 14)}</button></div></div>`;
   }).join('');
   return `${topHead('Дневник', 'Питание')}
     <div class="daynav"><button data-act="fdate" data-v="-1" aria-label="Предыдущий день">${ic('left')}</button><b>${d === today0 ? 'Сегодня, ' : ''}${fmtDate(d)}</b><button data-act="fdate" data-v="1" aria-label="Следующий день" ${d >= today0 ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
-    <div class="card"><div class="row"><div class="ring">${ring(tot.k / T.kcal, tot.k > T.kcal * 1.1 ? 'var(--warn)' : 'var(--acc)')}<div class="c"><b>${Math.round(tot.k)}</b><span class="sm mut">из ${T.kcal} ккал</span></div></div>
-      <div class="grow"><div class="sm mut">${left >= 0 ? 'Осталось' : 'Перебор'}</div><div class="big ${left >= 0 ? 'acc' : 'warn'}">${Math.abs(Math.round(left))} <span class="sm mut" style="font-family:var(--font)">ккал</span></div>
-      <div class="sm mut" style="margin-top:8px;line-height:1.35">Расход ${T.tdee} + профицит ${T.surplus} ккал</div></div></div>
-      ${macBar('Белки', tot.p, T.p, 'var(--pro)')}${macBar('Жиры', tot.f, T.f, 'var(--fat)')}${macBar('Углеводы', tot.c, T.c, 'var(--carb)')}</div>
+    <div class="card"><h3>Приёмы пищи</h3>${meals}</div>
     <div class="card"><div class="row sp"><h3><span style="color:var(--acc2)">${ic('drop', 18)}</span> Вода <span class="mut sm num">${water} / ${T.water} мл</span></h3><div class="row"><button class="btn-s" data-act="water" data-v="250">+250</button><button class="btn-s" data-act="water" data-v="500">+500</button><button class="btn-s" data-act="water" data-v="-250">−</button></div></div>
-      <div class="pb" style="margin-top:10px"><i style="width:${Math.min(100, water / T.water * 100)}%;background:linear-gradient(90deg,var(--acc2),var(--acc))"></i></div></div>
-    ${meals}`;
+      <div class="pb" style="margin-top:10px"><i style="width:${Math.min(100, water / T.water * 100)}%;background:linear-gradient(90deg,var(--acc2),var(--acc))"></i></div></div>`;
 }
-function addSheet() {
-  const a = ui.add;
-  const tabs = [['db', 'База'], ['recent', 'Недавнее'], ['manual', 'Вручную']].map(([id, n]) => `<button class="chip ${a.tab === id ? 'on' : ''}" data-act="atab" data-v="${id}">${n}</button>`).join('');
-  let body = '';
-  if (a.tab === 'manual') {
-    body = `<label>Название</label><input id="m_n" placeholder="Например, борщ"><div class="g2"><div><label>Ккал</label><input id="m_k" type="number" inputmode="decimal"></div><div><label>Белки, г</label><input id="m_p" type="number" inputmode="decimal"></div><div><label>Жиры, г</label><input id="m_f" type="number" inputmode="decimal"></div><div><label>Углеводы, г</label><input id="m_c" type="number" inputmode="decimal"></div></div>
-      <div class="hint mut" style="margin-top:10px">Если вписать только ккал и название — БЖУ будут нули. Точное распознавание блюд по фото — задача для ИИ (см. README).</div>
-      <button class="btn-p btn-w" data-act="saveManual" style="margin-top:10px">Добавить</button>`;
-  } else if (a.sel) {
-    const f = a.sel, g = a.grams;
-    body = `<div class="row sp"><b>${esc(f.n)}</b><button class="btn-s" data-act="unsel">Назад</button></div><div class="sm mut">на 100 г: ${f.k} ккал · Б ${f.p} · Ж ${f.f} · У ${f.c}</div>
-      <label>Количество (г / мл)</label><input id="grams" type="number" inputmode="decimal" value="${g}"><div class="chips" style="margin-top:8px">${[50, 100, 150, 200, 250, 300].map(v => `<button class="chip" data-act="g" data-v="${v}">${v}</button>`).join('')}</div>
-      <div class="hint" id="calc"></div><button class="btn-p btn-w" data-act="saveFood">Добавить</button>`;
-  } else {
-    body = `${a.tab === 'db' ? '<input id="q" placeholder="Поиск продукта…" autocomplete="off" style="margin:10px 0">' : '<div style="height:8px"></div>'}<div id="flist"></div>`;
-  }
-  return `<div class="row sp"><h3>Добавить · ${MEALS.find(m => m[0] === a.meal)[1]}</h3><button class="btn-s" data-act="closeSheet">Закрыть</button></div><div class="chips" style="margin-top:10px">${tabs}</div>${body}`;
-}
-function fillFoodList() {
-  const el = $('#flist'); if (!el) return;
-  const a = ui.add;
-  if (a.tab === 'db') {
-    const q = ($('#q') ? $('#q').value : '').toLowerCase().trim();
-    el.innerHTML = FOODS.map((f, i) => ({f, i})).filter(x => x.f.n.toLowerCase().includes(q)).map(({f, i}) =>
-      `<button class="opt" data-act="selFood" data-i="${i}"><span class="grow">${esc(f.n)}</span><span class="sm mut">${f.k} ккал/100г</span></button>`).join('') || '<div class="mut">Ничего не найдено — добавь вручную</div>';
-  } else {
-    el.innerHTML = S.recents.length ? S.recents.map((f, i) => `<button class="opt" data-act="recFood" data-i="${i}"><span class="grow">${esc(f.name)}</span><span class="sm mut">${Math.round(f.k)} ккал</span></button>`).join('') : '<div class="mut">Пока пусто — добавленные продукты появятся здесь</div>';
-  }
-}
-function updCalc() {
-  const a = ui.add, el = $('#calc'); if (!el || !a || !a.sel) return;
-  const g = num($('#grams').value), f = a.sel, m = g / 100;
-  el.innerHTML = `<b>${Math.round(f.k * m)} ккал</b> · Б ${r1(f.p * m)} · Ж ${r1(f.f * m)} · У ${r1(f.c * m)}`;
-}
-function logFood(e) {
-  const d = ui.foodDate;
-  (S.food[d] = S.food[d] || []).push(Object.assign({id: uid()}, e));
-  const key = e.name + '|' + Math.round(e.k);
-  S.recents = [{name: e.name, k: e.k, p: e.p, f: e.f, c: e.c, amt: e.amt, u: e.u}].concat(S.recents.filter(r => r.name + '|' + Math.round(r.k) !== key)).slice(0, 25);
-  save(); closeSheet(); render(); toast('Добавлено');
-}
+
 
 /* ---------- вкладка «Прогресс» ---------- */
 function weightChart() {
@@ -302,12 +240,12 @@ function weightChart() {
     <div class="sm mut" style="margin-top:4px;font-weight:600">Сплошная — факт, пунктир — план (${p.weight} → ${p.goal} кг за ${p.months} мес.)</div>`;
 }
 function viewProg() {
-  const T = targets(), cw = currentWeight();
+  const cw = currentWeight();
   const days = Array.from({length: 7}, (_, i) => addDays(today0, i - 6));
-  const maxK = Math.max(T.kcal * 1.2, ...days.map(d => dayTotals(d).k));
-  const bars = days.map(d => { const k = dayTotals(d).k; return `<div class="bc"><div class="tr"><i style="height:${Math.min(100, k / maxK * 100)}%;${k > 0 && k >= T.kcal * .95 ? '' : 'opacity:.75'}"></i></div><span>${fmtDate(d, {weekday: 'short'})}<br><b>${parseD(d).getDate()}</b></span></div>`; }).join('');
-  const logged = days.filter(d => dayTotals(d).k > 0);
-  const avg = logged.length ? Math.round(logged.reduce((a, d) => a + dayTotals(d).k, 0) / logged.length) : 0;
+  const maxM = Math.max(5, ...days.map(mealsTotal));
+  const bars = days.map(d => { const k = mealsTotal(d); return `<div class="bc"><div class="tr"><i style="height:${Math.min(100, k / maxM * 100)}%;${k > 0 ? '' : 'opacity:.75'}"></i></div><span>${fmtDate(d, {weekday: 'short'})}<br><b>${parseD(d).getDate()}</b></span></div>`; }).join('');
+  const logged = days.filter(d => mealsTotal(d) > 0);
+  const avg = logged.length ? r1(logged.reduce((a, d) => a + mealsTotal(d), 0) / logged.length) : 0;
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
     <button class="x sm" data-act="delWorkout" data-id="${w.id}" style="margin-top:6px">Удалить запись</button></details>`).join('');
@@ -315,7 +253,7 @@ function viewProg() {
     <div class="card"><div class="g4"><div class="stat"><b>${cw}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal}</b><span class="sm mut">цель</span></div><div class="stat"><b>${r1(S.profile.goal - cw)}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
-    <div class="card"><h3>Калории за 7 дней</h3><div class="sm mut" style="margin:4px 0 14px;font-weight:600">Среднее <b class="num" style="color:var(--fg)">${avg}</b> ккал · цель ${T.kcal}</div><div class="bars">${bars}</div></div>
+    <div class="card"><h3>Приёмы пищи за 7 дней</h3><div class="sm mut" style="margin:4px 0 14px;font-weight:600">В среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>
     <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>`;
 }
 
@@ -324,14 +262,12 @@ function viewMe() {
   const p = S.profile, T = targets();
   const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
-    <div class="card"><div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}${f('height', 'Рост, см', p.height)}${f('age', 'Возраст', p.age)}
-      <div><label>Пол</label><select id="p_sex"><option value="m" ${p.sex === 'm' ? 'selected' : ''}>Мужской</option><option value="f" ${p.sex === 'f' ? 'selected' : ''}>Женский</option></select></div></div>
-      <label>Активность</label><select id="p_activity">${[[1.375, 'Низкая (1–3 тренировки)'], [1.55, '4 тренировки в неделю'], [1.725, 'Высокая (5–6 тренировок)']].map(([v, n]) => `<option value="${v}" ${p.activity == v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="card"><div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
-    <div class="card"><h3>Рассчитанный план питания</h3><div class="sm mut">Обмен покоя ${T.bmr} · с активностью ${T.tdee} ккал</div>
-      <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.kcal}</b><span class="sm mut">ккал/день</span></div><div class="stat"><b>+${T.surplus}</b><span class="sm mut">профицит</span></div><div class="stat"><b>${T.p} г</b><span class="sm mut">белки (2 г/кг)</span></div><div class="stat"><b>${T.f} г</b><span class="sm mut">жиры (1 г/кг)</span></div><div class="stat"><b>${T.c} г</b><span class="sm mut">углеводы</span></div><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода</span></div></div>
-      <div class="sm mut" style="margin-top:10px">Темп набора ≈ ${T.perMonth} кг/мес — это «чистый» набор с минимумом жира. Если вес за 3–4 недели не растёт — добавь 150–200 ккал; если растёт быстрее 1 кг/мес — убери.</div></div>
-    <div class="card"><h3>Данные</h3><div class="sm mut">Сейчас всё хранится в этом браузере. Сделай копию, чтобы не потерять.</div>
+    <div class="card"><h3>Цель</h3>
+      <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода в день</span></div><div class="stat"><b>${T.perMonth} кг</b><span class="sm mut">нужный темп в месяц</span></div></div>
+      <div class="sm mut" style="margin-top:10px">Если вес за 3–4 недели не растёт — ешь чуть больше; если растёт быстрее 1 кг/мес — чуть меньше.</div></div>
+    <div class="card"><h3>Данные</h3><div class="sm mut">Всё хранится только в этом телефоне. ${backupHint()}</div>
       <div class="row wrap" style="margin-top:10px"><button data-act="export">Скачать копию</button><button data-act="import">Загрузить копию</button><button class="btn-d" data-act="reset">Стереть всё</button></div>
       <input type="file" id="file" accept="application/json" hidden></div>`;
 }
@@ -383,23 +319,7 @@ const ACT = {
   /* питание */
   fdate: (t) => { const d = addDays(ui.foodDate, +t.dataset.v); if (d <= today0) { ui.foodDate = d; render(); } },
   water: (t) => { const d = ui.foodDate; S.water[d] = Math.max(0, (S.water[d] || 0) + +t.dataset.v); save(); render(); },
-  addFood: (t) => { ui.add = {meal: t.dataset.meal, tab: 'db', sel: null, grams: 100}; openSheet(addSheet()); fillFoodList(); },
-  atab: (t) => { ui.add.tab = t.dataset.v; ui.add.sel = null; openSheet(addSheet()); fillFoodList(); },
-  selFood: (t) => { ui.add.sel = FOODS[+t.dataset.i]; ui.add.grams = 100; openSheet(addSheet()); updCalc(); },
-  unsel: () => { ui.add.sel = null; openSheet(addSheet()); fillFoodList(); },
-  g: (t) => { $('#grams').value = t.dataset.v; updCalc(); },
-  saveFood: () => {
-    const a = ui.add, f = a.sel, g = num($('#grams').value), m = g / 100;
-    if (g <= 0) return toast('Укажи количество');
-    logFood({name: f.n, meal: a.meal, k: f.k * m, p: f.p * m, f: f.f * m, c: f.c * m, amt: g, u: /кофе|сок|молок|кефир|какао|cola|коктейль/i.test(f.n) ? 'мл' : 'г'});
-  },
-  recFood: (t) => { const r = S.recents[+t.dataset.i]; logFood(Object.assign({}, r, {meal: ui.add.meal})); },
-  saveManual: () => {
-    const n = $('#m_n').value.trim(), k = num($('#m_k').value);
-    if (!n || k <= 0) return toast('Нужны название и калории');
-    logFood({name: n, meal: ui.add.meal, k, p: num($('#m_p').value), f: num($('#m_f').value), c: num($('#m_c').value)});
-  },
-  delFood: (t) => { const d = ui.foodDate; S.food[d] = (S.food[d] || []).filter(e => e.id !== t.dataset.id); save(); render(); },
+  meal: (t) => { const d = ui.foodDate, m = (S.meals[d] = S.meals[d] || {}); m[t.dataset.id] = Math.max(0, (m[t.dataset.id] || 0) + +t.dataset.v); save(); render(); },
   /* прогресс */
   addWeight: () => {
     const w = num($('#wnew').value); if (w < 30 || w > 300) return toast('Введи вес в кг');
@@ -413,15 +333,15 @@ const ACT = {
     const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months'));
     if (nw < 30 || ng < 30 || nm <= 0) return toast('Проверь значения');
     if (nw !== p.weight) S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w: nw}]);
-    Object.assign(p, {weight: nw, goal: ng, months: nm, height: num(g('height')), age: num(g('age')), sex: g('sex'), activity: num(g('activity'))});
+    Object.assign(p, {weight: nw, goal: ng, months: nm});
     save(); render(); toast('Сохранено');
   },
   export: () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
-    a.download = 'masa-backup-' + today0 + '.json'; a.click();
+    a.download = 'masa-backup-' + today0 + '.json'; a.click();  S.lastBackup = Date.now(); save(); render();
   },
   import: () => $('#file').click(),
-  reset: () => openSheet(`<h3>Стереть все данные?</h3><p class="mut">Тренировки, питание и вес будут удалены без возможности восстановления. Сначала можно скачать копию.</p><button class="btn-d btn-w" data-act="resetOk">Да, стереть всё</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`),
+  reset: () => openSheet(`<h3>Стереть все данные?</h3><p class="mut">Тренировки, питание, вода и вес будут удалены без возможности восстановления. Сначала можно скачать копию.</p><button class="btn-d btn-w" data-act="resetOk">Да, стереть всё</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`),
   resetOk: () => { localStorage.removeItem(Store.KEY); location.reload(); }
 };
 function pickSheet(i, inSession) {
@@ -435,11 +355,6 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'sheet') return closeSheet();
   const t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
   ACT[t.dataset.act] && ACT[t.dataset.act](t, e);
-});
-document.addEventListener('input', (e) => {
-  const t = e.target;
-  if (t.id === 'q') fillFoodList();
-  if (t.id === 'grams') updCalc();
 });
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
@@ -456,4 +371,5 @@ document.addEventListener('change', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ymd() !== today0) location.reload(); });
 
 render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
