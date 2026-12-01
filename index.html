@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#090b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Масса — фитнес-трекер</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -17,10 +19,10 @@
   <main id="view"></main>
   <div id="rest"></div>
   <nav id="tabs">
-    <button data-act="tab" data-tab="train"><i>🏋️</i><span>Тренировка</span></button>
-    <button data-act="tab" data-tab="food"><i>🍽️</i><span>Питание</span></button>
-    <button data-act="tab" data-tab="prog"><i>📈</i><span>Прогресс</span></button>
-    <button data-act="tab" data-tab="me"><i>👤</i><span>Профиль</span></button>
+    <button data-act="tab" data-tab="train"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Тренировка</span></button>
+    <button data-act="tab" data-tab="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M7 3v6M11 3v6a2 2 0 0 1-2 2M17 21V3c-2 1.5-3 4-3 7v3h3"/></svg><span>Питание</span></button>
+    <button data-act="tab" data-tab="prog"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9M15 7h5v5"/></svg><span>Прогресс</span></button>
+    <button data-act="tab" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профиль</span></button>
   </nav>
   <div id="sheet" hidden></div>
   <div id="toast"></div>
