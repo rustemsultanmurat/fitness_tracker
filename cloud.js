@@ -5,6 +5,11 @@ const Cloud = (() => {
   const enabled = !!(C.url && C.key);
   let auth = null, timer = null, busy = false, dirty = false;
   const st = {msg: ''};
+  // понятная причина ошибки вместо «нет связи» на любую неполадку
+  const why = (e) => e.status === 404 ? 'Не найдена таблица snapshots — выполни supabase/setup.sql (код 404)'
+    : e.status === 401 || e.status === 403 ? 'Нет доступа к таблице: проверь supabase/setup.sql и правила (код ' + e.status + ')'
+    : e.status ? 'Ошибка облака, код ' + e.status + (e.body && (e.body.message || e.body.msg) ? ': ' + String(e.body.message || e.body.msg).slice(0, 80) : '')
+    : 'Нет связи — повторю позже';
   try { auth = JSON.parse(localStorage.getItem(AK)); } catch (e) {}
   const setAuth = (a) => { auth = a; try { a ? localStorage.setItem(AK, JSON.stringify(a)) : localStorage.removeItem(AK); } catch (e) {} };
   const api = async (path, opt = {}, token) => {
@@ -39,7 +44,7 @@ const Cloud = (() => {
         else if (ls > rs) { await upload(local); res = 'pushed'; }
         dirty = false; st.msg = 'Синхронизировано в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
         return res;
-      } catch (e) { st.msg = e.status === 400 || e.status === 401 ? 'Нужно войти заново' : 'Нет связи — повторю позже'; return 'error'; }
+      } catch (e) { st.msg = !auth ? 'Нужно войти заново' : why(e); return 'error'; }
       finally { busy = false; }
     },
     /* отправить данные принудительно (после «Стереть всё») */
@@ -48,7 +53,7 @@ const Cloud = (() => {
     schedule(getLocal, onDone) {
       if (!enabled || !auth) return;
       dirty = true; clearTimeout(timer);
-      timer = setTimeout(async () => { try { await upload(getLocal()); dirty = false; st.msg = 'Синхронизировано в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); } catch (e) { st.msg = 'Нет связи — повторю позже'; } onDone && onDone(); }, 2000);
+      timer = setTimeout(async () => { try { await upload(getLocal()); dirty = false; st.msg = 'Синхронизировано в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); } catch (e) { st.msg = !auth ? 'Нужно войти заново' : why(e); } onDone && onDone(); }, 2000);
     },
     get dirty() { return dirty; }
   };
