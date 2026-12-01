@@ -104,7 +104,7 @@ function finishSession() {
   const st = sessionStats(ses);
   if (!exs.length) { S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); render(); toast('Тренировка отменена'); return; }
   S.workouts.unshift({id: ses.id, dayId: ses.dayId, title: day.title, date: ymd(new Date(ses.start)), start: ses.start, end: Date.now(), vol: Math.round(st.vol), sets: st.sets, exercises: exs});
-  S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); ui.tab = 'prog'; render(); toast('Тренировка сохранена');
+  S.session = null; ui.inSession = false; save(); closeSheet(); stopRest(); ui.tab = 'train'; render(); window.scrollTo(0, 0); toast('Тренировка сохранена');
 }
 
 /* ---------- таймер отдыха ---------- */

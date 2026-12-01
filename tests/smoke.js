@@ -44,6 +44,8 @@ await p.click('[data-act=resume]');
 assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
 await p.click('[data-act=finish]');await p.click('[data-act=finishOk]');
+assert((await p.locator('#tabs button.on').getAttribute('data-tab'))==='train'&&await p.locator('.wd.today.done').count()===1,'after finishing, the Training tab opens and today has a check');
+await p.click('[data-tab=prog]');
 assert(await p.locator('details.wk').count()===1,'workout saved to history');
 assert(await p.evaluate(()=>{const w=document.getElementById('mweeks');return w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3}),'meals chart scrolls and opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('mweeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
