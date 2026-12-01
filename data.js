@@ -79,9 +79,35 @@ const DAYS = {
     {g:'Сгибания ног (другой тренажёр)', sets:3, reps:[10,15], opts:['leg_curl_s','leg_curl_l']},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_sit','calf_st']},
     {g:'Кор', sets:3, reps:[30,60], opts:['plank','cable_crunch']}
+  ]}  ,
+  // ---- 3 раза в неделю ----
+  p3: { title:'Push', sub:'Грудь, плечи, трицепс', slots:[
+    {g:'Грудь — жим лёжа', sets:3, reps:[8,10], opts:['bb_bench','db_bench']},
+    {g:'Грудь — жим под углом вверх', sets:3, reps:[8,12], opts:['inc_db','inc_mach']},
+    {g:'Плечи — жим сидя', sets:3, reps:[8,10], opts:['db_ohp']},
+    {g:'Средние дельты', sets:3, reps:[12,15], opts:['db_lat']},
+    {g:'Трицепс — разгибания на верхнем блоке', sets:3, reps:[10,12], opts:['pushdown']}
+  ]},
+  pl3: { title:'Pull', sub:'Спина, задние дельты, бицепс', slots:[
+    {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup']},
+    {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','bb_row']},
+    {g:'Спина — тяга с упором в грудь', sets:3, reps:[10,12], opts:['cs_row']},
+    {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db']},
+    {g:'Бицепс', sets:3, reps:[10,12], opts:['bb_curl','db_curl']}
+  ]},
+  lg3: { title:'Legs', sub:'Ноги, пресс', slots:[
+    {g:'Ноги — присед / жим', sets:3, sMax:4, reps:[8,10], opts:['squat','leg_press']},
+    {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
+    {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_l','leg_curl_s']},
+    {g:'Квадрицепс — изоляция', sets:2, sMax:3, reps:[12,15], opts:['leg_ext']},
+    {g:'Пресс', sets:3, reps:[12,15], opts:['leg_raise','crunch_m']}
   ]}
 };
 const DAY_ORDER = ['u1','l1','u2','l2'];
+const GROUPS = {
+  '4': {title: '4 раза в неделю', days: ['u1', 'l1', 'u2', 'l2']},
+  '3': {title: '3 раза в неделю', days: ['p3', 'pl3', 'lg3']}
+};
 
 const REST_SET = 60, REST_EX = 120;   // отдых между подходами и между упражнениями, сек
 const RULES = [

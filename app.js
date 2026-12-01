@@ -55,7 +55,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: DAY_ORDER[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '4'].days[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -176,7 +176,9 @@ function resumeCard() {
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = DAYS[ui.day];
-  const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
+  const grp = S.group || '4';
+  const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
+  const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const slots = day.slots.map((s, i) => {
     if (s.ss === 'b') return '';
@@ -185,16 +187,17 @@ function viewTrain() {
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
       return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets}${s.sMax ? '–' + s.sMax : ''} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
       <div class="row wrap" style="gap:8px">${s.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i}"><span>Заменить А</span><i>${ic('swap', 15)}</i></button>` : ''}${s2.opts.length > 1 ? `<button class="xbar" style="flex:1" data-act="pick" data-i="${i + 1}"><span>Заменить Б</span><i>${ic('swap', 15)}</i></button>` : ''}</div></div></div>`;
     }
     return `<div class="xcard"><div class="xb"><div><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
-      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets}${s.sMax ? '–' + s.sMax : ''} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${REST_SET / 60} мин</span></div>
       ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Заменить</span><i>${ic('swap', 15)}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
-    <div class="chips" style="margin-top:16px">${chips}</div>
+    <div class="chips" style="margin-top:16px">${groups}</div>
+    <div class="chips" style="margin-top:4px">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}</div>
@@ -239,6 +242,7 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
+    ${slot.sMax && e.sets.filter(x => !x.warm).length < slot.sMax ? `<button class="btn-s btn-w" data-act="addSet" data-i="${i}" style="margin-top:10px">+ подход (до ${slot.sMax})</button>` : ''}
     <div class="row sp" style="margin-top:8px"><span class="sm mut" style="font-weight:600">${ic('timer', 14)} Отдых ${mmss(REST_SET)} между подходами, ${mmss(REST_EX)} между упражнениями</span>
     ${slot.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
 }
@@ -396,6 +400,7 @@ function render() {
 const ACT = {
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
+  group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; save(); render(); },
   resume: () => { ui.inSession = true; render(); window.scrollTo(0, 0); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {
@@ -430,6 +435,11 @@ const ACT = {
     if (exDone) { const nx = ses.ex.findIndex(x => wk(x).some(y => !y.done)); startRest(REST_EX, 'дальше: ' + (slots[nx].ss === 'a' ? EX[ses.ex[nx].exId].n + ' + ' + EX[ses.ex[nx + 1].exId].n : EX[ses.ex[nx].exId].n)); return; }
     const nr = wk(e).findIndex(x => !x.done) + 1;
     startRest(REST_SET, ss ? 'суперсет · подход ' + nr : 'подход ' + nr + ' · ' + EX[e.exId].n);
+  },
+  addSet: (t) => {   // упражнения с диапазоном подходов (например, 3–4): можно добавить ещё один
+    const i = +t.dataset.i, e = S.session.ex[i], slot = DAYS[S.session.dayId].slots[i], work = e.sets.filter(x => !x.warm), lastW = work.length ? work[work.length - 1].w : '';
+    if (!slot.sMax || work.length >= slot.sMax) return;
+    e.sets.push({w: lastW, r: slot.reps[1], done: false}); save(); render();
   },
   restStop: () => stopRest(),
   restAdd: (t) => { if (ui.rest && !ui.rest.done) { ui.rest.end += +t.dataset.v * 1000; ui.rest.total = Math.max(5, ui.rest.total + +t.dataset.v); } },
