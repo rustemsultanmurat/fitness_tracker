@@ -7,7 +7,7 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type
 await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.xcard').count()>=6&&(await p.locator('h2').filter({hasText:'Программа тренировки'}).count())===1,'plan shows exercise cards under "Программа тренировки"');
-assert((await p.locator('.chip').allTextContents()).join('|')==='Верх A|Низ A|Верх B|Низ B','day chips are plain names');
+assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Верх A|Низ A|Верх B|Низ B','day chips are plain names');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
@@ -16,6 +16,18 @@ await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.c
 await p.click('[data-act=day][data-id=u1]');
 assert(await p.locator('.xcard').count()===6,'Верх A shows 6 exercises (superset is one card)');
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
+// группы: 4 раза в неделю / 3 раза в неделю
+assert((await p.locator('[data-act=group]').allTextContents()).join('|')==='3 раза в неделю|4 раза в неделю','two groups: 3 and 4 times a week');
+await p.click('[data-act=group][data-g="3"]');
+assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
+for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===5,id+' shows 5 exercises');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
+await p.click('[data-act=start]');
+assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
+await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
+await p.reload();await p.waitForSelector('.xcard');
+assert((await p.evaluate(()=>S.group))==='3'&&(await p.locator('.chip.on[data-act=group]').textContent()).trim()==='3 раза в неделю','the chosen group is remembered after relaunch');
+await p.click('[data-act=group][data-g="4"]');
 await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=start]');
 await p.click('.chk input >> nth=0');
@@ -59,7 +71,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert((await p.locator('.chip.on').textContent()).trim()==='Верх A','no "next workout" suggestion: the selected workout stays as chosen (Верх A)');
+assert((await p.locator('.chip.on:not([data-act=group])').textContent()).trim()==='Верх A','no "next workout" suggestion: the selected workout stays as chosen (Верх A)');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
