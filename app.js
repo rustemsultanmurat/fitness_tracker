@@ -153,30 +153,29 @@ function weekStrip() {
   const cells = names.map((n, i) => {
     const d = addDays(mon, i), plan = DAY_ORDER.find(id => DAYS[id].wd === i + 1);
     const done = S.workouts.some(w => w.date === d);
-    const lab = plan ? (DAYS[plan].kind === 'upper' ? 'Верх' : 'Низ') : '·';
-    return `<div class="wd ${d === today0 ? 'today' : ''} ${done ? 'done' : ''}">${n}<b>${done ? ic('check', 15) : lab}</b></div>`;
+    return `<div class="wd ${d === today0 ? 'today' : ''} ${done ? 'done' : ''} ${plan ? 'plan' : ''}"><span>${n}</span><i class="dn">${done ? ic('check', 15) : parseD(d).getDate()}</i></div>`;
   }).join('');
-  const cnt = S.workouts.filter(w => w.date >= mon && w.date <= addDays(mon, 6)).length;
-  return `<div class="week">${cells}</div><div class="sm mut" style="margin:10px 2px 0;font-weight:600">На этой неделе: <b style="color:var(--fg)">${cnt}</b> из 4 тренировок</div>`;
+  return `<div class="week">${cells}</div>`;
 }
+function weekDone() { const mon = addDays(today0, 1 - (new Date().getDay() || 7)); return S.workouts.filter(w => w.date >= mon && w.date <= addDays(mon, 6)).length; }
+function thumb(exId) { return `<img class="thumb" src="img/ex/${exId}.webp" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`; }
 function viewTrain() {
   if (S.session) return viewSession();
-  const day = DAYS[ui.day];
+  const day = DAYS[ui.day], wdone = weekDone(), pct = Math.min(100, Math.round(wdone / 4 * 100));
   const chips = DAY_ORDER.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][DAYS[id].wd - 1]} · ${DAYS[id].title}</button>`).join('');
   const slots = day.slots.map((s, i) => {
-    const ex = EX[exOf(ui.day, i)], sg = suggest(exOf(ui.day, i), s);
-    return `<div class="slot"><div class="numc">${i + 1}</div>
-      <div class="grow"><div class="sm mut" style="font-weight:600">${esc(s.g)}</div><div style="font-weight:700">${esc(ex.n)}</div>
-      <div class="sm mut num" style="font-weight:600">${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}${sg.last ? ' · было ' + sg.last.sets[0].w + ' кг' : ''}</div></div>
-      ${s.opts.length > 1 ? `<button class="btn-s" data-act="pick" data-i="${i}">Выбрать</button>` : ''}</div>`;
+    const exId = exOf(ui.day, i), ex = EX[exId], sg = suggest(exId, s), multi = s.opts.length > 1;
+    return `<div class="xcard">${thumb(exId)}<div class="xb"><div><div class="gnum">${i + 1}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div></div>
+      <div class="xm"><span class="ci"><i>${ic('list')}</i>${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span class="ci"><i>${ic('timer')}</i>${mmss(restFor(s, exId))}</span></div>
+      ${multi ? `<button class="xbar" data-act="pick" data-i="${i}"><span>Выбрать вариант</span><i>${ic('right')}</i></button>` : `<div class="xbar" style="pointer-events:none"><span>${esc(ex.m.join(', '))}</span></div>`}</div></div>`;
   }).join('');
-  const nsets = day.slots.reduce((q, s) => q + s.sets, 0);
-  return `${topHead(fmtDate(today0), 'Тренировка')}${weekStrip()}
+  const ring = `<div class="mring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--card3)" stroke-width="6"/><circle cx="31" cy="31" r="26" fill="none" style="stroke:var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 26 * pct / 100} 999"/></svg><b>${pct}%</b></div>`;
+  return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     <div class="chips" style="margin-top:16px">${chips}</div>
-    <div class="hero"><div class="eyebrow">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day.wd - 1]} · ${day.kind === 'upper' ? 'верх тела' : 'низ тела'}</div><h2>${day.title}</h2><p>${day.sub}</p>
-      <div class="pills"><span class="pill">${ic('clock', 14)} 50–60 мин</span><span class="pill">${ic('list', 14)} ${day.slots.length} упражнений</span><span class="pill">${ic('flame', 14)} ${nsets} подходов</span></div>
-      <button class="btn-light btn-w" data-act="start">${ic('play', 16)} Начать тренировку</button></div>
-    <div class="card" style="padding:6px 18px 12px"><h2 style="margin:14px 0 4px">План на день</h2>${slots}</div>
+    <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
+      <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.slots.length} упражнений · ≈ 55 мин</div></div>${ring}</div>
+      <button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button></div>
+    <h2>План на день</h2>${slots}
     <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
 }
 function viewSession() {
@@ -195,7 +194,7 @@ function viewSession() {
 }
 function exCard(ses, day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
-  const head = `<div class="ex-h" data-act="open" data-i="${i}"><div class="numc ${done === e.sets.length ? 'ok' : ''}">${done === e.sets.length ? ic('check', 16) : i + 1}</div>
+  const head = `<div class="ex-h" data-act="open" data-i="${i}">${thumb(e.exId)}
     <div class="grow"><div class="sm mut" style="font-weight:600">${slot.ss ? 'Суперсет · ' : ''}${esc(slot.g)}</div><div style="font-weight:700">${esc(ex.n)}</div></div>
     <div class="dots">${e.sets.map(s => `<i class="${s.done ? 'd' : ''}"></i>`).join('')}</div></div>`;
   if (!open) return `<div class="ex ${slot.ss ? 'ss' : ''}">${head}</div>`;
@@ -307,7 +306,7 @@ function viewProg() {
   const T = targets(), cw = currentWeight();
   const days = Array.from({length: 7}, (_, i) => addDays(today0, i - 6));
   const maxK = Math.max(T.kcal * 1.2, ...days.map(d => dayTotals(d).k));
-  const bars = days.map(d => { const k = dayTotals(d).k; return `<div title="${Math.round(k)}"><i style="height:${k / maxK * 70}px;${k > 0 && k >= T.kcal * .95 ? 'background:var(--grad)' : ''}"></i>${fmtDate(d, {weekday: 'short'})}</div>`; }).join('');
+  const bars = days.map(d => { const k = dayTotals(d).k; return `<div class="bc"><div class="tr"><i style="height:${Math.min(100, k / maxK * 100)}%;${k > 0 && k >= T.kcal * .95 ? '' : 'opacity:.75'}"></i></div><span>${fmtDate(d, {weekday: 'short'})}<br><b>${parseD(d).getDate()}</b></span></div>`; }).join('');
   const logged = days.filter(d => dayTotals(d).k > 0);
   const avg = logged.length ? Math.round(logged.reduce((a, d) => a + dayTotals(d).k, 0) / logged.length) : 0;
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
@@ -429,7 +428,7 @@ function pickSheet(i, inSession) {
   const dayId = S.session ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}">${thumb(id)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {
