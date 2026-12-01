@@ -189,7 +189,7 @@ function viewSession() {
     <details class="card"${ses.warm.some(Boolean) ? '' : ' open'}><summary><span>Разминка <span class="mut sm">${ses.warm.filter(Boolean).length}/3</span></span>${ic('chev', 18)}</summary>
       ${warm.map((w, i) => `<label class="chk"><input type="checkbox" data-in="warm" data-i="${i}" ${ses.warm[i] ? 'checked' : ''}> <span>${w}</span></label>`).join('')}</details>
     ${cards}
-    <button class="btn-d btn-w" data-act="cancel" style="margin-top:12px">Отменить тренировку</button>`;
+    <button class="btn-d btn-w" data-act="cancel" style="margin-top:32px">Отменить тренировку</button>`;
 }
 function exCard(ses, day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], done = e.sets.filter(s => s.done).length, open = ui.open === i;
