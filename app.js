@@ -196,12 +196,13 @@ function viewTrain() {
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
-    <div class="chips" style="margin-top:16px">${groups}</div>
+    <h2 style="margin-top:22px">Программы тренировок</h2>
+    <div class="chips">${groups}</div>
     <div class="chips" style="margin-top:4px">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
-      ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}</div>
-    <h2>Программа тренировки</h2>${slots}
+      ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
+      <div class="plan">${slots}</div></div>
     <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
 }
 function viewSession() {

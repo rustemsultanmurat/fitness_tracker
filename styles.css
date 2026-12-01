@@ -186,3 +186,7 @@ details>summary::-webkit-details-marker{display:none}
 .sr.warm .n,.sr.warm .pl{color:var(--acc);opacity:.8}.sr.warm input{opacity:.85}
 
 .rnd{margin-top:6px}.rnd .rh{font-size:12px;font-weight:800;color:var(--acc);margin:12px 0 2px}.rnd .rl{font-size:12px;font-weight:700;color:var(--mut);margin:6px 0 -2px}
+
+/* программа внутри одной карточки с названием и кнопкой «Начать» */
+.goal .plan{margin-top:16px}.goal .plan .xcard:first-child{margin-top:0}.goal .plan .xcard:last-child{margin-bottom:0}
+.goal .xcard{background:var(--card2)}.goal .xbar{background:var(--card3)}
