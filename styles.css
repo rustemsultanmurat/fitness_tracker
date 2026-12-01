@@ -16,7 +16,7 @@
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
 body{display:flex;justify-content:center}
 #app{width:100%;max-width:480px;min-height:100dvh;position:relative}
-#view{padding:calc(22px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
+#view{padding:calc(34px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
 .num,.rt,.stat b,.ring .c b,.big{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em}
 h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
