@@ -62,7 +62,7 @@ const DAYS = {
     {g:'Сгибания ног', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l']},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext']},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit']},
-    {g:'Пресс', sets:3, reps:[12,15], opts:['crunch_m','leg_raise','cable_crunch']}
+    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','leg_raise']}
   ]},
   u2: { title:'Upper Body B', sub:'Наклонный жим и вертикальные тяги', wd:4, slots:[
     {g:'Грудь — жим под углом', sets:3, reps:[8,10], opts:['inc_db','inc_bb','inc_mach']},

@@ -18,6 +18,7 @@ await p.click('[data-act=day][data-id=u1]');
 assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (superset is one card)');
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
 assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',2)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
+assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
 // группы: 4 раза в неделю / 3 раза в неделю
 assert((await p.locator('[data-act=group]').allTextContents()).join('|')==='3 раза в неделю|4 раза в неделю','two groups: 3 and 4 times a week');
 await p.click('[data-act=group][data-g="3"]');
