@@ -1,4 +1,4 @@
-# Аудит кода (версия 1.0.0)
+# Аудит кода (версия 1.0.0, снимок — ветка `release/v1.0.0`)
 
 Проверены все файлы приложения: `app.js`, `cloud.js`, `data.js`, `sw.js`, `index.html`, `manifest.json`, `styles.css`, `supabase/setup.sql`, тесты.
 
