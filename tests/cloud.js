@@ -27,6 +27,17 @@ await login(p2,'good');await p2.waitForFunction(()=>{const s=JSON.parse(localSto
 assert(true,'new device pulled data from cloud');
 await p2.waitForLoadState();await p2.click('[data-tab=food]');
 assert((await p2.locator('.cnt').allTextContents()).join()==='0,1,0,0,0','new device shows lunch x1 after reload');
+// новый телефон с парой записей уже ДО входа: облако нельзя молча затереть — спрашиваем
+const c3=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p3=await c3.newPage();await mock(p3);await p3.goto('http://localhost:8123/');
+await p3.click('[data-tab=food]');await p3.click('[data-act=water][data-v="250"]');
+await login(p3,'good');await p3.waitForSelector('[data-act=cloudTake]');
+assert(Object.values(row.data.water)[0]===500,'cloud is not overwritten by a fresh phone with a couple of records');
+await p3.click('[data-act=cloudTake]');await p3.waitForLoadState();await p3.waitForTimeout(500);
+assert((await p3.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).water)[0]))===500,'"take from cloud" replaces local data');
+const c4=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p4=await c4.newPage();await mock(p4);await p4.goto('http://localhost:8123/');
+await p4.click('[data-tab=food]');await p4.click('[data-act=water][data-v="250"]');
+await login(p4,'good');await p4.waitForSelector('[data-act=cloudKeep]');await p4.click('[data-act=cloudKeep]');await p4.waitForTimeout(2600);
+assert(Object.values(row.data.water)[0]===250,'"keep this phone" uploads local data to the cloud');
 // сброс очищает и облако
 await p2.click('[data-tab=me]');await p2.click('[data-act=reset]');await p2.click('[data-act=resetOk]');await p2.waitForLoadState();await p2.waitForTimeout(500);
 assert(!row.data.water&&!row.data.meals,'reset also wipes cloud copy');
