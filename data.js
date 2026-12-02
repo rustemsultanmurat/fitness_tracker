@@ -100,7 +100,7 @@ const DAYS = {
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
     {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l']},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext']},
-    {g:'Пресс', sets:3, reps:[12,15], opts:['leg_raise','crunch_m']}
+    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','leg_raise','crunch_m']}
   ]}
 };
 const DAY_ORDER = ['u1','l1','u2','l2'];
