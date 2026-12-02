@@ -248,7 +248,7 @@ function setRow(e, i, k, slot, n) {
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
-  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
+  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
@@ -261,7 +261,7 @@ function exCard(day, e, i) {
   return `<div class="ex">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
-    <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
+    <div class="hint">${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}${off ? '<br>Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
     ${slot.opts.length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
 }
