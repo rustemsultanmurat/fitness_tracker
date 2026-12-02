@@ -35,17 +35,36 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
 // Проверка данных при загрузке: из облака, из файла-копии или от старых версий может прийти что-то неожиданное — не даём приложению упасть
 (function sanitize() {
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const dateOk = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const n0 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
   S.group = '3';   // при каждом запуске открыта группа «3 раза в неделю» (Push); выбор действует, пока приложение открыто
-  S.workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isObj(w) && typeof w.date === 'string' && Array.isArray(w.exercises))
-    .map(w => Object.assign(w, {exercises: w.exercises.filter(e => isObj(e) && Array.isArray(e.sets))}));
-  S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && typeof x.d === 'string' && isFinite(x.w));
+  // профиль: только известные поля нужных типов
+  const pr = isObj(S.profile) ? S.profile : {}, pn = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
+  S.profile = {name: typeof pr.name === 'string' ? pr.name.slice(0, 40) : '', sex: pr.sex === 'm' || pr.sex === 'f' ? pr.sex : '', age: pn(pr.age), weight: pn(pr.weight), goal: pn(pr.goal), months: pn(pr.months), start: dateOk(pr.start) ? pr.start : today0};
+  // история: у каждого подхода — числа, у каждой тренировки — id, даты и время (иначе падают расчёты и в разметку попадает чужой текст)
+  S.workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isObj(w) && dateOk(w.date) && Array.isArray(w.exercises))
+    .map(w => ({id: String(w.id == null ? uid() : w.id), dayId: w.dayId, title: String(w.title || ''), date: w.date, start: n0(w.start), end: n0(w.end), vol: n0(w.vol), sets: n0(w.sets),
+      exercises: w.exercises.filter(e => isObj(e) && Array.isArray(e.sets)).map(e => ({exId: e.exId, name: String(e.name || ''), unit: String(e.unit || 'повт'),
+        sets: e.sets.filter(isObj).map(x => ({w: n0(x.w), r: n0(x.r), max: n0(x.max)}))}))}))
+    .sort((a, b) => b.start - a.start);   // новые сверху: от этого зависит «прошлый раз»
+  S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && dateOk(x.d) && isFinite(parseFloat(x.w))).map(x => ({d: x.d, w: parseFloat(x.w)}));
   ['meals', 'water', 'choices'].forEach(k => { if (!isObj(S[k])) S[k] = {}; });
+  Object.keys(S.water).forEach(d => { const n = parseFloat(S.water[d]); if (!dateOk(d) || !isFinite(n) || n < 0) delete S.water[d]; else S.water[d] = n; });
+  Object.keys(S.meals).forEach(d => {
+    if (!dateOk(d) || !isObj(S.meals[d])) return void delete S.meals[d];
+    const m = {}; MEALS.forEach(([id]) => { const n = parseFloat(S.meals[d][id]); if (isFinite(n) && n > 0) m[id] = Math.floor(n); }); S.meals[d] = m;
+  });
   const ses = S.session, day = ses && DAYS[ses.dayId];
-  if (ses && !(isObj(ses) && day && Array.isArray(ses.ex) && ses.ex.length === day.slots.length && ses.ex.every(e => isObj(e) && EX[e.exId] && Array.isArray(e.sets) && e.sets.length))) S.session = null;
+  if (ses && !(isObj(ses) && day && Array.isArray(ses.ex) && ses.ex.length === day.slots.length && ses.ex.every(e => isObj(e) && EX[e.exId] && Array.isArray(e.sets) && e.sets.length && e.sets.every(isObj)))) S.session = null;
   if (S.session && !Array.isArray(S.session.warm)) S.session.warm = [false, false];
+  if (S.session) S.session.start = n0(S.session.start) || Date.now();
 })();
+
 const save = () => { S.savedAt = Date.now(); Store.save(S); Cloud.schedule(() => S, () => { if (ui.tab === 'me') render(); }); };
 // облако: забрать более свежую версию (например, с другого устройства) или отправить свою
+let pendingRemote = null;
+const isBlank = () => !S.workouts.length && !S.weights.length && !Object.keys(S.meals).length && !Object.keys(S.water).length && !S.session && !S.profile.name && !S.profile.weight && !S.profile.goal && !S.profile.months && !S.profile.age;
+const takeRemote = (remote) => { try { localStorage.setItem(Store.KEY, JSON.stringify(remote)); } catch (e) {} location.reload(); };
 const cloudSync = async (manual) => {
   const r = await Cloud.sync(S, (remote) => { try { localStorage.setItem(Store.KEY, JSON.stringify(remote)); } catch (e) {} });
   if (r === 'pulled' && !ui.rest) location.reload();
@@ -374,7 +393,7 @@ function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
-    <button class="x sm" data-act="delWorkout" data-id="${w.id}" style="margin-top:6px">Удалить запись</button></details>`).join('');
+    <button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}" style="margin-top:6px">Удалить запись</button></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
@@ -420,7 +439,7 @@ function render() {
 const ACT = {
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
-  group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; save(); render(); },
+  group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; render(); },   // выбор не сохраняется: при запуске всегда «3 раза», Push
   resume: () => { ui.inSession = true; render(); window.scrollTo(0, 0); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {
@@ -492,7 +511,7 @@ const ACT = {
   },
   export: () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
-    a.download = 'masa-backup-' + today0 + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    a.download = 'fitbuddy-backup-' + today0 + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     S.lastBackup = Date.now(); save(); render();
   },
   import: () => $('#file').click(),
@@ -502,8 +521,19 @@ const ACT = {
     const em = $('#c_email').value.trim(), pw = $('#c_pass').value;
     if (!em || !pw) return toast('Введи email и пароль');
     try { await Cloud.login(em, pw); } catch (e) { return toast(e.status === 400 ? 'Неверный email или пароль' : 'Не удалось войти — проверь связь'); }
-    toast('Вошли'); await cloudSync(true);
+    toast('Вошли');
+    // защита от потери данных: на новом телефоне уже могла появиться пара записей, и они «новее» облака — нельзя молча затирать облако
+    let remote = null; try { remote = await Cloud.fetchRemote(); } catch (e) {}
+    if (remote && isBlank()) return takeRemote(remote);
+    if (remote && (remote.savedAt || 0) !== (S.savedAt || 0)) {
+      const cnt = (d) => (Array.isArray(d.workouts) ? d.workouts.length : 0) + ' трен., ' + (d.weights && Array.isArray(d.weights) ? d.weights.length : 0) + ' зап. веса';
+      pendingRemote = remote;
+      return openSheet(`<h3>В облаке уже есть данные</h3><p class="mut">В облаке: ${esc(cnt(remote))}.<br>На этом телефоне: ${esc(cnt(S))}.<br>Какие оставить? Вторые будут заменены.</p><button class="btn-p btn-w" data-act="cloudTake">Взять из облака</button><button class="btn-d btn-w" data-act="cloudKeep" style="margin-top:8px">Оставить с этого телефона</button>`);
+    }
+    await cloudSync(true);
   },
+  cloudTake: () => { if (pendingRemote) takeRemote(pendingRemote); },
+  cloudKeep: () => { pendingRemote = null; save(); closeSheet(); render(); toast('Данные этого телефона сохраняются в облако'); },
   cloudLogout: () => { Cloud.logout(); render(); },
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };

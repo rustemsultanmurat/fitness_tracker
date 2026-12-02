@@ -10,6 +10,11 @@ const bad=[
   ['session with an unknown exercise',{session:{id:'x',dayId:'p3',start:1,warm:[],ex:[1,2,3,4,5].map(()=>({exId:'zzz',sets:[{}]}))}}],
   ['garbage lists',{workouts:[1,null,{date:5},{date:'2026-01-01',exercises:'x'}],weights:[{d:1},{d:'2026-01-01',w:'abc'},null],meals:[],water:'x',choices:[]}],
   ['unknown exercise choice',{choices:{'u1.0':'zzz'}}],
+  ['profile is a string',{profile:'zzz'}],
+  ['profile with wrong types',{profile:{weight:'abc',goal:{},months:-5,age:'x',name:5,sex:'q',start:'вчера'}}],
+  ['workout sets with garbage',{workouts:[{id:7,date:'2026-01-02',exercises:[{exId:'bb_bench',name:'<b>x</b>',sets:[null,1,{w:'<i>',r:'q'},{w:50,r:8}]}],start:'a',end:null}]}],
+  ['meals and water as strings',{meals:{'2026-01-02':{lunch:'2',breakfast:'<b>'},'bad':{lunch:1}},water:{'2026-01-02':'500','x':1}}],
+  ['session with garbage sets',{session:{id:'x',dayId:'p3',start:'q',warm:[false,false],ex:[1,2,3,4,5].map(()=>({exId:'bb_bench',sets:[null]}))}}],
 ];
 for(const [name,patch] of bad){
   const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];
@@ -18,6 +23,7 @@ for(const [name,patch] of bad){
   await p.goto('http://localhost:8123/');await p.waitForTimeout(300);
   const ok=await p.locator('.goal .xcard').count()>=5;
   for(const tab of ['food','prog','me','train']){await p.click(`[data-tab=${tab}]`);}
+  if(name==='workout sets with garbage')assert((await p.evaluate(()=>document.body.innerHTML.includes('<i>')))===false,'garbage text is not injected into the page');
   assert(ok&&errs.length===0,'loads and navigates without errors: '+name+(errs.length?' ('+errs[0]+')':''));
   await ctx.close();
 }

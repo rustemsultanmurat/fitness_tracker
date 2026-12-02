@@ -47,6 +47,8 @@ const Cloud = (() => {
       } catch (e) { st.msg = !auth ? 'Нужно войти заново' : why(e); return 'error'; }
       finally { busy = false; }
     },
+    /* что сейчас лежит в облаке (данные или null) — нужно при входе, чтобы не затереть облако */
+    async fetchRemote() { const rows = await api('/rest/v1/snapshots?select=data&limit=1', {}, await token()); return rows && rows[0] && rows[0].data || null; },
     /* отправить данные принудительно (после «Стереть всё») */
     async forcePush(data) { if (!enabled || !auth) return; try { await upload(data); } catch (e) {} },
     /* вызывается после каждого сохранения: отправка через 2 секунды тишины */
