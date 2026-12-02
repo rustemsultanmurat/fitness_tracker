@@ -396,7 +396,7 @@ function cloudCard() {
 }
 function viewMe() {
   const p = S.profile;
-  const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v == null ? '' : esc(v)}"></div>`;
+  const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" ${t === 'text' ? 'inputmode="text" autocapitalize="words" autocomplete="off" maxlength="40"' : `inputmode="decimal" step="${st || 'any'}"`} value="${v == null ? '' : esc(v)}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
     <div class="card">${f('name', 'Имя', p.name, 'text')}
       <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>

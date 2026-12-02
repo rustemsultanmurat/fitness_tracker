@@ -102,7 +102,7 @@ await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
 await p.click('[data-tab=me]');for(const id of ['name','age','weight','goal','months'])assert(await p.inputValue('#p_'+id)==='','profile field '+id+' is empty by default');
 assert(await p.inputValue('#p_sex')==='','profile sex is not chosen by default');
-await p.fill('#p_name','Тест');await p.selectOption('#p_sex','f');await p.fill('#p_age','30');await p.fill('#p_goal','80');await p.fill('#p_months','8');await p.click('[data-act=saveProfile]');
+assert(await p.getAttribute('#p_name','inputmode')==='text','name field uses the text keyboard, not the numeric one');await p.fill('#p_name','Тест');await p.selectOption('#p_sex','f');await p.fill('#p_age','30');await p.fill('#p_goal','80');await p.fill('#p_months','8');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('masa_v1')).profile;return [q.name,q.sex,q.age,q.goal,q.months].join()}))==='Тест,f,30,80,8','name, sex, age, goal, months saved');
 await p.fill('#p_age','3');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.age))===30,'unreasonable age is rejected');
