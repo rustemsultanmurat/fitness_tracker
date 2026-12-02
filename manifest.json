@@ -1,6 +1,6 @@
 {
-  "name": "Масса — фитнес-трекер",
-  "short_name": "Масса",
+  "name": "FitBuddy — фитнес-трекер",
+  "short_name": "FitBuddy",
   "description": "Тренировки, приёмы пищи, вода и вес для набора мышечной массы",
   "start_url": "./index.html",
   "display": "standalone",
