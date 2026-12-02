@@ -197,7 +197,7 @@ function viewTrain() {
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
     <div class="chips">${groups}</div>
-    <div class="chips" style="margin-top:4px">${chips}</div>
+    <div class="chips days" style="margin-top:4px;grid-template-columns:repeat(${GROUPS[grp].days.length === 4 ? 2 : GROUPS[grp].days.length}, 1fr)">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
@@ -355,7 +355,7 @@ function mealsCard() {
 }
 function viewProg() {
   const cw = currentWeight();
-  const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
+  const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
     <button class="x sm" data-act="delWorkout" data-id="${w.id}" style="margin-top:6px">Удалить запись</button></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
