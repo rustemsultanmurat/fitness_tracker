@@ -30,7 +30,7 @@ for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
-assert((await p.locator('.hint').first().textContent()).includes('Подход 0 — разминочный'),'first exercise explains the warm-up set 0');
+assert((await p.locator('.hint').first().textContent()).startsWith('Подход 0 — разминочный'),'first exercise explains the warm-up set 0 above the working-weight hint');
 await p.click('[data-act=done][data-k="0"]');await p.click('[data-act=restStop]');
 assert(await p.evaluate(()=>+getComputedStyle(document.querySelector('.sr.warm.done input')).opacity)<0.5,'finished warm-up set is greyed out like working sets');
 await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
