@@ -35,7 +35,7 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
 // Проверка данных при загрузке: из облака, из файла-копии или от старых версий может прийти что-то неожиданное — не даём приложению упасть
 (function sanitize() {
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
-  if (!GROUPS[S.group]) S.group = '3';
+  S.group = '3';   // при каждом запуске открыта группа «3 раза в неделю» (Push); выбор действует, пока приложение открыто
   S.workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isObj(w) && typeof w.date === 'string' && Array.isArray(w.exercises))
     .map(w => Object.assign(w, {exercises: w.exercises.filter(e => isObj(e) && Array.isArray(e.sets))}));
   S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && typeof x.d === 'string' && isFinite(x.w));
