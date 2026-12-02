@@ -88,7 +88,7 @@ python3 -m http.server 8000   # открыть http://localhost:8000
   git switch -c restore-v1.1.0 origin/release/v1.1.0   # посмотреть или продолжить работу с этой версии
   ```
   Чтобы вернуть `main` к снимку — открыть Pull Request из ветки `restore-v1.1.0` в `main` (или откатить ненужные изменения командой `git revert`); историю `main` не переписывать. На GitHub то же самое делается так: ветка `release/v1.1.0` → Contribute → Open pull request.
-- Новые стабильные версии сохранять так же: ветка `release/v1.1.1`, `release/v1.2.0` и т. д. (по желанию на GitHub можно создать Release: Releases → Draft a new release → Choose a tag → тег `v1.1.0` уже создан).
+- Новые стабильные версии сохранять так же: ветка `release/v1.1.1`, `release/v1.2.0` и т. д. (по желанию на GitHub можно создать Release: Releases → Draft a new release → Choose a tag → ввести `v1.1.0` и создать тег; цель — ветка `release/v1.1.0`; сейчас тега ещё нет).
 
 ## Разработка
 
