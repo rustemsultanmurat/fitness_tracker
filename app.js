@@ -35,7 +35,7 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
 // Проверка данных при загрузке: из облака, из файла-копии или от старых версий может прийти что-то неожиданное — не даём приложению упасть
 (function sanitize() {
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
-  if (!GROUPS[S.group]) S.group = '4';
+  S.group = '3';   // при каждом запуске открыта группа «3 раза в неделю» (Push); выбор действует, пока приложение открыто
   S.workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isObj(w) && typeof w.date === 'string' && Array.isArray(w.exercises))
     .map(w => Object.assign(w, {exercises: w.exercises.filter(e => isObj(e) && Array.isArray(e.sets))}));
   S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && typeof x.d === 'string' && isFinite(x.w));
@@ -69,7 +69,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '4'].days[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -191,7 +191,7 @@ function resumeCard() {
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = DAYS[ui.day];
-  const grp = S.group || '4';
+  const grp = S.group || '3';
   const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
   const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
