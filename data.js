@@ -59,7 +59,7 @@ const DAYS = {
   l1: { title:'Низ A', sub:'Квадрицепс и задняя поверхность бедра', wd:2, slots:[
     {g:'Ноги — базовое движение', sets:3, reps:[6,10], opts:['squat','leg_press']},
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
-    {g:'Сгибания ног', sets:3, reps:[10,12], opts:['leg_curl_l','leg_curl_s']},
+    {g:'Сгибания ног', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l']},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext']},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit']},
     {g:'Пресс', sets:3, reps:[12,15], opts:['crunch_m','leg_raise','cable_crunch']}
@@ -98,7 +98,7 @@ const DAYS = {
   lg3: { title:'Legs', sub:'Ноги, пресс', slots:[
     {g:'Ноги — присед / жим', sets:3, reps:[8,10], opts:['squat','leg_press']},
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
-    {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_l','leg_curl_s']},
+    {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l']},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext']},
     {g:'Пресс', sets:3, reps:[12,15], opts:['leg_raise','crunch_m']}
   ]}
