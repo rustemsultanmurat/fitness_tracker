@@ -248,7 +248,7 @@ function setRow(e, i, k, slot, n) {
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
-  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Первый раз — подбери рабочий вес (1–2 повтора в запасе)';
+  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
