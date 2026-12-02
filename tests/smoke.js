@@ -93,6 +93,7 @@ assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','to
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
 await p.click('[data-tab=me]');assert(await p.inputValue('#p_goal')==='80','profile default goal 80');
+assert((await p.locator('h3').filter({hasText:/^Цель$/}).count())===0,'the "Цель" info card is gone from the profile');
 await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();

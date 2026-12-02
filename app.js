@@ -377,14 +377,11 @@ function cloudCard() {
     <div class="row wrap" style="margin-top:10px"><button data-act="cloudSync">Синхронизировать</button><button data-act="cloudLogout">Выйти</button></div></div>`;
 }
 function viewMe() {
-  const p = S.profile, T = targets();
+  const p = S.profile;
   const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
     <div class="card"><div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
-    <div class="card"><h3>Цель</h3>
-      <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода в день</span></div><div class="stat"><b>${T.perMonth} кг</b><span class="sm mut">нужный темп в месяц</span></div></div>
-      <div class="sm mut" style="margin-top:10px">Если вес за 3–4 недели не растёт — ешь чуть больше; если растёт быстрее 1 кг/мес — чуть меньше.</div></div>
     ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
       <div class="row wrap" style="margin-top:10px"><button data-act="export">Скачать копию</button><button data-act="import">Загрузить копию</button><button class="btn-d" data-act="reset">Стереть всё</button></div>
