@@ -87,7 +87,7 @@ assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa
 await p.click('[data-act=water][data-v="250"]');
 assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).water)[0]))===250,'water logged');
 // прогресс и профиль
-await p.click('[data-tab=prog]');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
+await p.click('[data-tab=prog]');assert((await p.locator('#view').textContent()).includes('Нужный темп набора'),'Progress shows the required monthly pace');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights.slice(-1)[0].w))===77.4,'weight saved');
 assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','today meal bar shows the count (2)');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');

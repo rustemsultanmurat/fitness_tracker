@@ -361,6 +361,7 @@ function viewProg() {
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal}</b><span class="sm mut">цель</span></div><div class="stat"><b>${r1(S.profile.goal - cw)}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
+      <div class="row sp" style="margin-top:12px"><span class="sm mut" style="font-weight:600">Нужный темп набора</span><b class="num">${Math.max(0, targets().perMonth)} кг в месяц</b></div>
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
     ${mealsCard()}
