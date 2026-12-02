@@ -32,6 +32,18 @@ const S = Object.assign({
 }, Store.load() || {});
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
 delete S.food; delete S.recents;   // старый учёт калорий и продуктов убран: теперь только счётчики приёмов пищи
+// Проверка данных при загрузке: из облака, из файла-копии или от старых версий может прийти что-то неожиданное — не даём приложению упасть
+(function sanitize() {
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  if (!GROUPS[S.group]) S.group = '4';
+  S.workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isObj(w) && typeof w.date === 'string' && Array.isArray(w.exercises))
+    .map(w => Object.assign(w, {exercises: w.exercises.filter(e => isObj(e) && Array.isArray(e.sets))}));
+  S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && typeof x.d === 'string' && isFinite(x.w));
+  ['meals', 'water', 'choices'].forEach(k => { if (!isObj(S[k])) S[k] = {}; });
+  const ses = S.session, day = ses && DAYS[ses.dayId];
+  if (ses && !(isObj(ses) && day && Array.isArray(ses.ex) && ses.ex.length === day.slots.length && ses.ex.every(e => isObj(e) && EX[e.exId] && Array.isArray(e.sets) && e.sets.length))) S.session = null;
+  if (S.session && !Array.isArray(S.session.warm)) S.session.warm = [false, false];
+})();
 const save = () => { S.savedAt = Date.now(); Store.save(S); Cloud.schedule(() => S, () => { if (ui.tab === 'me') render(); }); };
 // облако: забрать более свежую версию (например, с другого устройства) или отправить свою
 const cloudSync = async (manual) => {
@@ -64,7 +76,7 @@ function openSheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="she
 function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; ui.add = null; }
 
 /* ---------- тренировки: логика ---------- */
-const exOf = (dayId, i) => S.choices[dayId + '.' + i] || DAYS[dayId].slots[i].opts[0];
+const exOf = (dayId, i) => { const o = DAYS[dayId].slots[i].opts, c = S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
 function lastPerf(exId) {
   for (const w of S.workouts) { const e = w.exercises.find(x => x.exId === exId); if (e && e.sets.length) return e; }
   return null;
@@ -146,10 +158,11 @@ const WEEKS_BACK = 26, WEEKS_AHEAD = 8, MONTHS = ['янв', 'фев', 'мар', 
 function weekStrip() {
   const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], mon0 = addDays(today0, 1 - (new Date().getDay() || 7));
   const rng = (a, b) => { const x = parseD(a), y = parseD(b); return x.getDate() + (x.getMonth() !== y.getMonth() ? ' ' + MONTHS[x.getMonth()] : '') + ' – ' + y.getDate() + ' ' + MONTHS[y.getMonth()]; };
+  const doneDates = new Set(S.workouts.map(w => w.date));
   let pages = '';
   for (let k = -WEEKS_BACK; k <= WEEKS_AHEAD; k++) {
     const mon = addDays(mon0, 7 * k), cells = names.map((n, i) => {
-      const d = addDays(mon, i), done = S.workouts.some(w => w.date === d);
+      const d = addDays(mon, i), done = doneDates.has(d);
       return `<div class="wd ${d === today0 ? 'today' : ''} ${done ? 'done' : ''}"><span>${n}</span><i class="dn">${done ? ic('check', 15) : parseD(d).getDate()}</i></div>`;
     }).join('');
     pages += `<div class="wpage"><div class="wlabel">${k === 0 ? 'Эта неделя' : k === -1 ? 'Прошлая неделя' : rng(mon, addDays(mon, 6))}</div><div class="week">${cells}</div></div>`;
@@ -228,8 +241,8 @@ function setRow(e, i, k, slot, n) {
   const s = e.sets[k], ex = EX[e.exId];
   return `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${n}</span>
     <span class="pl num">${s.warm ? 'разм.' : slot.reps[0] + '–' + slot.reps[1]}</span>
-    ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${s.w}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
-    <input type="number" inputmode="numeric" min="0" value="${s.r}" data-in="r" data-i="${i}" data-k="${k}">
+    ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w)}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
+    <input type="number" inputmode="numeric" min="0" value="${esc(s.r)}" data-in="r" data-i="${i}" data-k="${k}">
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
@@ -415,9 +428,10 @@ const ACT = {
   pick: (t) => pickSheet(+t.dataset.i, false),
   swap: (t) => pickSheet(+t.dataset.i, true),
   choose: (t) => {
-    const i = +t.dataset.i, id = t.dataset.id, dayId = S.session ? S.session.dayId : ui.day;
+    const i = +t.dataset.i, id = t.dataset.id, inS = t.dataset.s === '1' && S.session, dayId = inS ? S.session.dayId : ui.day;
+    if (!DAYS[dayId].slots[i].opts.includes(id)) return;
     S.choices[dayId + '.' + i] = id;
-    if (S.session) { S.session.ex[i] = {exId: id, sets: newSets(dayId, i, id)}; }
+    if (inS) { S.session.ex[i] = {exId: id, sets: newSets(dayId, i, id)}; }   // меняем идущую тренировку только если замена нажата в ней
     save(); closeSheet(); render();
   },
   done: (t) => {
@@ -469,7 +483,8 @@ const ACT = {
   },
   export: () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
-    a.download = 'masa-backup-' + today0 + '.json'; a.click();  S.lastBackup = Date.now(); save(); render();
+    a.download = 'masa-backup-' + today0 + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    S.lastBackup = Date.now(); save(); render();
   },
   import: () => $('#file').click(),
   reset: () => openSheet(`<h3>Стереть все данные?</h3><p class="mut">Тренировки, питание, вода и вес будут удалены без возможности восстановления. Сначала можно скачать копию.</p><button class="btn-d btn-w" data-act="resetOk">Да, стереть всё</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`),
@@ -484,10 +499,10 @@ const ACT = {
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
 function pickSheet(i, inSession) {
-  const dayId = S.session ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
+  const dayId = inSession ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {

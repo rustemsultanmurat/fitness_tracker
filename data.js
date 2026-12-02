@@ -47,7 +47,7 @@ const EX = {
 };
 
 const DAYS = {
-  u1: { title:'Upper Body A', sub:'Горизонтальные жимы и тяги', wd:1, slots:[
+  u1: { title:'Upper Body A', sub:'Горизонтальные жимы и тяги', slots:[
     {g:'Грудь — жим', sets:3, reps:[6,10], opts:['bb_bench','db_bench','mach_chest']},
     {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','bb_row']},
     {g:'Плечи — жим', sets:3, reps:[8,12], opts:['db_ohp','mach_ohp']},
@@ -56,7 +56,7 @@ const DAYS = {
     {g:'Суперсет · бицепс', sets:3, reps:[10,12], opts:['db_curl','bb_curl','hammer'], ss:'a'},
     {g:'Суперсет · трицепс', sets:3, reps:[10,12], opts:['pushdown','fr_press','oh_ext'], ss:'b'}
   ]},
-  l1: { title:'Legs A', sub:'Квадрицепс и задняя поверхность бедра', wd:2, slots:[
+  l1: { title:'Legs A', sub:'Квадрицепс и задняя поверхность бедра', slots:[
     {g:'Ноги — базовое движение', sets:3, reps:[6,10], opts:['squat','leg_press']},
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db']},
     {g:'Сгибания ног', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l']},
@@ -64,7 +64,7 @@ const DAYS = {
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit']},
     {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','leg_raise']}
   ]},
-  u2: { title:'Upper Body B', sub:'Наклонный жим и вертикальные тяги', wd:4, slots:[
+  u2: { title:'Upper Body B', sub:'Наклонный жим и вертикальные тяги', slots:[
     {g:'Грудь — жим под углом', sets:3, reps:[8,10], opts:['inc_db','inc_bb','inc_mach']},
     {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup']},
     {g:'Спина — тяга', sets:3, reps:[8,12], opts:['cs_row','db_row']},
@@ -72,7 +72,7 @@ const DAYS = {
     {g:'Бицепс (другой хват)', sets:3, reps:[10,12], opts:['hammer','preacher','inc_curl','db_curl']},
     {g:'Трицепс', sets:3, reps:[10,12], opts:['fr_press','oh_ext','pushdown']}
   ]},
-  l2: { title:'Legs B', sub:'Ягодицы, бицепс бедра, односторонняя работа', wd:5, slots:[
+  l2: { title:'Legs B', sub:'Ягодицы, бицепс бедра, односторонняя работа', slots:[
     {g:'Ноги — жим / присед', sets:3, reps:[8,12], opts:['leg_press','front_sq','hack']},
     {g:'Задняя поверхность / ягодицы', sets:3, reps:[10,12], opts:['rdl_db','hyper']},
     {g:'Выпады (на каждую ногу)', sets:3, reps:[8,12], opts:['bulg','walk_lunge']},
@@ -103,7 +103,6 @@ const DAYS = {
     {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','leg_raise','crunch_m']}
   ]}
 };
-const DAY_ORDER = ['u1','l1','u2','l2'];
 const GROUPS = {
   '4': {title: '4 раза в неделю', days: ['u1', 'l1', 'u2', 'l2']},
   '3': {title: '3 раза в неделю', days: ['p3', 'pl3', 'lg3']}

@@ -1,0 +1,24 @@
+// Устойчивость к «битым» данным (старые версии, файл-копия, облако): приложение не должно падать.
+// Запуск: python3 -m http.server 8123 & node tests/robust.js
+const {chromium}=require('playwright');
+const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
+(async()=>{const b=await chromium.launch();
+const bad=[
+  ['unknown group',{group:'zzz'}],
+  ['session of an unknown program',{session:{id:'x',dayId:'nope',start:1,ex:[]}}],
+  ['session with wrong exercise count',{session:{id:'x',dayId:'u1',start:1,warm:[false],ex:[{exId:'bb_bench',sets:[{w:1,r:1,done:false}]}]}}],
+  ['session with an unknown exercise',{session:{id:'x',dayId:'p3',start:1,warm:[],ex:[1,2,3,4,5].map(()=>({exId:'zzz',sets:[{}]}))}}],
+  ['garbage lists',{workouts:[1,null,{date:5},{date:'2026-01-01',exercises:'x'}],weights:[{d:1},{d:'2026-01-01',w:'abc'},null],meals:[],water:'x',choices:[]}],
+  ['unknown exercise choice',{choices:{'u1.0':'zzz'}}],
+];
+for(const [name,patch] of bad){
+  const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];
+  p.on('pageerror',e=>errs.push(e.message));await p.route('**/fonts.g*/**',r=>r.abort());
+  await p.addInitScript(([k,v])=>{try{localStorage.getItem(k)||localStorage.setItem(k,v)}catch(e){}},['masa_v1',JSON.stringify(Object.assign({v:1,profile:{weight:76,goal:80,months:8,start:'2026-01-01'},workouts:[]},patch))]);
+  await p.goto('http://localhost:8123/');await p.waitForTimeout(300);
+  const ok=await p.locator('.goal .xcard').count()>=5;
+  for(const tab of ['food','prog','me','train']){await p.click(`[data-tab=${tab}]`);}
+  assert(ok&&errs.length===0,'loads and navigates without errors: '+name+(errs.length?' ('+errs[0]+')':''));
+  await ctx.close();
+}
+await b.close();})();

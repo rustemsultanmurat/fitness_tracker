@@ -59,6 +59,10 @@ await p.click('[data-act=restStop]');
 // перезапуск приложения во время тренировки: сама она не открывается, есть плашка «Продолжить», данные целы
 await p.reload();await p.waitForSelector('.xcard');
 assert(await p.locator('.sesbar').count()===0&&await p.locator('[data-act=resume]').count()===1&&await p.locator('[data-act=start]').count()===0,'after relaunch the workout does not open by itself; a Resume card is shown');
+// замена упражнения в плане ДРУГОЙ программы не должна портить идущую тренировку
+await p.click('[data-act=day][data-id=l1]');await p.click('[data-act=pick][data-i="2"]');await p.click('[data-act=choose][data-id=leg_curl_l]');
+assert(await p.evaluate(()=>S.session.dayId==='u1'&&S.session.ex[2].exId==='db_ohp'&&S.choices['l1.2']==='leg_curl_l'),'swapping in another program\'s plan leaves the running workout untouched');
+await p.evaluate(()=>{delete S.choices['l1.2'];save();});await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=resume]');
 assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');

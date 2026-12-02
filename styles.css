@@ -17,7 +17,7 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--fon
 body{display:flex;justify-content:center}
 #app{width:100%;max-width:480px;min-height:100dvh;position:relative}
 #view{padding:calc(34px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
-.num,.rt,.stat b,.ring .c b,.big{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
+.num,.rt,.stat b{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 h1{font-size:28px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em}
 h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
 h3{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
@@ -77,16 +77,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 
 /* карточка упражнения в плане */
 .xcard{display:flex;gap:14px;background:var(--card);border-radius:26px;padding:10px;margin:12px 0}
-.xb{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .xt{font-size:16px;font-weight:800;line-height:1.2;letter-spacing:-.01em;padding-top:2px}
-.xm{display:flex;gap:12px;flex-wrap:wrap}
-.ci{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--mut)}
-.ci i{width:22px;height:22px;border-radius:50%;background:var(--acc-d);color:var(--acc);display:grid;place-items:center;font-style:normal}
-.ci svg{width:12px;height:12px}
-.xbar{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border-radius:16px;padding:0 5px 0 14px;height:38px;font-size:13px;font-weight:700;width:100%;text-align:left}
-.xbar i{width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;flex:none;font-style:normal}
-.xbar svg{width:14px;height:14px}
-.xbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnum{font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}
 
 /* тренировка */
@@ -94,7 +85,6 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 .ex.ss{box-shadow:inset 3px 0 0 var(--acc)}
 .ex-h{display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;cursor:pointer}
 .ex-b{padding:0 16px 18px}
-.dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dots i.d{background:var(--acc)}
 .hint{background:var(--card2);border-radius:var(--r3);padding:12px 14px;font-size:13px;margin:10px 0;color:var(--mut)}
 .hint b{color:var(--acc)}
 .sh,.sr{display:grid;grid-template-columns:30px 54px 1fr 1fr 48px;gap:8px;align-items:center}
@@ -137,17 +127,8 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 #toast.show{opacity:1;transform:translateX(-50%)}
 
 /* питание */
-.ring{position:relative;width:150px;height:150px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring .c b{font-size:32px;line-height:1}
-.mac{margin:15px 0}
-.mac .t{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;margin-bottom:7px;color:var(--mut)}
-.mac .t b{color:var(--fg);font-size:15px;font-weight:800}
 .pb{height:10px;background:var(--card2);border-radius:6px;overflow:hidden}
 .pb i{display:block;height:100%;border-radius:6px;background:var(--acc);transition:width .4s}
-.food{display:flex;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
-.food:last-child{border:0;padding-bottom:0}
 .x{background:none;color:var(--mut);padding:6px;border-radius:10px}
 .x svg{width:18px;height:18px}
 .daynav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
@@ -166,7 +147,6 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 details.wk{border-bottom:1px solid var(--line);padding:13px 0}details.wk:last-child{border:0;padding-bottom:0}
 details.wk summary{cursor:pointer;list-style:none;font-size:15px}details.wk summary::-webkit-details-marker{display:none}
 details>summary::-webkit-details-marker{display:none}
-.big{font-size:34px;line-height:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .meal{display:flex;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}

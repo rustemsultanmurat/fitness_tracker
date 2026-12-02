@@ -1,7 +1,7 @@
 {
   "name": "Масса — фитнес-трекер",
   "short_name": "Масса",
-  "description": "Тренировки Upper/Lower и трекер питания для набора мышечной массы",
+  "description": "Тренировки, приёмы пищи, вода и вес для набора мышечной массы",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
