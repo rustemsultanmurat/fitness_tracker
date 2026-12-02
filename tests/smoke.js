@@ -6,14 +6,16 @@ const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else consol
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
 await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto((process.env.BASE||'http://localhost:8123/'));
-assert(await p.locator('.goal .xcard').count()>=6&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
-assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Upper Body A|Legs A|Upper Body B|Legs B','day chips are plain names');
+assert(await p.locator('.goal .xcard').count()>=5&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
+assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','day chips are plain names');
+assert((await p.locator('.chip.on').allTextContents()).map(x=>x.trim()).join('|')==='3 раза в неделю|Push','default on first launch: 3 times a week, Push');
 assert(await p.evaluate(()=>[...document.querySelectorAll('.chips.days .chip')].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})),'all program chips fit on the screen');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
+await p.click('[data-act=group][data-g="4"]');
 await p.click('[data-act=day][data-id=u1]');
 assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (superset is one card)');
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
@@ -32,6 +34,8 @@ await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
 await p.reload();await p.waitForSelector('.xcard');
 assert((await p.evaluate(()=>S.group))==='3'&&(await p.locator('.chip.on[data-act=group]').textContent()).trim()==='3 раза в неделю','the chosen group is remembered after relaunch');
 await p.click('[data-act=group][data-g="4"]');
+await p.reload();await p.waitForSelector('.xcard');
+assert((await p.evaluate(()=>S.group))==='4','switching to 4 times a week is remembered after relaunch');
 await p.click('[data-act=day][data-id=u1]');
 await p.click('[data-act=start]');
 assert(!(await p.locator('.ex-b').first().textContent()).includes('Отдых'),'no rest text inside the exercise card during a workout');
