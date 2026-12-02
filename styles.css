@@ -196,3 +196,5 @@ details>summary::-webkit-details-marker{display:none}
 .swp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--card2);color:var(--mut);font-size:13px}.swp svg{width:14px;height:14px}
 
 .sring{width:30px;height:30px;flex:none}
+
+.chips.days{display:grid;gap:8px;overflow:visible}.chips.days .chip{padding:11px 8px;text-align:center}

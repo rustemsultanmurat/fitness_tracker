@@ -197,7 +197,7 @@ function viewTrain() {
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
     <div class="chips">${groups}</div>
-    <div class="chips" style="margin-top:4px">${chips}</div>
+    <div class="chips days" style="margin-top:4px;grid-template-columns:repeat(${GROUPS[grp].days.length === 4 ? 2 : GROUPS[grp].days.length}, 1fr)">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
@@ -355,12 +355,13 @@ function mealsCard() {
 }
 function viewProg() {
   const cw = currentWeight();
-  const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
+  const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
     <button class="x sm" data-act="delWorkout" data-id="${w.id}" style="margin-top:6px">Удалить запись</button></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal}</b><span class="sm mut">цель</span></div><div class="stat"><b>${r1(S.profile.goal - cw)}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
+      <div class="row sp" style="margin-top:12px"><span class="sm mut" style="font-weight:600">Нужный темп набора</span><b class="num">${Math.max(0, targets().perMonth)} кг в месяц</b></div>
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
     ${mealsCard()}
@@ -377,14 +378,11 @@ function cloudCard() {
     <div class="row wrap" style="margin-top:10px"><button data-act="cloudSync">Синхронизировать</button><button data-act="cloudLogout">Выйти</button></div></div>`;
 }
 function viewMe() {
-  const p = S.profile, T = targets();
+  const p = S.profile;
   const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
     <div class="card"><div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
-    <div class="card"><h3>Цель</h3>
-      <div class="g2" style="margin-top:10px"><div class="stat"><b>${T.water} мл</b><span class="sm mut">вода в день</span></div><div class="stat"><b>${T.perMonth} кг</b><span class="sm mut">нужный темп в месяц</span></div></div>
-      <div class="sm mut" style="margin-top:10px">Если вес за 3–4 недели не растёт — ешь чуть больше; если растёт быстрее 1 кг/мес — чуть меньше.</div></div>
     ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
       <div class="row wrap" style="margin-top:10px"><button data-act="export">Скачать копию</button><button data-act="import">Загрузить копию</button><button class="btn-d" data-act="reset">Стереть всё</button></div>

@@ -7,15 +7,19 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type
 await p.route('**/fonts.g*/**',r=>r.abort());
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.goal .xcard').count()>=6&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
-assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Верх A|Низ A|Верх B|Низ B','day chips are plain names');
+assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Upper Body A|Legs A|Upper Body B|Legs B','day chips are plain names');
+assert(await p.evaluate(()=>[...document.querySelectorAll('.chips.days .chip')].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})),'all program chips fit on the screen');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
 await p.click('[data-act=day][data-id=u1]');
-assert(await p.locator('.xcard').count()===6,'Верх A shows 6 exercises (superset is one card)');
+assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (superset is one card)');
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
+assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',2)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
+assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
+assert(await p.evaluate(()=>exOf('lg3',4)==='cable_crunch'&&DAYS.lg3.slots[4].opts.length===3),'abs default to cable crunches on Legs (3x a week), with 3 options');
 // группы: 4 раза в неделю / 3 раза в неделю
 assert((await p.locator('[data-act=group]').allTextContents()).join('|')==='3 раза в неделю|4 раза в неделю','two groups: 3 and 4 times a week');
 await p.click('[data-act=group][data-g="3"]');
@@ -74,7 +78,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert((await p.locator('.chip.on:not([data-act=group])').textContent()).trim()==='Верх A','no "next workout" suggestion: the selected workout stays as chosen (Верх A)');
+assert((await p.locator('.chip.on:not([data-act=group])').textContent()).trim()==='Upper Body A','no "next workout" suggestion: the selected workout stays as chosen (Upper Body A)');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
@@ -87,12 +91,13 @@ assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa
 await p.click('[data-act=water][data-v="250"]');
 assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa_v1')).water)[0]))===250,'water logged');
 // прогресс и профиль
-await p.click('[data-tab=prog]');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
+await p.click('[data-tab=prog]');assert((await p.locator('#view').textContent()).includes('Нужный темп набора'),'Progress shows the required monthly pace');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights.slice(-1)[0].w))===77.4,'weight saved');
 assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','today meal bar shows the count (2)');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
 await p.click('[data-tab=me]');assert(await p.inputValue('#p_goal')==='80','profile default goal 80');
+assert((await p.locator('h3').filter({hasText:/^Цель$/}).count())===0,'the "Цель" info card is gone from the profile');
 await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
