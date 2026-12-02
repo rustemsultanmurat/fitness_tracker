@@ -25,10 +25,10 @@ const Store = {
   save(s) { try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) { toast('Не удалось сохранить данные'); } }
 };
 const today0 = ymd();
-const DEFAULT_PROFILE = {weight: 76, height: 177, age: 35, sex: 'm', activity: 1.55, goal: 80, months: 8, start: today0};
+const DEFAULT_PROFILE = {name: '', sex: '', age: null, weight: null, goal: null, months: null, start: today0};   // всё пустое: пользователь вписывает сам
 const S = Object.assign({
   v: 1, profile: DEFAULT_PROFILE,
-  choices: {}, session: null, workouts: [], meals: {}, water: {}, weights: [{d: today0, w: 76}], lastBackup: null
+  choices: {}, session: null, workouts: [], meals: {}, water: {}, weights: [], lastBackup: null
 }, Store.load() || {});
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
 delete S.food; delete S.recents;   // старый учёт калорий и продуктов убран: теперь только счётчики приёмов пищи
@@ -55,11 +55,13 @@ const cloudSync = async (manual) => {
 
 /* ---------- расчёты ---------- */
 function currentWeight() { const w = S.weights.slice().sort((a, b) => a.d.localeCompare(b.d)); return w.length ? w[w.length - 1].w : S.profile.weight; }
+const hasPlan = () => !!(S.profile.weight && S.profile.goal && S.profile.months);
 function targets() {
   const p = S.profile, w = currentWeight();
-  const end = addDays(p.start, Math.round(p.months * 30.4));
+  const end = addDays(p.start, Math.round((p.months || 0) * 30.4));
   const daysLeft = Math.max(30, (parseD(end) - parseD(ymd())) / 864e5);
-  return {water: Math.round(w * 35 / 50) * 50, end, perMonth: r1((p.goal - w) / (daysLeft / 30.4))};
+  // без веса норма воды — 2 литра; без цели и срока темп набора неизвестен (null)
+  return {water: w ? Math.round(w * 35 / 50) * 50 : 2000, end, perMonth: w && hasPlan() ? r1((p.goal - w) / (daysLeft / 30.4)) : null};
 }
 const backupHint = () => !S.lastBackup ? 'Копию ещё не делал — скачай её во вкладке ниже.' : (Date.now() - S.lastBackup > 14 * 864e5 ? 'Копия сделана больше двух недель назад — пора обновить.' : 'Последняя копия: ' + new Date(S.lastBackup).toLocaleDateString('ru-RU') + '.');
 const dayMeals = (d) => S.meals[d] || {};
@@ -298,20 +300,22 @@ function viewFood() {
 
 /* ---------- вкладка «Прогресс» ---------- */
 function weightChart() {
-  const p = S.profile, W = 340, H = 170, pl = 34, pb = 20, pt = 8;
-  const t0 = parseD(p.start).getTime(), t1 = parseD(targets().end).getTime();
+  const p = S.profile, W = 340, H = 170, pl = 34, pb = 20, pt = 8, plan = hasPlan();
   const pts = S.weights.slice().sort((a, b) => a.d.localeCompare(b.d));
-  const ws = pts.map(x => x.w).concat([p.weight, p.goal]);
+  if (!pts.length && !plan) return '<div class="sm mut" style="margin-top:4px;font-weight:600">Впиши вес, цель и срок в профиле или запиши вес ниже — появится график.</div>';
+  const endD = plan ? targets().end : addDays(p.start, 30);
+  const t0 = parseD(p.start).getTime(), t1 = parseD(endD).getTime();
+  const ws = pts.map(x => x.w).concat(plan ? [p.weight, p.goal] : []);
   const lo = Math.floor(Math.min(...ws) - 1), hi = Math.ceil(Math.max(...ws) + 1);
   const X = (t) => pl + (t - t0) / Math.max(1, t1 - t0) * (W - pl - 6), Y = (w) => pt + (hi - w) / (hi - lo) * (H - pt - pb);
   const xs = (d) => Math.min(W - 6, Math.max(pl, X(parseD(d).getTime())));
   const grid = []; for (let w = lo; w <= hi; w++) grid.push(`<line x1="${pl}" x2="${W}" y1="${Y(w)}" y2="${Y(w)}" style="stroke:var(--line)"/><text x="${pl - 6}" y="${Y(w) + 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${w}</text>`);
   const line = pts.map(x => `${xs(x.d)},${Y(x.w)}`).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${grid.join('')}
-    <line x1="${X(t0)}" y1="${Y(p.weight)}" x2="${X(t1)}" y2="${Y(p.goal)}" style="stroke:var(--mut)" stroke-dasharray="5 5" stroke-width="2" stroke-linecap="round"/>
+    ${plan ? `<line x1="${X(t0)}" y1="${Y(p.weight)}" x2="${X(t1)}" y2="${Y(p.goal)}" style="stroke:var(--mut)" stroke-dasharray="5 5" stroke-width="2" stroke-linecap="round"/>` : ''}
     <polyline points="${line}" fill="none" style="stroke:var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>${pts.map(x => `<circle cx="${xs(x.d)}" cy="${Y(x.w)}" r="4.5" style="fill:var(--bg);stroke:var(--acc)" stroke-width="2.5"/>`).join('')}
-    <text x="${pl}" y="${H - 4}" style="fill:var(--mut)" font-size="10">${fmtDate(p.start, {day: 'numeric', month: 'short'})}</text><text x="${W - 6}" y="${H - 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${fmtDate(targets().end, {month: 'short', year: '2-digit'})}</text></svg>
-    <div class="sm mut" style="margin-top:4px;font-weight:600">Сплошная — факт, пунктир — план (${p.weight} → ${p.goal} кг за ${p.months} мес.)</div>`;
+    <text x="${pl}" y="${H - 4}" style="fill:var(--mut)" font-size="10">${fmtDate(p.start, {day: 'numeric', month: 'short'})}</text><text x="${W - 6}" y="${H - 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${fmtDate(endD, {month: 'short', year: '2-digit'})}</text></svg>
+    <div class="sm mut" style="margin-top:4px;font-weight:600">${plan ? `Сплошная — факт, пунктир — план (${p.weight} → ${p.goal} кг за ${p.months} мес.)` : 'Сплошная — факт. Укажи цель и срок в профиле — появится план.'}</div>`;
 }
 
 /* ---------- статистика активности: месяц / год ---------- */
@@ -372,9 +376,9 @@ function viewProg() {
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
     <button class="x sm" data-act="delWorkout" data-id="${w.id}" style="margin-top:6px">Удалить запись</button></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
-    <div class="card"><div class="g4"><div class="stat"><b>${cw}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal}</b><span class="sm mut">цель</span></div><div class="stat"><b>${r1(S.profile.goal - cw)}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
+    <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
-      <div class="row sp" style="margin-top:12px"><span class="sm mut" style="font-weight:600">Нужный темп набора</span><b class="num">${Math.max(0, targets().perMonth)} кг в месяц</b></div>
+      <div class="row sp" style="margin-top:12px"><span class="sm mut" style="font-weight:600">Нужный темп набора</span><b class="num">${targets().perMonth === null ? '—' : Math.max(0, targets().perMonth) + ' кг в месяц'}</b></div>
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
     ${mealsCard()}
@@ -392,9 +396,11 @@ function cloudCard() {
 }
 function viewMe() {
   const p = S.profile;
-  const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v}"></div>`;
+  const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" inputmode="decimal" step="${st || 'any'}" value="${v == null ? '' : esc(v)}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
-    <div class="card"><div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
+    <div class="card">${f('name', 'Имя', p.name, 'text')}
+      <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>
+      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
     ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
@@ -475,10 +481,13 @@ const ACT = {
   /* профиль */
   saveProfile: () => {
     const p = S.profile, g = (id) => $('#p_' + id).value;
-    const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months'));
-    if (nw < 30 || ng < 30 || nm <= 0) return toast('Проверь значения');
-    if (nw !== p.weight) S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w: nw}]);
-    Object.assign(p, {weight: nw, goal: ng, months: nm});
+    const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months')), na = num(g('age'));
+    // все поля необязательные; если заполнены — значения должны быть разумными
+    if ((nw && (nw < 30 || nw > 300)) || (ng && (ng < 30 || ng > 300)) || nm < 0 || nm > 120 || (na && (na < 5 || na > 120))) return toast('Проверь значения');
+    if (nw && nw !== p.weight) S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w: nw}]);
+    if (nw && !p.weight) p.start = today0;   // старт отсчитывается с момента, когда вписан стартовый вес
+    const sx = g('sex');
+    Object.assign(p, {name: g('name').trim().slice(0, 40), sex: sx === 'm' || sx === 'f' ? sx : '', age: na || null, weight: nw || null, goal: ng || null, months: nm || null});
     save(); render(); toast('Сохранено');
   },
   export: () => {

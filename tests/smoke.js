@@ -100,9 +100,14 @@ assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights
 assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','today meal bar shows the count (2)');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
-await p.click('[data-tab=me]');assert(await p.inputValue('#p_goal')==='80','profile default goal 80');
+await p.click('[data-tab=me]');for(const id of ['name','age','weight','goal','months'])assert(await p.inputValue('#p_'+id)==='','profile field '+id+' is empty by default');
+assert(await p.inputValue('#p_sex')==='','profile sex is not chosen by default');
+await p.fill('#p_name','Тест');await p.selectOption('#p_sex','f');await p.fill('#p_age','30');await p.fill('#p_goal','80');await p.fill('#p_months','8');await p.click('[data-act=saveProfile]');
+assert((await p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('masa_v1')).profile;return [q.name,q.sex,q.age,q.goal,q.months].join()}))==='Тест,f,30,80,8','name, sex, age, goal, months saved');
+await p.fill('#p_age','3');await p.click('[data-act=saveProfile]');
+assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.age))===30,'unreasonable age is rejected');
 assert((await p.locator('h3').filter({hasText:/^Цель$/}).count())===0,'the "Цель" info card is gone from the profile');
-await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
+await p.fill('#p_age','30');await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
 assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'reset flow runs');
