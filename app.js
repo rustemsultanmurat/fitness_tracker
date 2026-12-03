@@ -88,7 +88,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -194,11 +194,13 @@ function weekStrip() {
 function restoreWeek() {
   const w = $('#weeks'); if (w) w.scrollLeft = w.clientWidth * (ui.wk === null ? WEEKS_BACK : ui.wk);
   const m = $('#mweeks'); if (m) m.scrollLeft = m.clientWidth * (ui.mk === null ? MEAL_PAGES - 1 : ui.mk);
+  const q = $('#wtweeks'); if (q) q.scrollLeft = q.clientWidth * (ui.wtk === null ? MEAL_PAGES - 1 : ui.wtk);
 }
 document.addEventListener('scroll', (e) => {
   const w = e.target;
   if (w && w.clientWidth && w.id === 'weeks') ui.wk = Math.round(w.scrollLeft / w.clientWidth);
   if (w && w.clientWidth && w.id === 'mweeks') ui.mk = Math.round(w.scrollLeft / w.clientWidth);
+  if (w && w.clientWidth && w.id === 'wtweeks') ui.wtk = Math.round(w.scrollLeft / w.clientWidth);
 }, true);
 // незавершённая тренировка не открывается сама при запуске — показываем плашку «Продолжить»
 function resumeCard() {
@@ -373,22 +375,24 @@ function viewStats() {
 
 /* ---------- приёмы пищи: календарные недели (пн–вс), листаются назад ---------- */
 const MEAL_PAGES = 26;
-function mealsCard() {
+function weekCard(title, boxId, valFn, minMax, label, avgText) {
   const mon0 = addDays(today0, 1 - (new Date().getDay() || 7)), weekDays = (k) => Array.from({length: 7}, (_, i) => addDays(mon0, i - 7 * k));
-  let mx = 5; for (let k = 0; k < MEAL_PAGES; k++) weekDays(k).forEach(d => { mx = Math.max(mx, mealsTotal(d)); });
+  let mx = minMax; for (let k = 0; k < MEAL_PAGES; k++) weekDays(k).forEach(d => { mx = Math.max(mx, valFn(d)); });
   const f = (d) => { const x = parseD(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
   let pages = '';
   for (let k = MEAL_PAGES - 1; k >= 0; k--) {   // слева самые старые, справа — текущая неделя
-    const days = weekDays(k), logged = days.filter(d => mealsTotal(d) > 0);
-    const avg = logged.length ? r1(logged.reduce((a, d) => a + mealsTotal(d), 0) / logged.length) : 0;
+    const days = weekDays(k), logged = days.filter(d => valFn(d) > 0);
+    const avg = logged.length ? logged.reduce((a, d) => a + valFn(d), 0) / logged.length : 0;
     const bars = days.map(d => {
-      const c = mealsTotal(d), fut = d > today0, td = d === today0;
-      return `<div class="bc"><div class="tr" ${fut ? 'style="opacity:.45"' : ''}><i class="${c > 0 ? 'cnt' : ''}" style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}">${c > 0 ? c : ''}</i></div><span ${td ? 'style="color:var(--acc)"' : ''}>${fmtDate(d, {weekday: 'short'})}<br><b ${td ? 'style="color:var(--acc)"' : ''}>${parseD(d).getDate()}</b></span></div>`;
+      const c = valFn(d), fut = d > today0, td = d === today0;
+      return `<div class="bc"><div class="tr" ${fut ? 'style="opacity:.45"' : ''}><i class="${c > 0 ? 'cnt' : ''}" style="height:${Math.min(100, c / mx * 100)}%;${c > 0 ? '' : 'opacity:.75'}">${c > 0 ? label(c) : ''}</i></div><span ${td ? 'style="color:var(--acc)"' : ''}>${fmtDate(d, {weekday: 'short'})}<br><b ${td ? 'style="color:var(--acc)"' : ''}>${parseD(d).getDate()}</b></span></div>`;
     }).join('');
-    pages += `<div class="wpage"><div class="sm mut" style="margin:4px 0 14px;font-weight:600">${k === 0 ? 'Эта неделя' : k === 1 ? 'Прошлая неделя' : f(days[0]) + ' – ' + f(days[6])} · в среднем <b class="num" style="color:var(--fg)">${avg}</b> в день</div><div class="bars">${bars}</div></div>`;
+    pages += `<div class="wpage"><div class="sm mut" style="margin:4px 0 14px;font-weight:600">${k === 0 ? 'Эта неделя' : k === 1 ? 'Прошлая неделя' : f(days[0]) + ' – ' + f(days[6])} · в среднем <b class="num" style="color:var(--fg)">${avgText(avg)}</b> в день</div><div class="bars">${bars}</div></div>`;
   }
-  return `<div class="card"><h3>Приёмы пищи</h3><div class="weeks" id="mweeks" style="margin-top:2px">${pages}</div></div>`;
+  return `<div class="card"><h3>${title}</h3><div class="weeks" id="${boxId}" style="margin-top:2px">${pages}</div></div>`;
 }
+const mealsCard = () => weekCard('Приёмы пищи', 'mweeks', mealsTotal, 5, (c) => c, (a) => r1(a));
+const waterCard = () => weekCard('Вода', 'wtweeks', (d) => S.water[d] || 0, 2500, (c) => r1(c / 1000), (a) => r1(a / 1000) + ' л');
 function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
@@ -401,6 +405,7 @@ function viewProg() {
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
     ${mealsCard()}
+    ${waterCard()}
     <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>`;
 }
 

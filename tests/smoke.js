@@ -107,6 +107,8 @@ assert((await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('masa
 await p.click('[data-tab=prog]');assert((await p.locator('#view').textContent()).includes('Нужный темп набора'),'Progress shows the required monthly pace');await p.fill('#wnew','77.4');await p.click('[data-act=addWeight]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).weights.slice(-1)[0].w))===77.4,'weight saved');
 assert((await p.locator('#mweeks .bc i.cnt').allTextContents()).join()==='2','today meal bar shows the count (2)');
+assert((await p.locator('#wtweeks .bc i.cnt').allTextContents()).join()==='0.3','water card: today bar shows liters (250 ml -> 0.3)');
+assert((await p.locator('#wtweeks').evaluate(w=>w.scrollWidth>w.clientWidth*5&&Math.abs(w.scrollLeft-(w.scrollWidth-w.clientWidth))<3)),'water chart opens on the current week');
 await p.click('details.wk summary');await p.click('[data-act=delWorkout]');await p.click('[data-act=delWorkoutOk]');
 assert(await p.locator('details.wk').count()===0,'workout deleted via in-app confirm');
 await p.click('[data-tab=me]');for(const id of ['name','age','weight','goal','months'])assert(await p.inputValue('#p_'+id)==='','profile field '+id+' is empty by default');
