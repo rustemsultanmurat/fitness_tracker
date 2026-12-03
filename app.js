@@ -314,7 +314,7 @@ function viewFood() {
   return `${topHead('Дневник', 'Питание')}
     <div class="daynav"><button data-act="fdate" data-v="-1" aria-label="Предыдущий день">${ic('left')}</button><b>${d === today0 ? 'Сегодня, ' : ''}${fmtDate(d)}</b><button data-act="fdate" data-v="1" aria-label="Следующий день" ${d >= today0 ? 'disabled style="opacity:.3"' : ''}>${ic('right')}</button></div>
     <div class="card"><h3>Приёмы пищи</h3>${meals}</div>
-    <div class="card"><div class="row sp"><h3><span style="color:var(--acc2)">${ic('drop', 18)}</span> Вода <span class="mut sm num">${water} / ${T.water} мл</span></h3><div class="row"><button class="btn-s" data-act="water" data-v="250">+250</button><button class="btn-s" data-act="water" data-v="500">+500</button><button class="btn-s" data-act="water" data-v="-250">−</button></div></div>
+    <div class="card"><div class="row sp"><div><h3><span style="color:var(--acc2)">${ic('drop', 18)}</span> Вода</h3><div class="mut sm num" style="margin-top:4px;white-space:nowrap">${water} / ${T.water} мл</div></div><div class="row"><button class="btn-s" data-act="water" data-v="250">+250</button><button class="btn-s" data-act="water" data-v="500">+500</button><button class="btn-s" data-act="water" data-v="-250">−</button></div></div>
       <div class="pb" style="margin-top:10px"><i style="width:${Math.min(100, water / T.water * 100)}%;background:linear-gradient(90deg,var(--acc2),var(--acc))"></i></div></div>`;
 }
 
