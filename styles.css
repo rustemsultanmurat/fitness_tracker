@@ -52,7 +52,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 #tabs button.on{background:var(--acc);color:var(--on-acc)}
 
 /* неделя: высокие «таблетки» */
-.weeks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.weeks{display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .weeks::-webkit-scrollbar{display:none}
 .wpage{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .wlabel{font-size:12px;font-weight:700;color:var(--mut);margin:0 0 8px 4px}
