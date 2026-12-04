@@ -440,7 +440,6 @@ function viewLogin() {
   return `<div class="login"><div class="lg-bg"></div>
     <div class="lg-logo"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.2v5.6M20.5 9.2v5.6M6.5 12h11"/></svg></div>
     <h1 class="lg-name">Fit<span class="acc">Buddy</span></h1>
-    <div class="lg-sub">Фитнес трекер</div>
     <div class="card lg-card"><label style="margin-top:0">Email</label><input id="c_email" type="email" autocomplete="username" inputmode="email" autocapitalize="off">
     <label>Пароль</label><input id="c_pass" type="password" autocomplete="current-password">
     <button class="btn-p btn-w" data-act="cloudLogin" style="margin-top:18px">Войти</button></div></div>`;

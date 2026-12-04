@@ -16,7 +16,7 @@ const login=async(p,pw)=>{await p.fill('#c_email','me@x.com');await p.fill('#c_p
 (async()=>{const b=await chromium.launch();
 const c1=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p1=await c1.newPage();await mock(p1);await p1.goto('http://localhost:8123/');
 assert(await p1.locator('#c_email').count()===1&&await p1.locator('#tabs').isHidden()&&await p1.locator('.xcard').count()===0,'login page shown first; app contents and tabs hidden');
-assert(await p1.evaluate(()=>getComputedStyle(document.documentElement).overflowX==='hidden'&&getComputedStyle(document.body).overflowX==='hidden'&&getComputedStyle(document.querySelector('.login input')).touchAction==='pan-y'&&document.documentElement.scrollWidth===innerWidth),'login page has no horizontal scroll');
+assert(await p1.evaluate(()=>getComputedStyle(document.documentElement).overflowX==='hidden'&&getComputedStyle(document.body).overflowX==='hidden'&&getComputedStyle(document.querySelector('.login input')).touchAction==='pan-y'&&document.documentElement.scrollWidth===innerWidth&&document.documentElement.scrollHeight<=innerHeight),'login page fits the screen: no horizontal or vertical scroll');
 await login(p1,'bad');await p1.waitForTimeout(400);assert(await p1.locator('#c_email').count()===1,'wrong password keeps login form');
 await p1.fill('#c_pass','good');await p1.click('[data-act=cloudLogin]');await p1.waitForSelector('#tabs',{state:'visible'});assert(await p1.locator('#c_email').count()===0,'after login the app opens');await p1.click('[data-tab=me]');await p1.waitForSelector('[data-act=cloudLogout]');
 assert(row!==null,'first sync uploaded local data');
