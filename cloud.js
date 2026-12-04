@@ -40,7 +40,7 @@ const Cloud = (() => {
         const rows = await api('/rest/v1/snapshots?select=data&limit=1', {}, await token());
         const remote = rows && rows[0] && rows[0].data, ls = local.savedAt || 0, rs = remote ? (remote.savedAt || 0) : -1;
         let res = 'same';
-        if (remote && rs > ls) { replaceLocal(remote); res = 'pulled'; }
+        if (remote && rs > ls) { clearTimeout(timer); replaceLocal(remote); res = 'pulled'; }   // отложенная отправка старой копии отменяется, иначе она затёрла бы облако
         else if (ls > rs) { await upload(local); res = 'pushed'; }
         dirty = false; st.msg = 'Синхронизировано в ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
         return res;
