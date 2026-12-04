@@ -447,7 +447,7 @@ function viewLogin() {
 }
 function render() {
   const v = $('#view'), locked = gated();
-  document.body.classList.toggle('locked', locked);
+  document.body.classList.toggle('locked', locked); document.documentElement.classList.toggle('locked', locked);
   if (locked) { closeSheet(); v.innerHTML = viewLogin(); return; }
   v.innerHTML = ({train: viewTrain, food: viewFood, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
