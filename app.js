@@ -67,7 +67,8 @@ const isBlank = () => !S.workouts.length && !S.weights.length && !Object.keys(S.
 const takeRemote = (remote) => { try { localStorage.setItem(Store.KEY, JSON.stringify(remote)); } catch (e) {} location.reload(); };
 const cloudSync = async (manual) => {
   const r = await Cloud.sync(S, (remote) => { try { localStorage.setItem(Store.KEY, JSON.stringify(remote)); } catch (e) {} });
-  if (r === 'pulled' && !ui.rest) location.reload();
+  if (gated()) render();   // вход истёк — снова страница авторизации
+  else if (r === 'pulled' && !ui.rest) location.reload();
   else if (manual || ui.tab === 'me') render();
   return r;
 };
@@ -433,8 +434,18 @@ function viewMe() {
 }
 
 /* ---------- главный рендер ---------- */
+// вход обязателен, если подключено облако: без входа видна только страница авторизации
+const gated = () => Cloud.enabled && !Cloud.user;
+function viewLogin() {
+  return `<div class="login"><div class="eyebrow">Личный трекер</div><h1>FitBuddy</h1><div class="sm mut" style="margin-top:8px">Войди, чтобы продолжить.</div>
+    <div class="card"><label style="margin-top:0">Email</label><input id="c_email" type="email" autocomplete="username" inputmode="email" autocapitalize="off">
+    <label>Пароль</label><input id="c_pass" type="password" autocomplete="current-password">
+    <button class="btn-p btn-w" data-act="cloudLogin" style="margin-top:16px">Войти</button></div></div>`;
+}
 function render() {
-  const v = $('#view');
+  const v = $('#view'), locked = gated();
+  document.body.classList.toggle('locked', locked);
+  if (locked) { closeSheet(); v.innerHTML = viewLogin(); return; }
   v.innerHTML = ({train: viewTrain, food: viewFood, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   restoreWeek();
@@ -539,7 +550,7 @@ const ACT = {
   },
   cloudTake: () => { if (pendingRemote) takeRemote(pendingRemote); },
   cloudKeep: () => { pendingRemote = null; save(); closeSheet(); render(); toast('Данные этого телефона сохраняются в облако'); },
-  cloudLogout: () => { Cloud.logout(); render(); },
+  cloudLogout: () => { Cloud.logout(); ui.tab = 'train'; ui.inSession = false; render(); window.scrollTo(0, 0); },
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
 function pickSheet(i, inSession) {
@@ -554,6 +565,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
   ACT[t.dataset.act] && ACT[t.dataset.act](t, e);
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
   if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }

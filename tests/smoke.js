@@ -2,9 +2,9 @@
 // Требуется пакет playwright (npm i -D playwright).
 const {chromium}=require('playwright');
 const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
-await p.route('**/fonts.g*/**',r=>r.abort());
+await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.goal .xcard').count()>=5&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','day chips are plain names');

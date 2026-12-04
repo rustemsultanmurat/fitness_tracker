@@ -18,7 +18,7 @@ const bad=[
 ];
 for(const [name,patch] of bad){
   const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];
-  p.on('pageerror',e=>errs.push(e.message));await p.route('**/fonts.g*/**',r=>r.abort());
+  p.on('pageerror',e=>errs.push(e.message));await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
   await p.addInitScript(([k,v])=>{try{localStorage.getItem(k)||localStorage.setItem(k,v)}catch(e){}},['masa_v1',JSON.stringify(Object.assign({v:1,profile:{weight:76,goal:80,months:8,start:'2026-01-01'},workouts:[]},patch))]);
   await p.goto('http://localhost:8123/');await p.waitForTimeout(300);
   const ok=await p.locator('.goal .xcard').count()>=5;

@@ -178,3 +178,7 @@ details>summary::-webkit-details-marker{display:none}
 .sring{width:30px;height:30px;flex:none}
 
 .chips.days{display:grid;gap:8px;overflow:visible}.chips.days .chip{padding:11px 8px;text-align:center}
+
+/* страница входа (пока не вошёл — внутренность приложения не показывается) */
+body.locked #tabs{display:none}
+.login{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}
