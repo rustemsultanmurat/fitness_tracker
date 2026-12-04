@@ -573,3 +573,5 @@ render();
 cloudSync();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Safari на iPhone игнорирует запрет масштаба в разметке — гасим щипок отдельно
+['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, (e) => e.preventDefault()));

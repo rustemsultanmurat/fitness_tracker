@@ -30,7 +30,7 @@ svg.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke
 .row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 
-button,input,select,summary{touch-action:manipulation}
+html,body,button,input,select,summary{touch-action:pan-x pan-y}   /* без зума щипком и двойным касанием */
 button{font:inherit;font-weight:700;color:inherit;border:0;background:var(--card2);border-radius:var(--r3);padding:13px 16px;cursor:pointer;transition:transform .12s,opacity .12s,background .2s}
 button:active{transform:scale(.96)}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
