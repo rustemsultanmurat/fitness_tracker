@@ -12,6 +12,7 @@ assert((await p.locator('.chip.on').allTextContents()).map(x=>x.trim()).join('|'
 assert(await p.evaluate(()=>[...document.querySelectorAll('.chips.days .chip')].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})),'all program chips fit on the screen');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
+assert(await p.evaluate(()=>{const w=document.getElementById('weeks');return w.scrollLeft+w.clientWidth>=w.scrollWidth-2&&w.querySelectorAll('.wpage').length===27}),'week strip has no future weeks: current week is the last page');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
