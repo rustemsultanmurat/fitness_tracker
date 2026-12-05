@@ -176,7 +176,7 @@ setInterval(() => {
 }, 250);
 
 /* ---------- рендер: вкладка «Тренировка» ---------- */
-const WEEKS_BACK = 26, WEEKS_AHEAD = 8, MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const WEEKS_BACK = 26, WEEKS_AHEAD = 0, MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 function weekStrip() {
   const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], mon0 = addDays(today0, 1 - (new Date().getDay() || 7));
   const rng = (a, b) => { const x = parseD(a), y = parseD(b); return x.getDate() + (x.getMonth() !== y.getMonth() ? ' ' + MONTHS[x.getMonth()] : '') + ' – ' + y.getDate() + ' ' + MONTHS[y.getMonth()]; };
