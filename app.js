@@ -235,7 +235,7 @@ function viewTrain() {
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
-    <div class="chips">${groups}</div>
+    ${SHOW_GROUPS ? `<div class="chips">${groups}</div>` : ''}
     <div class="chips days" style="margin-top:4px;grid-template-columns:repeat(${GROUPS[grp].days.length === 4 ? 2 : GROUPS[grp].days.length}, 1fr)">${chips}</div>
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
