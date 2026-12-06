@@ -272,7 +272,10 @@ function setRow(e, i, k, slot, n) {
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
-  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => noKg(ex) ? s.r : s.w + '×' + s.r).join(', ')}` : 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
+  if (sg.last) return `Прошлый раз: ${sg.last.sets.map(s => noKg(ex) ? s.r : s.w + '×' + s.r).join(', ')}${ex.unit ? ' ' + ex.unit : ex.bw ? ' повт' : ''}`;
+  if (ex.unit) return 'Стой в планке до отказа, пока тело держится ровной линией. С каждой тренировкой старайся продержаться чуть дольше';
+  if (ex.bw) return 'Последние 1–2 повторения — на пределе, дальше уже отказ';
+  return 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
@@ -301,9 +304,9 @@ function ssCard(day, ses, i) {
     <div class="rl">${esc(exA.n)}</div>${setRow(A, i, r, sa, 'А')}
     <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
   return `<div class="ex ss">${head}<div class="ex-b">
-    <div>${exA.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${exB.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
+    <div>${[...new Set(exA.m.concat(exB.m))].map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
     ${info(A, exA, sa)}${info(B, exB, sb)}
-    <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>Вес, кг</span><span>Факт, повт</span><span></span></div>${rounds}
+    <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
     <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
 }
 
