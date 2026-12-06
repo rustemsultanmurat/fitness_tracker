@@ -22,12 +22,12 @@ assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (su
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
 assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',2)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
 assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
-assert(await p.evaluate(()=>exOf('lg3',4)==='cable_crunch'&&DAYS.lg3.slots[4].opts.length===3),'abs default to cable crunches on Legs (3x a week), with 3 options');
+assert(await p.evaluate(()=>exOf('lg3',4)==='calf_st'&&exOf('lg3',5)==='plank'&&exOf('lg3',6)==='leg_raise'&&exOf('p3',5)==='plank'&&exOf('p3',6)==='crunch_b'&&exOf('pl3',5)==='plank'&&exOf('pl3',6)==='cable_crunch'&&['p3','pl3','lg3'].every(d=>DAYS[d].slots[5].ss==='a'&&DAYS[d].slots[6].ss==='b')),'Legs: 5th standing calf raises; Push/Pull/Legs: 6th is a superset planks + crunch (bench/cable) / leg raise');
 // группы: 4 раза в неделю / 3 раза в неделю
 assert((await p.locator('[data-act=group]').allTextContents()).join('|')==='3 раза в неделю|4 раза в неделю','two groups: 3 and 4 times a week');
 await p.click('[data-act=group][data-g="3"]');
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
-for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===5,id+' shows 5 exercises');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
