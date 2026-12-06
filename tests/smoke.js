@@ -123,4 +123,11 @@ await p.fill('#p_age','30');await p.fill('#p_goal','82');await p.click('[data-ac
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
 assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'reset flow runs');
+// вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
+await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
+for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
+  await p.click(`[data-act=day][data-id=${day}]`);await p.click('[data-act=start]');await p.click('[data-act=open][data-i="5"]');
+  assert((await p.locator('.ex.ss input[data-in=w]').count()>0)===hasKg,day+' superset: kg field '+(hasKg?'shown (cable crunch)':'hidden (body weight / plank)'));
+  await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
+}
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
