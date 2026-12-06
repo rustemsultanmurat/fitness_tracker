@@ -128,6 +128,9 @@ await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
   await p.click(`[data-act=day][data-id=${day}]`);await p.click('[data-act=start]');await p.click('[data-act=open][data-i="5"]');
   assert((await p.locator('.ex.ss input[data-in=w]').count()>0)===hasKg,day+' superset: kg field '+(hasKg?'shown (cable crunch)':'hidden (body weight / plank)'));
+  if(day==='p3'){assert(await p.evaluate(()=>{const h=document.querySelector('.ex.ss .sh');return h&&!/Вес/.test(h.textContent)&&/Факт$/.test(h.textContent.trim())}),'plank+crunch superset header: no "Вес, кг", fact column just "Факт" when units differ');}
   await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 }
+// тексты подсказок: у планки — «до отказа», у упражнений с весом тела — повторения, без «рабочего веса»
+assert(await p.evaluate(()=>{const o=(id,sg)=>lastText(sg||{last:null},EX[id]);return /до отказа/.test(o('plank'))&&!/вес/i.test(o('plank'))&&!/вес/i.test(o('crunch_b'))&&!/вес/i.test(o('leg_raise'))&&/повторения/.test(o('leg_raise'))&&/Рабочий вес/.test(o('cable_crunch'))&&o('plank',{last:{sets:[{r:40},{r:35}]}})==='Прошлый раз: 40, 35 сек'}),'hint texts: plank "to failure", body-weight moves by reps, no "working weight"');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
