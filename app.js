@@ -224,7 +224,7 @@ function viewTrain() {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
-      return `<div class="xcard"><div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${meta(s, ex)}</div>
+      return `<div class="xcard"><div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
         <div class="sws">${s.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${s2.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
     }
     return `<div class="xcard"><div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
