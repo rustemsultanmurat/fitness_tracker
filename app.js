@@ -103,9 +103,11 @@ function lastPerf(exId) {
   for (const w of S.workouts) { const e = w.exercises.find(x => x.exId === exId); if (e && e.sets.length) return e; }
   return null;
 }
+const noKg = (ex) => !!(ex.unit || ex.bw);   // планка (секунды) и упражнения с весом тела — без поля «кг»
 function suggest(exId, slot) {
   const ex = EX[exId], last = lastPerf(exId);
   if (!last) return {w: 0, up: false, last: null};
+  if (noKg(ex)) return {w: 0, up: false, last};
   const maxW = Math.max(...last.sets.map(s => s.w));
   const hitTop = last.sets.length >= slot.sets && last.sets.every(s => s.r >= (s.max || slot.reps[1]));
   const inc = ex.inc || (ex.t === 'c' ? 2.5 : 1);
@@ -116,8 +118,8 @@ function newSets(dayId, i, exId) {
   const work = Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
   if (i !== 0) return work;
   // нулевой (разминочный) подход первого упражнения: лёгкий вес — примерно половина рабочего (или пусто, если веса ещё нет)
-  const ww = ex.unit || !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
-  return [{warm: true, w: ww, r: ex.unit ? slot.reps[1] : 10, done: false}].concat(work);
+  const ww = noKg(ex) || !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
+  return [{warm: true, w: ww, r: noKg(ex) ? slot.reps[1] : 10, done: false}].concat(work);
 }
 function startSession() {
   const day = DAYS[ui.day];
@@ -265,12 +267,12 @@ function setRow(e, i, k, slot, n) {
   const s = e.sets[k], ex = EX[e.exId];
   return `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${n}</span>
     <span class="pl num">${s.warm ? 'разм.' : slot.reps[0] + '–' + slot.reps[1]}</span>
-    ${ex.unit ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w)}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
+    ${noKg(ex) ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w)}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
     <input type="number" inputmode="numeric" min="0" value="${esc(s.r)}" data-in="r" data-i="${i}" data-k="${k}">
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
-  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => ex.unit ? s.r : s.w + '×' + s.r).join(', ')}` : 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
+  return sg.last ? `Прошлый раз: ${sg.last.sets.map(s => noKg(ex) ? s.r : s.w + '×' + s.r).join(', ')}` : 'Рабочий вес: последние 1–2 повторения — на пределе, дальше уже отказ';
 }
 function exCard(day, e, i) {
   const slot = day.slots[i], ex = EX[e.exId], open = ui.open === i;
@@ -284,7 +286,7 @@ function exCard(day, e, i) {
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
-    <div class="sh"><span>#</span><span>План</span><span>${ex.unit ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
+    <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
     ${slot.opts.length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
 }
 // суперсет: два упражнения идут по кругу — подход A, сразу подход B, затем отдых (1 мин); после последнего круга — 2 мин
@@ -397,7 +399,7 @@ const waterCard = () => weekCard('Вода', 'wtweeks', (d) => S.water[d] || 0, 
 function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
-    ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w + '×' + s.r).join(' · ')}</div></div>`).join('')}
+    ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div>`).join('')}
     <button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}" style="margin-top:6px">Удалить запись</button></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
