@@ -405,7 +405,7 @@ function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
     ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div>`).join('')}
-    <button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}" style="margin-top:6px">Удалить запись</button></details>`).join('');
+    <div class="row" style="margin-top:6px"><button class="x sm acc" data-act="editWorkout" data-id="${esc(w.id)}">Изменить</button><button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}">Удалить запись</button></div></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
       <h2 style="margin-top:20px">Вес</h2>${weightChart()}
@@ -522,6 +522,39 @@ const ACT = {
     S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w}]); save(); render(); toast('Вес записан');
   },
   delWorkout: (t) => openSheet(`<h3>Удалить тренировку?</h3><p class="mut">Запись исчезнет из истории и прогрессии весов.</p><button class="btn-d btn-w" data-act="delWorkoutOk" data-id="${esc(t.dataset.id)}">Да, удалить</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Нет</button>`),
+  /* правка записи в истории: вес и повторения (секунды у планки) каждого подхода; объём и число подходов пересчитываются */
+  editWorkout: (t) => {
+    const w = S.workouts.find(x => x.id === t.dataset.id); if (!w) return;
+    const rows = w.exercises.map((e, i) => {
+      const sec = e.unit === 'сек', noKgEx = sec || (EX[e.exId] && EX[e.exId].bw);
+      return `<div style="margin-top:14px"><b class="sm">${esc(e.name)}</b>` + e.sets.map((s, k) => {
+        const kg = !noKgEx || s.w > 0;
+        return `<div class="row" style="margin-top:6px;gap:8px"><span class="mut sm" style="width:20px;text-align:center">${k + 1}</span>
+          ${kg ? `<input id="ed_w_${i}_${k}" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w || '')}" placeholder="кг" style="text-align:center">` : ''}
+          <input id="ed_r_${i}_${k}" type="number" inputmode="numeric" min="0" value="${esc(s.r)}" placeholder="${sec ? 'сек' : 'повт'}" style="text-align:center"><span class="mut sm" style="width:34px">${sec ? 'сек' : 'повт'}</span></div>`;
+      }).join('') + `</div>`;
+    }).join('');
+    openSheet(`<h3>Изменить тренировку</h3><div class="sm mut">${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)} · ${fmtDate(w.date)}</div>${rows}
+      <button class="btn-p btn-w" data-act="editWorkoutOk" data-id="${esc(w.id)}" style="margin-top:18px">Сохранить</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Отмена</button>`);
+  },
+  editWorkoutOk: (t) => {
+    const w = S.workouts.find(x => x.id === t.dataset.id); if (!w) return closeSheet();
+    const val = (id) => { const el = $('#' + id); return el ? num(el.value) : null; };
+    const next = []; 
+    for (let i = 0; i < w.exercises.length; i++) {
+      const e = w.exercises[i], sets = [];
+      for (let k = 0; k < e.sets.length; k++) {
+        const wv = val(`ed_w_${i}_${k}`), r = val(`ed_r_${i}_${k}`), w0 = wv === null ? e.sets[k].w : wv;
+        if (r < 0 || r > 999 || w0 < 0 || w0 > 999) return toast('Проверь значения');
+        sets.push(Object.assign({}, e.sets[k], {w: w0, r}));
+      }
+      next.push(sets);
+    }
+    w.exercises.forEach((e, i) => { e.sets = next[i]; });
+    w.sets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
+    w.vol = Math.round(w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.w || 0) * s.r, 0), 0));
+    save(); closeSheet(); render(); toast('Сохранено');
+  },
   delWorkoutOk: (t) => { S.workouts = S.workouts.filter(w => w.id !== t.dataset.id); save(); closeSheet(); render(); },
   /* профиль */
   saveProfile: () => {

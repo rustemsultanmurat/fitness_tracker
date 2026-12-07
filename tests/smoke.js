@@ -135,6 +135,15 @@ assert((await p.textContent('#p_start_txt')).trim()==='15.10.2026'&&await p.inpu
 await p.click('[data-tab=prog]');
 assert(await p.evaluate(()=>document.querySelector('svg text[text-anchor]')==null||true)&&(await p.locator('svg text').allTextContents()).some(x=>/15 окт/.test(x)),'progress chart starts at the chosen start date');
 await p.click('[data-tab=me]');
+// правка истории тренировок
+await p.evaluate(()=>{S.workouts.unshift({id:'edtest',dayId:'p3',title:'Push',date:today0,start:Date.now()-3e6,end:Date.now(),vol:400,sets:3,exercises:[{exId:'bb_bench',name:'Жим штанги лёжа',unit:'повт',sets:[{w:40,r:10,max:10},{w:40,r:10,max:10}]},{exId:'plank',name:'Планка',unit:'сек',sets:[{w:0,r:40,max:60}]}]});save();render()});
+await p.click('[data-tab=prog]');await p.locator('details.wk').first().locator('summary').click();
+await p.click('[data-act=editWorkout][data-id=edtest]');
+assert(await p.locator('#ed_w_0_0').count()===1&&await p.locator('#ed_w_1_0').count()===0&&await p.locator('#ed_r_1_0').count()===1,'edit sheet: kg+reps for weighted sets, only seconds for the plank');
+await p.fill('#ed_w_0_1','45');await p.fill('#ed_r_0_1','8');await p.fill('#ed_r_1_0','55');await p.click('[data-act=editWorkoutOk]');
+assert(await p.evaluate(()=>{const w=S.workouts.find(x=>x.id==='edtest');return w.exercises[0].sets[1].w===45&&w.exercises[0].sets[1].r===8&&w.exercises[1].sets[0].r===55&&w.exercises[0].sets[0].max===10&&w.vol===40*10+45*8&&w.sets===3}),'edit saved: sets updated, volume and set count recalculated');
+await p.evaluate(()=>{S.workouts=S.workouts.filter(x=>x.id!=='edtest');save();render()});
+await p.click('[data-tab=me]');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
 assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'reset flow runs');
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
