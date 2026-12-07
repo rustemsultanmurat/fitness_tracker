@@ -8,7 +8,6 @@ const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1)
 const parseD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 // дата в виде ДД.ММ.ГГГГ (в поле профиля) и обратно в ГГГГ-ММ-ДД (в хранилище)
 const toDMY = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
-const fromDMY = (t) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(t); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? m[3] + '-' + m[2] + '-' + m[1] : null; };
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
 const fmtDate = (s, o = {weekday:'short', day:'numeric', month:'long'}) => parseD(s).toLocaleDateString('ru-RU', o);
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -433,7 +432,7 @@ function viewMe() {
   return `${topHead('Настройки', 'Профиль')}
     <div class="card">${f('name', 'Имя', p.name, 'text')}
       <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>
-      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}<div><label>Дата стартового веса</label><div class="datef"><input id="p_start" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ" value="${p.weight ? esc(toDMY(p.start)) : ''}"><button type="button" class="calbtn" data-act="pickDate" aria-label="Открыть календарь"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="date" id="p_start_cal" tabindex="-1" aria-hidden="true" max="${today0}"></div></div></div>
+      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}<div><label>Дата стартового веса</label><div class="datef"><div class="datev${p.weight ? '' : ' ph'}" id="p_start_txt">${p.weight ? esc(toDMY(p.start)) : 'ДД.ММ.ГГГГ'}<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><input type="date" id="p_start" max="${today0}" value="${p.weight ? esc(p.start) : ''}" aria-label="Дата стартового веса"></div></div></div>
       <div class="g2">${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок от старта, мес.', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
     ${cloudCard()}
@@ -525,19 +524,13 @@ const ACT = {
   delWorkout: (t) => openSheet(`<h3>Удалить тренировку?</h3><p class="mut">Запись исчезнет из истории и прогрессии весов.</p><button class="btn-d btn-w" data-act="delWorkoutOk" data-id="${esc(t.dataset.id)}">Да, удалить</button><button class="btn-w" data-act="closeSheet" style="margin-top:8px">Нет</button>`),
   delWorkoutOk: (t) => { S.workouts = S.workouts.filter(w => w.id !== t.dataset.id); save(); closeSheet(); render(); },
   /* профиль */
-  pickDate: () => {   // календарь: выбранная дата попадает в текстовое поле, где её можно и вписать вручную
-    const c = $('#p_start_cal'); if (!c) return;
-    c.value = fromDMY($('#p_start').value.trim()) || (S.profile.weight ? S.profile.start : today0);
-    try { c.showPicker(); } catch (e) { c.focus(); c.click(); }
-  },
   saveProfile: () => {
     const p = S.profile, g = (id) => $('#p_' + id).value;
     const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months')), na = num(g('age'));
     // все поля необязательные; если заполнены — значения должны быть разумными
     if ((nw && (nw < 30 || nw > 300)) || (ng && (ng < 30 || ng > 300)) || nm < 0 || nm > 120 || (na && (na < 5 || na > 120))) return toast('Проверь значения');
     // дата стартового веса: от неё идут график и срок в месяцах; пока не указана — день, когда впервые вписан вес
-    const sdRaw = g('start').trim(), sd = fromDMY(sdRaw);
-    if (nw && sdRaw && !sd) return toast('Дата в виде ДД.ММ.ГГГГ');
+    const sd = /^\d{4}-\d{2}-\d{2}$/.test(g('start')) ? g('start') : null;
     const newStart = nw ? (sd || (p.weight ? p.start : today0)) : p.start;
     if (nw && newStart > today0) return toast('Дата старта не может быть в будущем');
     if (nw && (nw !== p.weight || newStart !== p.start)) {
@@ -590,13 +583,11 @@ document.addEventListener('click', (e) => {
   ACT[t.dataset.act] && ACT[t.dataset.act](t, e);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
-document.addEventListener('input', (e) => {   // поле даты: сами ставим точки, вводятся только цифры
-  if (e.target.id !== 'p_start') return;
-  const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-  e.target.value = d.length > 4 ? d.slice(0, 2) + '.' + d.slice(2, 4) + '.' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '.' + d.slice(2) : d;
-});
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'p_start_cal') { if (e.target.value) $('#p_start').value = toDMY(e.target.value); return; }
+  if (e.target.id === 'p_start') {   // выбрана дата в календаре — показываем её как ДД.ММ.ГГГГ
+    const v = $('#p_start_txt'), d = toDMY(e.target.value);
+    v.firstChild.nodeValue = d || 'ДД.ММ.ГГГГ'; v.classList.toggle('ph', !d); return;
+  }
   const t = e.target, k = t.dataset.in;
   if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
   if (S.session && k === 'warm') { S.session.warm[+t.dataset.i] = t.checked; save(); const sp = t.closest('details').querySelector('summary .mut'); if (sp) sp.textContent = S.session.warm.slice(0, 2).filter(Boolean).length + '/2'; }
