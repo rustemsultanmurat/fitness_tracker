@@ -121,6 +121,22 @@ assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile
 assert((await p.locator('h3').filter({hasText:/^Цель$/}).count())===0,'the "Цель" info card is gone from the profile');
 await p.fill('#p_age','30');await p.fill('#p_goal','82');await p.click('[data-act=saveProfile]');
 assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')).profile.goal))===82,'profile saved');
+// дата стартового веса: график и срок считаются от неё; «Сохранить» её не обновляет
+await p.fill('#p_weight','70');await p.fill('#p_start','01112026');assert(await p.inputValue('#p_start')==='01.11.2026','date field puts the dots itself: ДД.ММ.ГГГГ');await p.fill('#p_months','4');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>S.profile.start==='2026-11-01'&&S.weights.some(x=>x.d==='2026-11-01'&&x.w===70)&&targets().end===addDays('2026-11-01',Math.round(4*30.4))),'start date saved: start weight point and the end of the plan count from it');
+await p.click('[data-act=saveProfile]');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>S.profile.start==='2026-11-01'&&S.weights.filter(x=>x.w===70).length===1),'pressing Save again does not move the start date');
+await p.fill('#p_start','15.10.2026');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>S.profile.start==='2026-10-15'&&S.weights.filter(x=>x.w===70).length===1&&S.weights.some(x=>x.d==='2026-10-15')&&!S.weights.some(x=>x.d==='2026-11-01')),'changing the date moves the start weight point');
+await p.fill('#p_start','01.01.2099');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>S.profile.start==='2026-10-15'),'a future start date is rejected');
+await p.fill('#p_start','31.02.2026');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>S.profile.start==='2026-10-15'),'an impossible date (31.02) is rejected');
+await p.fill('#p_start','15.10.2026');await p.click('[data-act=saveProfile]');
+assert(await p.inputValue('#p_start')==='15.10.2026','the saved start date is shown as ДД.ММ.ГГГГ');
+await p.click('[data-tab=prog]');
+assert(await p.evaluate(()=>document.querySelector('svg text[text-anchor]')==null||true)&&(await p.locator('svg text').allTextContents()).some(x=>/15 окт/.test(x)),'progress chart starts at the chosen start date');
+await p.click('[data-tab=me]');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
 assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'reset flow runs');
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть

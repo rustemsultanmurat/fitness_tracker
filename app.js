@@ -6,6 +6,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const parseD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+// дата в виде ДД.ММ.ГГГГ (в поле профиля) и обратно в ГГГГ-ММ-ДД (в хранилище)
+const toDMY = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
+const fromDMY = (t) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(t); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? m[3] + '-' + m[2] + '-' + m[1] : null; };
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
 const fmtDate = (s, o = {weekday:'short', day:'numeric', month:'long'}) => parseD(s).toLocaleDateString('ru-RU', o);
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -430,7 +433,8 @@ function viewMe() {
   return `${topHead('Настройки', 'Профиль')}
     <div class="card">${f('name', 'Имя', p.name, 'text')}
       <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>
-      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
+      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}<div><label>Дата стартового веса</label><input id="p_start" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ" value="${p.weight ? esc(toDMY(p.start)) : ''}"></div></div>
+      <div class="g2">${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок от старта, мес.', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
     ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
@@ -526,8 +530,16 @@ const ACT = {
     const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months')), na = num(g('age'));
     // все поля необязательные; если заполнены — значения должны быть разумными
     if ((nw && (nw < 30 || nw > 300)) || (ng && (ng < 30 || ng > 300)) || nm < 0 || nm > 120 || (na && (na < 5 || na > 120))) return toast('Проверь значения');
-    if (nw && nw !== p.weight) S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w: nw}]);
-    if (nw && !p.weight) p.start = today0;   // старт отсчитывается с момента, когда вписан стартовый вес
+    // дата стартового веса: от неё идут график и срок в месяцах; пока не указана — день, когда впервые вписан вес
+    const sdRaw = g('start').trim(), sd = fromDMY(sdRaw);
+    if (nw && sdRaw && !sd) return toast('Дата в виде ДД.ММ.ГГГГ');
+    const newStart = nw ? (sd || (p.weight ? p.start : today0)) : p.start;
+    if (nw && newStart > today0) return toast('Дата старта не может быть в будущем');
+    if (nw && (nw !== p.weight || newStart !== p.start)) {
+      // точка старта на графике переезжает вместе с датой и весом (старую убираем, если она была именно стартовой)
+      S.weights = S.weights.filter(x => !(p.weight && x.d === p.start && x.w === p.weight) && x.d !== newStart).concat([{d: newStart, w: nw}]);
+    }
+    p.start = newStart;
     const sx = g('sex');
     Object.assign(p, {name: g('name').trim().slice(0, 40), sex: sx === 'm' || sx === 'f' ? sx : '', age: na || null, weight: nw || null, goal: ng || null, months: nm || null});
     save(); render(); toast('Сохранено');
@@ -573,6 +585,11 @@ document.addEventListener('click', (e) => {
   ACT[t.dataset.act] && ACT[t.dataset.act](t, e);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
+document.addEventListener('input', (e) => {   // поле даты: сами ставим точки, вводятся только цифры
+  if (e.target.id !== 'p_start') return;
+  const d = e.target.value.replace(/\D/g, '').slice(0, 8);
+  e.target.value = d.length > 4 ? d.slice(0, 2) + '.' + d.slice(2, 4) + '.' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '.' + d.slice(2) : d;
+});
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset.in;
   if (S.session && (k === 'w' || k === 'r')) { const s = S.session.ex[+t.dataset.i].sets[+t.dataset.k]; s[k] = t.value === '' ? '' : num(t.value); save(); }
