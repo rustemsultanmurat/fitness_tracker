@@ -430,7 +430,8 @@ function viewMe() {
   return `${topHead('Настройки', 'Профиль')}
     <div class="card">${f('name', 'Имя', p.name, 'text')}
       <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>
-      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок, месяцев', p.months)}</div>
+      <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}<div><label>Дата стартового веса</label><input id="p_start" type="date" max="${today0}" value="${p.weight ? esc(p.start) : ''}"></div></div>
+      <div class="g2">${f('goal', 'Цель, кг', p.goal)}${f('months', 'Срок от старта, мес.', p.months)}</div>
       <button class="btn-p btn-w" data-act="saveProfile" style="margin-top:14px">Сохранить</button></div>
     ${cloudCard()}
     <div class="card"><h3>Данные</h3><div class="sm mut">${Cloud.user ? 'Данные синхронизируются с облаком. Файл-копия нужна как запасной вариант.' : 'Всё хранится только в этом телефоне. ' + backupHint()}</div>
@@ -526,8 +527,14 @@ const ACT = {
     const nw = num(g('weight')), ng = num(g('goal')), nm = num(g('months')), na = num(g('age'));
     // все поля необязательные; если заполнены — значения должны быть разумными
     if ((nw && (nw < 30 || nw > 300)) || (ng && (ng < 30 || ng > 300)) || nm < 0 || nm > 120 || (na && (na < 5 || na > 120))) return toast('Проверь значения');
-    if (nw && nw !== p.weight) S.weights = S.weights.filter(x => x.d !== today0).concat([{d: today0, w: nw}]);
-    if (nw && !p.weight) p.start = today0;   // старт отсчитывается с момента, когда вписан стартовый вес
+    // дата стартового веса: от неё идут график и срок в месяцах; пока не указана — день, когда впервые вписан вес
+    const sd = g('start'), newStart = nw ? (/^\d{4}-\d{2}-\d{2}$/.test(sd) ? sd : (p.weight ? p.start : today0)) : p.start;
+    if (nw && newStart > today0) return toast('Дата старта не может быть в будущем');
+    if (nw && (nw !== p.weight || newStart !== p.start)) {
+      // точка старта на графике переезжает вместе с датой и весом (старую убираем, если она была именно стартовой)
+      S.weights = S.weights.filter(x => !(p.weight && x.d === p.start && x.w === p.weight) && x.d !== newStart).concat([{d: newStart, w: nw}]);
+    }
+    p.start = newStart;
     const sx = g('sex');
     Object.assign(p, {name: g('name').trim().slice(0, 40), sex: sx === 'm' || sx === 'f' ? sx : '', age: na || null, weight: nw || null, goal: ng || null, months: nm || null});
     save(); render(); toast('Сохранено');
