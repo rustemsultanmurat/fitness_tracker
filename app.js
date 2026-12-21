@@ -120,7 +120,8 @@ function newSets(dayId, i, exId) {
   const work = Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
   if (i !== 0) return work;
   // нулевой (разминочный) подход первого упражнения: лёгкий вес — примерно половина рабочего (или пусто, если веса ещё нет)
-  const ww = noKg(ex) || !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
+  // разминочный вес: у жима штанги лёжа по умолчанию 20 кг (пустой гриф), его можно поправить; у остальных — половина рабочего
+  const ww = noKg(ex) ? '' : ex.warm ? ex.warm : !sg.w ? '' : Math.max(0, Math.round(sg.w * 0.5 / 2.5) * 2.5);
   return [{warm: true, w: ww, r: noKg(ex) ? slot.reps[1] : 10, done: false}].concat(work);
 }
 function startSession() {

@@ -156,4 +156,6 @@ for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
 }
 // тексты подсказок: у планки — «до отказа», у упражнений с весом тела — повторения, без «рабочего веса»
 assert(await p.evaluate(()=>{const o=(id,sg)=>lastText(sg||{last:null},EX[id]);return /до отказа/.test(o('plank'))&&!/вес/i.test(o('plank'))&&!/вес/i.test(o('crunch_b'))&&!/вес/i.test(o('leg_raise'))&&/повторения/.test(o('leg_raise'))&&/Рабочий вес/.test(o('cable_crunch'))&&o('plank',{last:{sets:[{r:40},{r:35}]}})==='Прошлый раз: 40, 35 сек'}),'hint texts: plank "to failure", body-weight moves by reps, no "working weight"');
+// Push: разминка жима штанги лёжа — 20 кг по умолчанию; жим гантелей сидя можно заменить на жим штанги сидя
+assert(await p.evaluate(()=>{const w=newSets('p3',0,'bb_bench').find(s=>s.warm);const w2=newSets('p3',0,'db_bench').find(s=>s.warm);return w.w===20&&w2.w!==20&&exOf('p3',2)==='db_ohp'&&DAYS.p3.slots[2].opts.join()==='db_ohp,bb_ohp'&&EX.bb_ohp.n==='Жим штанги сидя'}),'Push: warm-up bench set defaults to 20 kg (editable); seated dumbbell press can be swapped for seated barbell press');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
