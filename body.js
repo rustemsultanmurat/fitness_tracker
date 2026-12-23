@@ -21,30 +21,35 @@ const bodyGroups = (prim, sec) => {
 };
 // серый, чуть затемнённый снимок тела (в оригинале он цветной): цветовая матрица + яркость
 const bodyDim = (id) => `<svg width="0" height="0" style="position:absolute"><filter id="${id}d" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".78" intercept="-.08"/><feFuncG type="linear" slope=".78" intercept="-.08"/><feFuncB type="linear" slope=".78" intercept="-.08"/></feComponentTransfer></filter></svg>`;
-// один рисунок тела (k — front|back) в рамке vb; glow — свечение у основных мышц
+// один рисунок тела (k — front|back) в рамке vb. Подсветка не плоская заливка, а «окраска» самого снимка: мышца
+// тонируется лаймом (blend color), поверх объёмный блик (soft-light/screen), мягкое свечение снизу и тёмный край — рельеф и волокна остаются видны
 function bodyView(k, id, vb, P, S, glow = 5) {
-  const v = BODY_DATA[k], cid = `${id}${k}`;
-  const defs = [];
-  const paths = (set, cls) => [...set].map((g) => {
+  const v = BODY_DATA[k], cid = `${id}${k}`, defs = [], LIME = '#d4ff1a';
+  const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.35, .9)}${st(.7, .4)}${st(1, .12)}`;
+  const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
+  const strong = (d, fill, fade_) => `<path d="${d}" fill="${fill}" filter="url(#${cid}b)" style="mix-blend-mode:screen" opacity=".5"/>`
+    + L(d, fill, 'color') + (fade_ ? L(d, fill, 'screen', 'opacity=".32"') : L(d, `url(#${cid}h)`, 'soft-light') + L(d, `url(#${cid}h)`, 'screen', 'opacity=".4"') + `<path d="${d}" fill="none" stroke="rgba(30,50,0,.5)" stroke-width="2.4" style="mix-blend-mode:multiply"/>`);
+  const weak = (d) => L(d, LIME, 'color', 'opacity=".55"');
+  const paths = (set, main) => [...set].map((g) => {
     const [base, mod] = g.split('^'), ds = v.muscles[base] || [];
-    if (!mod) return ds.map((d) => `<path class="${cls}" d="${d}"/>`).join('');
-    // подсветка с плавным затуханием: у каждой мышцы своя маска-градиент по её рамке
+    if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => (main ? strong(d, LIME, false) : weak(d))).join('');
+    // градиентное затухание: цвет с убывающей прозрачностью по рамке каждой мышцы
     return ds.map((d, i) => {
       const [x0, y0, x1, y1] = v.pbox[base][i], w = x1 - x0, h = y1 - y0, pid = `${cid}${base}${mod}${i}`, inner = (x0 + x1) / 2 < 512;
-      const st = (o, f) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.35, .9)}${st(.7, .4)}${st(1, .12)}`;
       let grad;
-      if (mod === 'U') grad = `<radialGradient id="${pid}g" gradientUnits="userSpaceOnUse" cx="${inner ? x1 - w * .12 : x0 + w * .12}" cy="${Math.round(y0 + h * .1)}" r="${Math.round(Math.max(w, h) * 1.05)}">${fade}</radialGradient>`;
-      else if (mod === 'L') grad = `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y0}">${fade}</linearGradient>`;
-      else if (mod === 'T') grad = `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}">${fade}</linearGradient>`;
-      else grad = `<linearGradient id="${pid}g" gradientUnits="userSpaceOnUse" x1="${inner ? x0 : x1}" y1="0" x2="${inner ? x1 : x0}" y2="0">${fade}</linearGradient>`;   // O: от наружного края к внутреннему
-      defs.push(`${grad}<mask id="${pid}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><rect width="1024" height="1536" fill="url(#${pid}g)"/></mask>`);
-      return `<g mask="url(#${pid})"><path class="${cls}" d="${d}"/></g>`;
+      if (mod === 'U') grad = `<radialGradient id="${pid}" gradientUnits="userSpaceOnUse" cx="${inner ? x1 - w * .12 : x0 + w * .12}" cy="${Math.round(y0 + h * .1)}" r="${Math.round(Math.max(w, h) * 1.05)}">${fade}</radialGradient>`;
+      else if (mod === 'L') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y0}">${fade}</linearGradient>`;
+      else if (mod === 'T') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}">${fade}</linearGradient>`;
+      else grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="${inner ? x0 : x1}" y1="0" x2="${inner ? x1 : x0}" y2="0">${fade}</linearGradient>`;   // O: от наружного края к внутреннему
+      defs.push(grad);
+      return main ? strong(d, `url(#${pid})`, true) : L(d, `url(#${pid})`, 'color', 'opacity=".55"');
     }).join('');
   }).join('');
-  const body = `<g class="bs">${paths(S, 'bm s')}</g><g class="bp" filter="url(#${cid}g)">${paths(P, 'bm p')}</g>`;
+  const body = `<g class="bs">${paths(S, false)}</g><g class="bp">${paths(P, true)}</g>`;
   return `<svg viewBox="${vb}" role="img" aria-label="${k === 'front' ? 'Вид спереди' : 'Вид сзади'}">
     <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
-      <filter id="${cid}g" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>${defs.join('')}</defs>
+      <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
+      <radialGradient id="${cid}h" cx=".4" cy=".28" r=".85"><stop offset="0" stop-color="#f6ffb0" stop-opacity=".95"/><stop offset=".55" stop-color="${LIME}" stop-opacity=".55"/><stop offset="1" stop-color="#8fb800" stop-opacity=".25"/></radialGradient>${defs.join('')}</defs>
     <g clip-path="url(#${cid})"><image href="img/body-${k}.webp" width="1024" height="1536" filter="url(#${id}d)"/></g>
     ${body}</svg>`;
 }
