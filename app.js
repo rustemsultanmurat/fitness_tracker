@@ -91,7 +91,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null}, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -415,10 +415,57 @@ function viewProg() {
       <div class="row sp" style="margin-top:12px"><span class="sm mut" style="font-weight:600">Нужный темп набора</span><b class="num">${targets().perMonth === null ? '—' : Math.max(0, targets().perMonth) + ' кг в месяц'}</b></div>
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
-    ${mealsCard()}
-    ${waterCard()}
+    ${SHOW_FOOD ? mealsCard() + waterCard() : ''}
     <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>`;
 }
+
+/* ---------- вкладка «Тело»: поворот и нажатие на мышцы ---------- */
+function muscleInfo(g) {
+  const items = bodyExercises(g).map((x) => Object.assign(x, {progs: bodyPrograms(x.id)}))
+    .sort((a, b) => (b.progs.length > 0) - (a.progs.length > 0) || (a.role === 'main' ? 0 : 1) - (b.role === 'main' ? 0 : 1));
+  const inProg = items.filter((x) => x.progs.length);
+  const head = !items.length ? `<div class="mnote bad">В справочнике упражнений нет упражнений на эту мышцу, и в ваших программах тоже.</div>`
+    : !inProg.length ? `<div class="mnote bad">В ваших программах нет упражнения на эту мышцу. В справочнике они есть — список ниже.</div>`
+    : `<div class="mnote ok">В ваших программах: ${inProg.length} ${inProg.length === 1 ? 'упражнение' : 'упражнения'}</div>`;
+  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b><div class="sm mut">${x.role === 'main' ? 'основная нагрузка' : 'помогает'}</div></div>
+    <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
+  return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
+}
+function viewBody() {
+  const b = ui.body, c = Math.cos(b.a * Math.PI / 180);
+  return `${topHead('Анатомия', 'Тело')}
+    <div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">Проведи пальцем вбок — тело повернётся. Нажми на мышцу — покажу, какие упражнения её качают.</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    ${b.g ? muscleInfo(b.g) : '<div class="card"><div class="sm mut">Мышца не выбрана. Нажми на любую мышцу на теле.</div></div>'}`;
+}
+// поворот: две проекции (спереди/сзади) «проворачиваются» сжатием по ширине; на 90° — смена вида
+const BT = {x: 0, a0: 0, drag: false, moved: false, raf: 0};
+function setBodyAngle(a) {
+  ui.body.a = a;
+  const st = $('#bstage'), tn = $('#bturn'); if (!st || !tn) return;
+  const c = Math.cos(a * Math.PI / 180);
+  st.dataset.v = c >= 0 ? 'front' : 'back';
+  tn.style.transform = `scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})`;
+}
+function turnBodyTo(target) {
+  cancelAnimationFrame(BT.raf);
+  const from = ui.body.a, t0 = performance.now(), dur = 260 + Math.abs(target - from);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    setBodyAngle(from + (target - from) * e);
+    if (k < 1) BT.raf = requestAnimationFrame(step); else setBodyAngle(((target % 360) + 360) % 360);
+  };
+  BT.raf = requestAnimationFrame(step);
+}
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#bstage')) return; cancelAnimationFrame(BT.raf); BT.x = e.clientX; BT.a0 = ui.body.a; BT.drag = true; BT.moved = false; });
+document.addEventListener('pointermove', (e) => {
+  if (!BT.drag) return;
+  const dx = e.clientX - BT.x;
+  if (!BT.moved && Math.abs(dx) < 8) return;
+  BT.moved = true; setBodyAngle(BT.a0 + dx * .7);
+});
+const endBodyDrag = () => { if (!BT.drag) return; BT.drag = false; if (BT.moved) { turnBodyTo(Math.round(ui.body.a / 180) * 180); setTimeout(() => { BT.moved = false; }, 400); } };
+document.addEventListener('pointerup', endBodyDrag); document.addEventListener('pointercancel', endBodyDrag);
 
 /* ---------- вкладка «Профиль» ---------- */
 function cloudCard() {
@@ -459,13 +506,15 @@ function render() {
   const v = $('#view'), locked = gated();
   document.body.classList.toggle('locked', locked); document.documentElement.classList.toggle('locked', locked);
   if (locked) { closeSheet(); v.innerHTML = viewLogin(); return; }
-  v.innerHTML = ({train: viewTrain, food: viewFood, prog: viewProg, me: viewMe}[ui.tab])();
+  v.innerHTML = ({train: viewTrain, food: viewFood, body: viewBody, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   restoreWeek();
 }
 
 /* ---------- действия ---------- */
 const ACT = {
+  muscle: (t) => { if (BT.moved) return; ui.body.g = ui.body.g === t.dataset.g ? null : t.dataset.g; render(); },
+  bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
   group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; render(); },   // выбор не сохраняется: при запуске всегда «3 раза», Push
@@ -638,6 +687,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (ymd() !== today0) location.reload(); else cloudSync(); });
 window.addEventListener('online', () => cloudSync());
 
+if (SHOW_FOOD) $('#tabFood').hidden = false;
 render();
 cloudSync();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
