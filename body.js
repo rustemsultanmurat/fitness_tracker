@@ -73,8 +73,9 @@ function bodyFig(prim, sec) {
 function bodyThumb(prim, sec) {
   const {P, S, all} = bodyGroups(prim, sec);
   if (!all.length) return '';
-  const cnt = (k) => [...P].filter((g) => BODY_DATA[k].box[bodyBase(g)]).length;
-  const k = cnt('back') > cnt('front') ? 'back' : 'front', box = BODY_DATA[k].box;
+  // вид, где работающие мышцы видны лучше всего: по площади их зон (основные весят больше помощников); при равенстве — спереди
+  const area = (k) => [...P, ...S].reduce((t, g) => t + ((BODY_DATA[k].pbox[bodyBase(g)] || []).reduce((q, [x0, y0, x1, y1]) => q + (x1 - x0) * (y1 - y0), 0)) * (P.has(g) ? 1 : .05) * (k === 'back' && bodyBase(g) === 'CALVES' ? 2 : 1), 0);   // икры красивее и понятнее сзади
+  const k = area('back') > area('front') * 1.4 ? 'back' : 'front', box = BODY_DATA[k].box;
   const use = all.filter((g) => box[bodyBase(g)]);
   let y0 = Math.min(...use.map((g) => box[bodyBase(g)][0])), y1 = Math.max(...use.map((g) => box[bodyBase(g)][1]));
   const size = Math.min(1500, Math.max(y1 - y0 + 200, 640)), cy = (y0 + y1) / 2;
