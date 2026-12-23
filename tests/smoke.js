@@ -144,6 +144,11 @@ await p.fill('#ed_w_0_1','45');await p.fill('#ed_r_0_1','8');await p.fill('#ed_r
 assert(await p.evaluate(()=>{const w=S.workouts.find(x=>x.id==='edtest');return w.exercises[0].sets[1].w===45&&w.exercises[0].sets[1].r===8&&w.exercises[1].sets[0].r===55&&w.exercises[0].sets[0].max===10&&w.vol===40*10+45*8&&w.sets===3}),'edit saved: sets updated, volume and set count recalculated');
 await p.evaluate(()=>{S.workouts=S.workouts.filter(x=>x.id!=='edtest');save();render()});
 await p.click('[data-tab=me]');
+// схема мышц в истории тренировок: у каждого упражнения записи
+await p.evaluate(()=>{S.workouts.unshift({id:'hbtest',dayId:'p3',title:'Push',date:today0,start:Date.now()-3e6,end:Date.now(),vol:400,sets:3,exercises:[{exId:'bb_bench',name:'Жим штанги лёжа',unit:'повт',sets:[{w:40,r:10,max:10}]},{exId:'zzz_old',name:'Старое упражнение',unit:'повт',sets:[{w:10,r:10,max:10}]}]});save();render()});
+await p.click('[data-tab=prog]');await p.locator('details.wk').first().locator('summary').click();
+assert(await p.locator('details.wk').first().locator('.hx .bt svg[viewBox]').count()===1&&await p.locator('details.wk').first().locator('.hx').count()===2,'history: small body map next to each known exercise (unknown old exercises show no map, no errors)');
+await p.evaluate(()=>{S.workouts=S.workouts.filter(x=>x.id!=='hbtest');save();render()});await p.click('[data-tab=me]');
 await p.click('[data-act=reset]');await p.click('[data-act=resetOk]');await p.waitForLoadState();
 assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'reset flow runs');
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
