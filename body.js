@@ -7,9 +7,9 @@ const BODY_MAP = {
   'Трицепс': ['TRICEPS'], 'Трицепс (длинная головка)': ['TRICEPS^T'],
   'Передние дельты': ['SHOULDERS_FRONT'], 'Средние дельты': ['SHOULDERS_SIDE'], 'Задние дельты': ['SHOULDERS_REAR'],
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
-  'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Ромбовидные': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS'], 'Разгибатели спины': ['BACK_LOWER'],
+  'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Ромбовидные': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS^T'], 'Разгибатели спины': ['BACK_LOWER'],
   'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Брахиалис': ['BICEPS'], 'Предплечья': ['FOREARMS'],
-  'Пресс': ['CORE', 'OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS'],
+  'Пресс': ['CORE'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS'],
   'Квадрицепс': ['QUADS'], 'Ягодицы': ['GLUTES'], 'Бицепс бедра': ['HAMSTRINGS'],
   'Икры': ['CALVES'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
 };
