@@ -86,7 +86,6 @@ const DAYS = {
   p3: { title:'Push', sub:'Грудь, плечи, трицепс, пресс', slots:[
     {g:'Грудь — жим лёжа', sets:3, reps:[8,10], opts:['bb_bench','db_bench']},
     {g:'Грудь — жим под углом вверх', sets:3, reps:[8,12], opts:['inc_db','inc_mach']},
-    {g:'Плечи — жим сидя', sets:3, reps:[8,10], opts:['db_ohp','bb_ohp']},
     {g:'Средние дельты', sets:3, reps:[12,15], opts:['db_lat']},
     {g:'Трицепс — разгибания на верхнем блоке', sets:3, reps:[10,12], opts:['pushdown']},
     {g:'Суперсет · планка', sets:3, reps:[30,60], opts:['plank'], ss:'a'},
