@@ -290,6 +290,7 @@ function exCard(day, e, i) {
   const rows = e.sets.map((s, k) => setRow(e, i, k, slot, s.warm ? '0' : k + 1 - off)).join('');
   return `<div class="ex">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
+    ${bodyFig(ex.m, ex.m2)}
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
@@ -308,6 +309,7 @@ function ssCard(day, ses, i) {
     <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
   return `<div class="ex ss">${head}<div class="ex-b">
     <div>${[...new Set(exA.m.concat(exB.m))].map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
+    ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2))}
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
     <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;

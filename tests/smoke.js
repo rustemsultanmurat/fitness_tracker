@@ -160,4 +160,11 @@ assert(await p.evaluate(()=>{const o=(id,sg)=>lastText(sg||{last:null},EX[id]);r
 assert(await p.evaluate(()=>{const w=newSets('p3',0,'bb_bench').find(s=>s.warm);const w2=newSets('p3',0,'db_bench').find(s=>s.warm);return w.w===20&&w2.w!==20&&DAYS.p3.slots.length===6&&!DAYS.p3.slots.some(s=>s.opts.includes('db_ohp')||s.opts.includes('bb_ohp'))&&DAYS.u1.slots.some(s=>s.opts.includes('db_ohp'))}),'Push: warm-up bench set defaults to 20 kg (editable); no seated press left in Push (5 cards), the exercises stay in the data');
 // Pull: вместо тяги штанги в наклоне — гиперэкстензия (замена), по умолчанию тяга горизонтального блока
 assert(await p.evaluate(()=>{const s=DAYS.pl3.slots[1];return s.opts.join()==='cable_row,hyper'&&exOf('pl3',1)==='cable_row'&&EX.hyper.m[0]==='Разгибатели спины'&&!DAYS.pl3.slots.some(x=>x.opts.includes('bb_row'))}),'Pull: barbell row replaced by hyperextensions (swap option), cable row stays default');
+// схема мышц: у каждого упражнения есть подсвеченные мышцы, все названия мышц распознаны; в раскрытом упражнении и в суперсете показана схема
+assert(await p.evaluate(()=>{const bad=[];for(const [id,e] of Object.entries(EX)){for(const m of e.m.concat(e.m2))if(!BODY_MAP[m])bad.push(id+':'+m);const d=document.createElement('div');d.innerHTML=bodyFig(e.m,e.m2);if(d.querySelectorAll('path.p').length<1)bad.push(id+':no-highlight')}return bad.length===0||console.log(bad)||false}),'body map: every muscle name is known and every exercise has a highlighted muscle');
+await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');await p.click('[data-act=start]');
+assert(await p.locator('.ex-b .bodyfig svg[viewBox]').count()===2&&await p.locator('.ex-b .bodyfig path.p').count()>0,'opened exercise shows the body map (front + back) with the working muscle highlighted');
+await p.click('[data-act=open][data-i="4"]');
+assert(await p.locator('.ex.ss .bodyfig svg[viewBox]').count()===2,'superset shows one body map for both exercises');
+await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
