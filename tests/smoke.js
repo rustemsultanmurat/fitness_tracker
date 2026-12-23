@@ -198,4 +198,6 @@ assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);retur
 await q.close()}
 // тяги к поясу/груди: подсвечивается и средняя/нижняя трапеция (с градиентом), а не только круглые зоны у лопаток
 assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.cable_row.m,EX.cable_row.m2);const ids=[...d.querySelectorAll('.bp path')].map(x=>x.getAttribute('fill')||'');return BODY_MAP['Середина спины'].includes('TRAPEZIUS^L')&&ids.some(f=>/TRAPEZIUS/.test(f))}),'rows: mid/lower trapezius is highlighted (gradient), not only the scapula zones');
+// превью в списке: вид выбирается по тому, где мышца видна лучше (трицепс — сзади, грудь и бицепс — спереди, широчайшие — сзади)
+assert(await p.evaluate(()=>{const v=(id)=>{const d=document.createElement('div');d.innerHTML=bodyThumb(EX[id].m,EX[id].m2);return d.querySelector('svg[viewBox]').getAttribute('aria-label')};return v('pushdown')==='Вид сзади'&&v('oh_ext')==='Вид сзади'&&v('lat_pd')==='Вид сзади'&&v('bb_bench')==='Вид спереди'&&v('db_curl')==='Вид спереди'&&v('squat')==='Вид спереди'&&v('hamstring_dummy_ok'.replace('hamstring_dummy_ok','rdl_bb'))==='Вид сзади'}),'list preview picks the view where the muscle is best visible (triceps from behind)');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
