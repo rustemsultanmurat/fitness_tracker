@@ -167,4 +167,6 @@ assert(await p.locator('.ex-b .bodyfig svg[viewBox]').count()===2&&await p.locat
 await p.click('[data-act=open][data-i="4"]');
 assert(await p.locator('.ex.ss .bodyfig svg[viewBox]').count()===2,'superset shows one body map for both exercises');
 await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
+// подсветка точнее: жим под углом качает верх груди (только часть груди), подъём ног — нижний пресс, жимы на плечи — передняя и средняя дельта без задней
+assert(await p.evaluate(()=>{const f=(id)=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX[id].m,EX[id].m2);return d};return f('inc_db').querySelectorAll('.bp g[clip-path] path.p').length>0&&f('bb_bench').querySelectorAll('.bp g[clip-path]').length===0&&f('leg_raise').querySelectorAll('.bp g[clip-path] path.p').length>0&&!BODY_MAP['Плечи (дельты)'].includes('SHOULDERS_REAR')&&BODY_MAP['Плечи (дельты)'].includes('SHOULDERS_FRONT')}),'body map: incline press highlights only the upper chest, leg raise the lower abs, overhead press has no rear delt');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
