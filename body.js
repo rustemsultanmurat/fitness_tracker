@@ -12,11 +12,26 @@ const BODY_MAP = {
   'Икры': ['CALVES'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES']
 };
 let bodyUid = 0;
-/* prim / sec — списки названий мышц (как в EX.m / EX.m2). Вернёт разметку: два рисунка рядом (спереди и сзади), обрезанные по работающим мышцам. */
+const bodyGroups = (prim, sec) => {
+  const g = (list) => new Set(list.flatMap((n) => BODY_MAP[n] || []));
+  const P = g(prim), S = new Set([...g(sec)].filter((x) => !P.has(x)));
+  return {P, S, all: [...P, ...S]};
+};
+// серый, чуть затемнённый снимок тела (в оригинале он цветной): цветовая матрица + яркость
+const bodyDim = (id) => `<svg width="0" height="0" style="position:absolute"><filter id="${id}d" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".78" intercept="-.08"/><feFuncG type="linear" slope=".78" intercept="-.08"/><feFuncB type="linear" slope=".78" intercept="-.08"/></feComponentTransfer></filter></svg>`;
+// один рисунок тела (k — front|back) в рамке vb; glow — свечение у основных мышц
+function bodyView(k, id, vb, P, S, glow = 5) {
+  const v = BODY_DATA[k], cid = `${id}${k}`;
+  const paths = (set, cls) => [...set].flatMap((g) => (v.muscles[g] || []).map((d) => `<path class="${cls}" d="${d}"/>`)).join('');
+  return `<svg viewBox="${vb}" role="img" aria-label="${k === 'front' ? 'Вид спереди' : 'Вид сзади'}">
+    <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
+      <filter id="${cid}g" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g clip-path="url(#${cid})"><image href="img/body-${k}.webp" width="1024" height="1536" filter="url(#${id}d)"/></g>
+    <g class="bs">${paths(S, 'bm s')}</g><g class="bp" filter="url(#${cid}g)">${paths(P, 'bm p')}</g></svg>`;
+}
+/* prim / sec — списки названий мышц (как в EX.m / EX.m2). Два рисунка рядом (спереди и сзади), обрезанные по работающим мышцам. */
 function bodyFig(prim, sec) {
-  const groups = (list) => new Set(list.flatMap((n) => BODY_MAP[n] || []));
-  const P = groups(prim), S = new Set([...groups(sec)].filter((g) => !P.has(g)));
-  const all = [...P, ...S];
+  const {P, S, all} = bodyGroups(prim, sec);
   if (!all.length) return '';
   const id = 'bf' + (++bodyUid);
   let y0 = 1536, y1 = 0;
@@ -24,17 +39,19 @@ function bodyFig(prim, sec) {
   y0 -= 110; y1 += 110;
   if (y1 - y0 < 560) { const m = (y0 + y1) / 2; y0 = m - 280; y1 = m + 280; }
   y0 = Math.max(0, Math.round(y0)); y1 = Math.min(1536, Math.round(y1));
-  const x0 = 180, w = 664, vb = `${x0} ${y0} ${w} ${y1 - y0}`;
-  const one = (k, img) => {
-    const v = BODY_DATA[k], cid = `${id}${k}`;
-    const paths = (set, cls) => [...set].flatMap((g) => (v.muscles[g] || []).map((d) => `<path class="${cls}" d="${d}"/>`)).join('');
-    return `<svg viewBox="${vb}" role="img" aria-label="${k === 'front' ? 'Вид спереди' : 'Вид сзади'}">
-      <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
-        <filter id="${cid}g" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <g clip-path="url(#${cid})"><image href="img/body-${k}.webp" width="1024" height="1536" filter="url(#${id}d)"/></g>
-      <g class="bs">${paths(S, 'bm s')}</g><g class="bp" filter="url(#${cid}g)">${paths(P, 'bm p')}</g></svg>`;
-  };
-  // серый, чуть затемнённый снимок тела (в оригинале он цветной): цветовая матрица + яркость
-  const dim = `<svg width="0" height="0" style="position:absolute"><filter id="${id}d" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".78" intercept="-.08"/><feFuncG type="linear" slope=".78" intercept="-.08"/><feFuncB type="linear" slope=".78" intercept="-.08"/></feComponentTransfer></filter></svg>`;
-  return `<div class="bodyfig">${dim}${one('front')}${one('back')}</div>`;
+  const vb = `180 ${y0} 664 ${y1 - y0}`;
+  return `<div class="bodyfig">${bodyDim(id)}${bodyView('front', id, vb, P, S)}${bodyView('back', id, vb, P, S)}</div>`;
+}
+/* маленькая квадратная схема для списка упражнений: один вид (где больше работающих мышц), кадр вокруг них */
+function bodyThumb(prim, sec) {
+  const {P, S, all} = bodyGroups(prim, sec);
+  if (!all.length) return '';
+  const cnt = (k) => [...P].filter((g) => BODY_DATA[k].box[g]).length;
+  const k = cnt('back') > cnt('front') ? 'back' : 'front', box = BODY_DATA[k].box;
+  const use = all.filter((g) => box[g]);
+  let y0 = Math.min(...use.map((g) => box[g][0])), y1 = Math.max(...use.map((g) => box[g][1]));
+  const size = Math.min(1500, Math.max(y1 - y0 + 200, 640)), cy = (y0 + y1) / 2;
+  const top = Math.max(0, Math.min(1536 - size, Math.round(cy - size / 2)));
+  const id = 'bt' + (++bodyUid);
+  return `<div class="bt">${bodyDim(id)}${bodyView(k, id, `${Math.round(512 - size / 2)} ${top} ${size} ${size}`, P, S, 9)}</div>`;
 }

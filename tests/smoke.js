@@ -27,7 +27,7 @@ assert(await p.evaluate(()=>exOf('lg3',3)==='calf_st'&&exOf('lg3',4)==='plank'&&
 assert(await p.locator('[data-act=group]').count()===0&&await p.evaluate(()=>Object.keys(GROUPS).join()==='3,4'),'group switch is hidden (only Push|Pull|Legs shown), but both groups stay in the code');
 await p.evaluate(()=>ACT.group({dataset:{g:'3'}}));
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
-for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt path.p').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
