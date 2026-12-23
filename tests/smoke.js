@@ -196,4 +196,6 @@ const bb=await q.locator('#bstage').boundingBox();await q.mouse.move(bb.x+bb.wid
 assert((await q.getAttribute('#bstage','data-v'))==='front','dragging sideways rotates the model (snaps to front/back)');
 assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').length===0&&bodyPrograms('hyper').some(p=>p.title==='Pull'&&!p.def)}),'exercise→program lookup: default, replacement option, and "not in programs"');
 await q.close()}
+// тяги к поясу/груди: подсвечивается и средняя/нижняя трапеция (с градиентом), а не только круглые зоны у лопаток
+assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.cable_row.m,EX.cable_row.m2);const ids=[...d.querySelectorAll('.bp path')].map(x=>x.getAttribute('fill')||'');return BODY_MAP['Середина спины'].includes('TRAPEZIUS^L')&&ids.some(f=>/TRAPEZIUS/.test(f))}),'rows: mid/lower trapezius is highlighted (gradient), not only the scapula zones');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
