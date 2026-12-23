@@ -407,7 +407,7 @@ const waterCard = () => weekCard('Вода', 'wtweeks', (d) => S.water[d] || 0, 
 function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
-    ${w.exercises.map(e => `<div style="margin-top:8px"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div>`).join('')}
+    ${w.exercises.map(e => `<div class="hx">${EX[e.exId] ? bodyThumb(EX[e.exId].m, EX[e.exId].m2) : ''}<div class="grow"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div></div>`).join('')}
     <div class="row" style="margin-top:6px"><button class="x sm acc" data-act="editWorkout" data-id="${esc(w.id)}">Изменить</button><button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}">Удалить запись</button></div></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
