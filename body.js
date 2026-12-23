@@ -1,14 +1,15 @@
 /* Схема тела со подсветкой работающих мышц (вид спереди и сзади).
    Тело и контуры мышц — из проекта MuscleMap (MIT, см. LICENSE-MuscleMap.txt); подсветка, обрезка и стиль — наши. */
+// «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
 const BODY_MAP = {
   'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'],   // Градиентная подсветка (ярче в одном месте, плавно слабее дальше): ^U — верх и внутренний край (верх груди),
 // ^L — низ (нижний пресс, нижняя часть бицепса, камбаловидная), ^T — верх (длинная головка трицепса), ^O — наружный край (длинная головка бицепса)
   'Трицепс': ['TRICEPS'], 'Трицепс (длинная головка)': ['TRICEPS^T'],
   'Передние дельты': ['SHOULDERS_FRONT'], 'Средние дельты': ['SHOULDERS_SIDE'], 'Задние дельты': ['SHOULDERS_REAR'],
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
-  'Широчайшие': ['LATS'], 'Середина спины': ['RHOMBOIDS'], 'Ромбовидные': ['RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS'], 'Разгибатели спины': ['BACK_LOWER'],
+  'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Ромбовидные': ['TRAPEZIUS^L', 'RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS^T'], 'Разгибатели спины': ['BACK_LOWER'],
   'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Брахиалис': ['BICEPS'], 'Предплечья': ['FOREARMS'],
-  'Пресс': ['CORE', 'OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS'],
+  'Пресс': ['CORE'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS'],
   'Квадрицепс': ['QUADS'], 'Ягодицы': ['GLUTES'], 'Бицепс бедра': ['HAMSTRINGS'],
   'Икры': ['CALVES'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
 };
@@ -37,7 +38,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false) {
     if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => (main ? strong(d, LIME, false) : weak(d))).join('');
     // градиентное затухание: цвет с убывающей прозрачностью по рамке каждой мышцы
     return ds.map((d, i) => {
-      const [x0, y0, x1, y1] = v.pbox[base][i], w = x1 - x0, h = y1 - y0, pid = `${cid}${base}${mod}${i}`, inner = (x0 + x1) / 2 < 512;
+      const [x0, py0, x1, py1] = v.pbox[base][i], gb = v.box[base], y0 = mod === 'L' || mod === 'T' ? gb[0] : py0, y1 = mod === 'L' || mod === 'T' ? gb[1] : py1, w = x1 - x0, h = y1 - y0, pid = `${cid}${base}${mod}${i}`, inner = (x0 + x1) / 2 < 512;
       let grad;
       if (mod === 'U') grad = `<radialGradient id="${pid}" gradientUnits="userSpaceOnUse" cx="${inner ? x1 - w * .12 : x0 + w * .12}" cy="${Math.round(y0 + h * .1)}" r="${Math.round(Math.max(w, h) * 1.05)}">${fade}</radialGradient>`;
       else if (mod === 'L') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y0}">${fade}</linearGradient>`;
@@ -84,7 +85,7 @@ function bodyThumb(prim, sec) {
 
 /* ---------- экран «Тело»: нажимаемая модель и связь мышц с упражнениями ---------- */
 const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS: 'Предплечья',
-  TRAPEZIUS: 'Трапеции', LATS: 'Широчайшие', RHOMBOIDS: 'Ромбовидные', BACK_LOWER: 'Низ спины', CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS: 'Квадрицепс', HAMSTRINGS: 'Бицепс бедра',
+  TRAPEZIUS: 'Трапеции', LATS: 'Широчайшие', RHOMBOIDS: 'Ромбовидные и лопатка', BACK_LOWER: 'Низ спины', CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS: 'Квадрицепс', HAMSTRINGS: 'Бицепс бедра',
   GLUTES: 'Ягодицы', CALVES: 'Икры', ABDUCTORS: 'Отводящие мышцы бедра', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
 function bodyStage(sel) {
