@@ -229,10 +229,10 @@ function viewTrain() {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
-      return `<div class="xcard"><div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
+      return `<div class="xcard">${bodyThumb(ex.m.concat(ex2.m), ex.m2.concat(ex2.m2))}<div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
         <div class="sws">${s.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${s2.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
     }
-    return `<div class="xcard"><div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
+    return `<div class="xcard">${bodyThumb(ex.m, ex.m2)}<div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
       ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -290,6 +290,7 @@ function exCard(day, e, i) {
   const rows = e.sets.map((s, k) => setRow(e, i, k, slot, s.warm ? '0' : k + 1 - off)).join('');
   return `<div class="ex">${head}<div class="ex-b">
     <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
+    ${bodyFig(ex.m, ex.m2)}
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
@@ -308,6 +309,7 @@ function ssCard(day, ses, i) {
     <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
   return `<div class="ex ss">${head}<div class="ex-b">
     <div>${[...new Set(exA.m.concat(exB.m))].map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
+    ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2))}
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
     <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
