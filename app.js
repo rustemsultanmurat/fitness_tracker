@@ -431,12 +431,29 @@ function muscleInfo(g) {
     <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
   return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
 }
+const bodyInfoHtml = () => ui.body.g ? muscleInfo(ui.body.g) : '<div class="card"><div class="sm mut">Мышца не выбрана. Нажми на любую мышцу на теле.</div></div>';
 function viewBody() {
-  const b = ui.body, c = Math.cos(b.a * Math.PI / 180);
-  return `${topHead('Анатомия', 'Тело')}
-    <div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>
-    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">Проведи пальцем вбок — тело повернётся. Нажми на мышцу — покажу, какие упражнения её качают.</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
-    ${b.g ? muscleInfo(b.g) : '<div class="card"><div class="sm mut">Мышца не выбрана. Нажми на любую мышцу на теле.</div></div>'}`;
+  const b = ui.body, c = Math.cos(b.a * Math.PI / 180), gl = b3WebGL();
+  const stage = gl ? '<div class="bstage3d" id="b3d"><div class="b3msg">Загружаю модель…</div></div>'
+    : `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>`;
+  return `${topHead('Анатомия', 'Тело')}${stage}
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${gl ? 'Крути модель пальцем в любую сторону. Нажми на мышцу — покажу, какие упражнения её качают.' : 'Проведи пальцем вбок — тело повернётся. Нажми на мышцу — покажу, какие упражнения её качают.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    <div id="binfo">${bodyInfoHtml()}</div>`;
+}
+// нажатие на мышцу в 3D-модели: выделить/снять и обновить список упражнений, не перерисовывая модель
+function body3dPick(g) {
+  ui.body.g = ui.body.g === g ? null : g;
+  body3dSelect(ui.body.g);
+  const el = $('#binfo'); if (el) el.innerHTML = bodyInfoHtml();
+}
+// после отрисовки вкладки: поднять или убрать 3D-сцену
+function afterRender() {
+  if (ui.tab !== 'body') { body3dUnmount(); return; }
+  const host = $('#b3d'); if (!host) return;
+  body3dMount(host).then((ok) => {
+    if (ok || ui.tab !== 'body' || $('#b3d') !== host) return;
+    host.outerHTML = `<div class="bstage" id="bstage" data-v="${Math.cos(ui.body.a * Math.PI / 180) >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn">${bodyStage(ui.body.g)}</div></div>`;   // нет WebGL — плоская модель
+  });
 }
 // поворот: две проекции (спереди/сзади) «проворачиваются» сжатием по ширине; на 90° — смена вида
 const BT = {x: 0, a0: 0, drag: false, moved: false, raf: 0};
@@ -509,12 +526,13 @@ function render() {
   v.innerHTML = ({train: viewTrain, food: viewFood, body: viewBody, prog: viewProg, me: viewMe}[ui.tab])();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   restoreWeek();
+  afterRender();
 }
 
 /* ---------- действия ---------- */
 const ACT = {
   muscle: (t) => { if (BT.moved) return; ui.body.g = ui.body.g === t.dataset.g ? null : t.dataset.g; render(); },
-  bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
+  bflip: () => { if (B3.state) body3dTurn(Math.PI); else turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180); },
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
   group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; render(); },   // выбор не сохраняется: при запуске всегда «3 раза», Push

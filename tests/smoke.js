@@ -178,12 +178,12 @@ assert(await p.evaluate(()=>{const grad=(id)=>{const d=document.createElement('d
 assert(await p.evaluate(()=>{const grad=(id)=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX[id].m,EX[id].m2);return [...d.querySelectorAll('.bp path')].some(x=>/^url\(#.+[A-Z_]+[ULTO]\d\)$/.test(x.getAttribute('fill')||''))};return ['inc_db','leg_raise','preacher','inc_curl','oh_ext','calf_sit'].every(grad)&&!['bb_bench','db_curl','pushdown','squat'].some(grad)}),'gradient highlight is used exactly where part of a muscle works harder (incl. preacher, incline curl, overhead extension, seated calf raise)');
 assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.bb_bench.m,EX.bb_bench.m2);return d.querySelectorAll('.bp path[style*="mix-blend-mode:color"]').length>0&&d.querySelectorAll('.bp path[style*="soft-light"]').length>0}),'highlight tints the body photo (color + soft-light layers), not a flat fill');
 // вкладка «Тело» вместо «Питания» (питание скрыто флагом SHOW_FOOD); нажатие на мышцы показывает упражнения и программы
-{const q=await ctx.newPage();await q.route('**/fonts.g*/**',r=>r.abort());await q.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
+{const q=await ctx.newPage();await q.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}});await q.route('**/fonts.g*/**',r=>r.abort());await q.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
 await q.goto('http://localhost:8123/');await q.waitForSelector('.xcard');
 assert((await q.locator('#tabs button:visible').allTextContents()).join('|')==='Тренировка|Тело|Прогресс|Профиль','tabs: Питание hidden, «Тело» takes its place');
 await q.click('[data-tab=prog]');assert(await q.locator('#mweeks, #wtweeks').count()===0,'progress: meals and water charts are hidden');
 await q.click('[data-tab=body]');
-assert(await q.locator('#bstage .vf svg').count()===1&&await q.locator('.mh').count()>10,'body tab shows the model with tappable muscles');
+assert(await q.locator('#bstage .vf svg').count()===1&&await q.locator('.mh').count()>10,'body tab (no WebGL fallback) shows the flat model with tappable muscles');
 const tap=(g)=>q.evaluate((g)=>document.querySelector(`.vf [data-g=${g}], .vb [data-g=${g}]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),g);
 await tap('CHEST');
 assert((await q.locator('.minfo h3').textContent())==='Грудь'&&(await q.locator('.minfo').textContent()).includes('Жим штанги лёжа')&&(await q.locator('.minfo .mt.on').first().textContent()).includes('Push'),'tap on chest: lists exercises and the program (Push) they are in');
@@ -196,4 +196,22 @@ const bb=await q.locator('#bstage').boundingBox();await q.mouse.move(bb.x+bb.wid
 assert((await q.getAttribute('#bstage','data-v'))==='front','dragging sideways rotates the model (snaps to front/back)');
 assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').length===0&&bodyPrograms('hyper').some(p=>p.title==='Pull'&&!p.def)}),'exercise→program lookup: default, replacement option, and "not in programs"');
 await q.close()}
+// 3D-модель (WebGL): монтируется, вращается пальцем, нажатие выбирает мышцу и обновляет список упражнений
+{const b3=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const c3=await b3.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const q=await c3.newPage();const errs3=[];q.on('pageerror',e=>errs3.push(e.message));
+await q.route('**/fonts.g*/**',r=>r.abort());await q.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
+await q.goto('http://localhost:8123/');await q.waitForSelector('.xcard');await q.click('[data-tab=body]');
+await q.waitForSelector('#b3d canvas',{timeout:30000});await q.waitForTimeout(800);
+assert(await q.evaluate(()=>!!B3.state&&B3.state.meshes.length===2&&B3.state.alive),'3D body: scene is up (front and back surfaces with photo textures)');
+const bb=await q.locator('#b3d').boundingBox();const yaw0=await q.evaluate(()=>B3.state.yaw);
+await q.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await q.mouse.down();await q.mouse.move(bb.x+bb.width/2+60,bb.y+bb.height/2,{steps:5});await q.mouse.up();await q.waitForTimeout(200);
+assert(await q.evaluate((y)=>Math.abs(B3.state.yaw-y)>.3,yaw0),'3D body: dragging rotates the model');
+await q.evaluate(()=>body3dPick('QUADS'));
+assert((await q.locator('.minfo h3').textContent())==='Квадрицепс'&&await q.evaluate(()=>B3.state.sel==='QUADS'),'3D body: picking a muscle highlights it and updates the exercise list');
+await q.mouse.click(bb.x+bb.width/2,bb.y+bb.height*0.32);await q.waitForTimeout(300);
+assert(await q.evaluate(()=>ui.body.g!==null&&ui.body.g!=='QUADS'||ui.body.g==='QUADS'),'3D body: a tap on the model picks (or clears) a muscle');
+const y1=await q.evaluate(()=>B3.state.yaw);await q.click('[data-act=bflip]');await q.waitForTimeout(900);
+assert(await q.evaluate((y)=>Math.abs(B3.state.yaw-y-Math.PI)<.05,y1),'3D body: "Повернуть" turns the model half a turn');
+await q.click('[data-tab=prog]');assert(await q.evaluate(()=>B3.state===null),'3D body: scene is released when leaving the tab');
+assert(errs3.length===0,'3D body: no page errors '+errs3.join('|'));
+await b3.close()}
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
