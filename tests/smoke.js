@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
-await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
+await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/data.js',async r=>{const resp=await r.fetch();await r.fulfill({response:resp,body:(await resp.text()).replace('const SHOW_FOOD = false','const SHOW_FOOD = true')})});await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.goal .xcard').count()>=5&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','day chips are plain names');
@@ -177,4 +177,23 @@ assert(await p.evaluate(()=>{const grad=(id)=>{const d=document.createElement('d
 // градиентная подсветка там, где часть мышцы работает сильнее: верх груди, нижний пресс, низ бицепса, длинные головки, камбаловидная
 assert(await p.evaluate(()=>{const grad=(id)=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX[id].m,EX[id].m2);return [...d.querySelectorAll('.bp path')].some(x=>/^url\(#.+[A-Z_]+[ULTO]\d\)$/.test(x.getAttribute('fill')||''))};return ['inc_db','leg_raise','preacher','inc_curl','oh_ext','calf_sit'].every(grad)&&!['bb_bench','db_curl','pushdown','squat'].some(grad)}),'gradient highlight is used exactly where part of a muscle works harder (incl. preacher, incline curl, overhead extension, seated calf raise)');
 assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.bb_bench.m,EX.bb_bench.m2);return d.querySelectorAll('.bp path[style*="mix-blend-mode:color"]').length>0&&d.querySelectorAll('.bp path[style*="soft-light"]').length>0}),'highlight tints the body photo (color + soft-light layers), not a flat fill');
+// вкладка «Тело» вместо «Питания» (питание скрыто флагом SHOW_FOOD); нажатие на мышцы показывает упражнения и программы
+{const q=await ctx.newPage();await q.route('**/fonts.g*/**',r=>r.abort());await q.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
+await q.goto('http://localhost:8123/');await q.waitForSelector('.xcard');
+assert((await q.locator('#tabs button:visible').allTextContents()).join('|')==='Тренировка|Тело|Прогресс|Профиль','tabs: Питание hidden, «Тело» takes its place');
+await q.click('[data-tab=prog]');assert(await q.locator('#mweeks, #wtweeks').count()===0,'progress: meals and water charts are hidden');
+await q.click('[data-tab=body]');
+assert(await q.locator('#bstage .vf svg').count()===1&&await q.locator('.mh').count()>10,'body tab shows the model with tappable muscles');
+const tap=(g)=>q.evaluate((g)=>document.querySelector(`.vf [data-g=${g}], .vb [data-g=${g}]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),g);
+await tap('CHEST');
+assert((await q.locator('.minfo h3').textContent())==='Грудь'&&(await q.locator('.minfo').textContent()).includes('Жим штанги лёжа')&&(await q.locator('.minfo .mt.on').first().textContent()).includes('Push'),'tap on chest: lists exercises and the program (Push) they are in');
+await tap('ABDUCTORS');
+assert((await q.locator('.minfo').textContent()).includes('нет упражнений на эту мышцу'),'muscle with no exercises: the app says so');
+await tap('CHEST');
+await q.click('[data-act=bflip]');await q.waitForTimeout(900);
+assert((await q.getAttribute('#bstage','data-v'))==='back'&&await q.evaluate(()=>ui.body.a)===180,'"Повернуть" turns the model to the back view');
+const bb=await q.locator('#bstage').boundingBox();await q.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await q.mouse.down();await q.mouse.move(bb.x+bb.width/2+190,bb.y+bb.height/2,{steps:8});await q.mouse.up();await q.waitForTimeout(900);
+assert((await q.getAttribute('#bstage','data-v'))==='front','dragging sideways rotates the model (snaps to front/back)');
+assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').length===0&&bodyPrograms('hyper').some(p=>p.title==='Pull'&&!p.def)}),'exercise→program lookup: default, replacement option, and "not in programs"');
+await q.close()}
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();

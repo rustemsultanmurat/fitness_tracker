@@ -21,9 +21,11 @@ const bodyGroups = (prim, sec) => {
 };
 // серый, чуть затемнённый снимок тела (в оригинале он цветной): цветовая матрица + яркость
 const bodyDim = (id) => `<svg width="0" height="0" style="position:absolute"><filter id="${id}d" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".78" intercept="-.08"/><feFuncG type="linear" slope=".78" intercept="-.08"/><feFuncB type="linear" slope=".78" intercept="-.08"/></feComponentTransfer></filter></svg>`;
+// невидимые «кнопки» поверх каждой мышцы (для экрана «Тело»): нажатие → ACT.muscle; тонкий контур подсказывает, что мышцы нажимаются
+const bodyHit = (v) => '<g class="hit">' + Object.entries(v.muscles).map(([g, ds]) => ds.map((d) => `<path class="mh" d="${d}" data-act="muscle" data-g="${g}" fill="rgba(0,0,0,0)" pointer-events="all"/>`).join('')).join('') + '</g>';
 // один рисунок тела (k — front|back) в рамке vb. Подсветка не плоская заливка, а «окраска» самого снимка: мышца
 // тонируется лаймом (blend color), поверх объёмный блик (soft-light/screen), мягкое свечение снизу и тёмный край — рельеф и волокна остаются видны
-function bodyView(k, id, vb, P, S, glow = 5) {
+function bodyView(k, id, vb, P, S, glow = 5, hit = false) {
   const v = BODY_DATA[k], cid = `${id}${k}`, defs = [], LIME = '#d4ff1a';
   const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.35, .9)}${st(.7, .4)}${st(1, .12)}`;
   const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
@@ -51,7 +53,7 @@ function bodyView(k, id, vb, P, S, glow = 5) {
       <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
       <radialGradient id="${cid}h" cx=".4" cy=".28" r=".85"><stop offset="0" stop-color="#f6ffb0" stop-opacity=".95"/><stop offset=".55" stop-color="${LIME}" stop-opacity=".55"/><stop offset="1" stop-color="#8fb800" stop-opacity=".25"/></radialGradient>${defs.join('')}</defs>
     <g clip-path="url(#${cid})"><image href="img/body-${k}.webp" width="1024" height="1536" filter="url(#${id}d)"/></g>
-    ${body}</svg>`;
+    ${body}${hit ? bodyHit(v) : ''}</svg>`;
 }
 /* prim / sec — списки названий мышц (как в EX.m / EX.m2). Два рисунка рядом (спереди и сзади), обрезанные по работающим мышцам. */
 function bodyFig(prim, sec) {
@@ -78,4 +80,25 @@ function bodyThumb(prim, sec) {
   const top = Math.max(0, Math.min(1536 - size, Math.round(cy - size / 2)));
   const id = 'bt' + (++bodyUid);
   return `<div class="bt">${bodyDim(id)}${bodyView(k, id, `${Math.round(512 - size / 2)} ${top} ${size} ${size}`, P, S, 9)}</div>`;
+}
+
+/* ---------- экран «Тело»: нажимаемая модель и связь мышц с упражнениями ---------- */
+const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS: 'Предплечья',
+  TRAPEZIUS: 'Трапеции', LATS: 'Широчайшие', RHOMBOIDS: 'Ромбовидные', BACK_LOWER: 'Низ спины', CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS: 'Квадрицепс', HAMSTRINGS: 'Бицепс бедра',
+  GLUTES: 'Ягодицы', CALVES: 'Икры', ABDUCTORS: 'Отводящие мышцы бедра', ADDUCTORS: 'Приводящие мышцы бедра'};
+// обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
+function bodyStage(sel) {
+  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = new Set(sel ? [sel] : []), none = new Set();
+  return bodyDim(id) + `<div class="vf">${bodyView('front', id, vb, P, none, 6, true)}</div><div class="vb">${bodyView('back', id, vb, P, none, 6, true)}</div>`;
+}
+// какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
+function bodyExercises(g) {
+  const has = (names) => names.some((n) => (BODY_MAP[n] || []).some((x) => bodyBase(x) === g));
+  return Object.entries(EX).flatMap(([id, e]) => has(e.m) ? [{id, role: 'main'}] : has(e.m2) ? [{id, role: 'help'}] : []);
+}
+// в каких тренировках (из показанных в приложении) есть упражнение: основной вариант или вариант замены
+function bodyPrograms(exId) {
+  const days = SHOW_GROUPS ? Object.keys(DAYS) : GROUPS['3'].days, res = [];
+  days.forEach((d) => DAYS[d].slots.forEach((s, i) => { if (s.opts.includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
+  return res;
 }

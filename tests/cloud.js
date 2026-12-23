@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
 const U='https://mock.supabase.co';let row=null;
 async function mock(page){
+  await page.route('**/data.js',async r=>{const resp=await r.fetch();await r.fulfill({response:resp,body:(await resp.text()).replace('const SHOW_FOOD = false','const SHOW_FOOD = true')})});
   await page.route('**/fonts.g*/**',r=>r.abort());
   await page.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:`window.CLOUD_CONFIG={url:'${U}',key:'k'}`}));
   await page.route(U+'/auth/v1/token*',r=>{const b=JSON.parse(r.request().postData());
