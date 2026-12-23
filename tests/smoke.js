@@ -22,12 +22,12 @@ assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (su
 for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
 assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',2)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
 assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
-assert(await p.evaluate(()=>exOf('lg3',4)==='calf_st'&&exOf('lg3',5)==='plank'&&exOf('lg3',6)==='leg_raise'&&exOf('p3',4)==='plank'&&exOf('p3',5)==='crunch_b'&&exOf('pl3',5)==='plank'&&exOf('pl3',6)==='cable_crunch'&&['p3','pl3','lg3'].every(d=>{const n=DAYS[d].slots.length;return DAYS[d].slots[n-2].ss==='a'&&DAYS[d].slots[n-1].ss==='b'})),'Legs: 5th standing calf raises; Push/Pull/Legs: 6th is a superset planks + crunch (bench/cable) / leg raise');
+assert(await p.evaluate(()=>exOf('lg3',4)==='calf_st'&&exOf('lg3',5)==='plank'&&exOf('lg3',6)==='leg_raise'&&exOf('p3',4)==='plank'&&exOf('p3',5)==='crunch_b'&&exOf('pl3',4)==='plank'&&exOf('pl3',5)==='cable_crunch'&&['p3','pl3','lg3'].every(d=>{const n=DAYS[d].slots.length;return DAYS[d].slots[n-2].ss==='a'&&DAYS[d].slots[n-1].ss==='b'})),'Legs: 5th standing calf raises; Push/Pull/Legs: 6th is a superset planks + crunch (bench/cable) / leg raise');
 // группы: 4 раза в неделю / 3 раза в неделю
 assert(await p.locator('[data-act=group]').count()===0&&await p.evaluate(()=>Object.keys(GROUPS).join()==='3,4'),'group switch is hidden (only Push|Pull|Legs shown), but both groups stay in the code');
 await p.evaluate(()=>ACT.group({dataset:{g:'3'}}));
 assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
-for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===(id==='p3'?5:6),id+' shows '+(id==='p3'?5:6)+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===(id==='lg3'?6:5),id+' shows '+(id==='lg3'?6:5)+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
@@ -149,7 +149,7 @@ assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'res
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
 await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
-  await p.click(`[data-act=day][data-id=${day}]`);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="${day==='p3'?4:5}"]`);
+  await p.click(`[data-act=day][data-id=${day}]`);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="${day==='lg3'?5:4}"]`);
   assert((await p.locator('.ex.ss input[data-in=w]').count()>0)===hasKg,day+' superset: kg field '+(hasKg?'shown (cable crunch)':'hidden (body weight / plank)'));
   if(day==='p3'){assert(await p.evaluate(()=>{const h=document.querySelector('.ex.ss .sh');return h&&!/Вес/.test(h.textContent)&&/Факт$/.test(h.textContent.trim())}),'plank+crunch superset header: no "Вес, кг", fact column just "Факт" when units differ');}
   await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');

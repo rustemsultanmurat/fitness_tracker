@@ -94,7 +94,6 @@ const DAYS = {
   pl3: { title:'Pull', sub:'Спина, задние дельты, бицепс, пресс', slots:[
     {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup']},
     {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','bb_row']},
-    {g:'Спина — тяга с упором в грудь', sets:3, reps:[10,12], opts:['cs_row']},
     {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db']},
     {g:'Бицепс', sets:3, reps:[10,12], opts:['bb_curl','db_curl']},
     {g:'Суперсет · планка', sets:3, reps:[30,60], opts:['plank'], ss:'a'},
