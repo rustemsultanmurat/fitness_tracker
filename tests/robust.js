@@ -22,7 +22,7 @@ for(const [name,patch] of bad){
   await p.addInitScript(([k,v])=>{try{localStorage.getItem(k)||localStorage.setItem(k,v)}catch(e){}},['masa_v1',JSON.stringify(Object.assign({v:1,profile:{weight:76,goal:80,months:8,start:'2026-01-01'},workouts:[]},patch))]);
   await p.goto('http://localhost:8123/');await p.waitForTimeout(300);
   const ok=await p.locator('.goal .xcard').count()>=5;
-  for(const tab of ['food','prog','me','train']){await p.click(`[data-tab=${tab}]`);}
+  for(const tab of ['body','prog','me','train']){await p.click(`[data-tab=${tab}]`);}
   if(name==='workout sets with garbage')assert((await p.evaluate(()=>document.body.innerHTML.includes('<i>')))===false,'garbage text is not injected into the page');
   assert(ok&&errs.length===0,'loads and navigates without errors: '+name+(errs.length?' ('+errs[0]+')':''));
   await ctx.close();
