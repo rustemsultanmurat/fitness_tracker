@@ -7,27 +7,22 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type
 await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/data.js',async r=>{const resp=await r.fetch();await r.fulfill({response:resp,body:(await resp.text()).replace('const SHOW_FOOD = false','const SHOW_FOOD = true')})});await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.goal .xcard').count()>=5&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
-assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','day chips are plain names');
-assert(((await p.evaluate(()=>S.group+'|'+ui.day))==='3|p3'&&(await p.locator('.chip.on').allTextContents()).map(x=>x.trim()).join('|')==='Push'),'default on first launch: 3 times a week, Push');
-assert(await p.evaluate(()=>[...document.querySelectorAll('.chips.days .chip')].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})),'all program chips fit on the screen');
+assert(await p.evaluate(()=>[...document.querySelectorAll('#daysel option')].map(o=>o.textContent).join('|')==='Push|Pull|Legs|Upper Body A|Upper Body B|Legs A|Legs B'&&document.getElementById('daysel').value==='p3'),'program list: Push, Pull, Legs, Upper Body A, Upper Body B, Legs A, Legs B; Push is selected by default');
+assert(await p.evaluate(()=>{const r=document.getElementById('daysel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height>=44}),'program selector fits on the screen and is tall enough to tap');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');return w.scrollLeft+w.clientWidth>=w.scrollWidth-2&&w.querySelectorAll('.wpage').length===27}),'week strip has no future weeks: current week is the last page');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
-await p.evaluate(()=>ACT.group({dataset:{g:'4'}}));
-await p.click('[data-act=day][data-id=u1]');
+await p.selectOption('#daysel','u1');
 assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (superset is one card)');
-for(const id of ['l1','u2','l2']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
+for(const id of ['l1','u2','l2']){await p.selectOption('#daysel',id);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
 assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',1)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
 assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
 assert(await p.evaluate(()=>exOf('lg3',3)==='calf_st'&&exOf('lg3',4)==='plank'&&exOf('lg3',5)==='leg_raise'&&DAYS.lg3.slots.length===6&&!DAYS.lg3.slots.some(s=>s.opts.includes('rdl_bb')||s.pool==='hinge')&&exOf('p3',4)==='plank'&&exOf('p3',5)==='crunch_b'&&exOf('pl3',4)==='plank'&&exOf('pl3',5)==='cable_crunch'&&['p3','pl3','lg3'].every(d=>{const n=DAYS[d].slots.length;return DAYS[d].slots[n-2].ss==='a'&&DAYS[d].slots[n-1].ss==='b'})),'Legs: 4th standing calf raises, no Romanian deadlift; last card of Push/Pull/Legs is a superset planks + crunch (bench/cable) / leg raise');
 // группы: 4 раза в неделю / 3 раза в неделю
-assert(await p.locator('[data-act=group]').count()===0&&await p.evaluate(()=>Object.keys(GROUPS).join()==='3,4'),'group switch is hidden (only Push|Pull|Legs shown), but both groups stay in the code');
-await p.evaluate(()=>ACT.group({dataset:{g:'3'}}));
-assert((await p.locator('.chip:not([data-act=group])').allTextContents()).join('|')==='Push|Pull|Legs','3-day group shows Push|Pull|Legs');
-for(const id of ['p3','pl3','lg3']){await p.click(`[data-act=day][data-id=${id}]`);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt .bp path').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+for(const id of ['p3','pl3','lg3']){await p.selectOption('#daysel',id);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt .bp path').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
@@ -36,13 +31,11 @@ await p.click('[data-act=done][data-k="0"]');await p.click('[data-act=restStop]'
 assert(await p.evaluate(()=>+getComputedStyle(document.querySelector('.sr.warm.done input')).opacity)<0.5,'finished warm-up set is greyed out like working sets');
 await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
 await p.reload();await p.waitForSelector('.xcard');
-assert(((await p.evaluate(()=>S.group+'|'+ui.day))==='3|p3'&&(await p.locator('.chip.on').allTextContents()).map(x=>x.trim()).join('|')==='Push'),'after relaunch "3 раза в неделю" and Push are selected again (Legs was chosen before)');
+assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').value==='p3'),'after relaunch Push is selected again (Legs was chosen before)');
 assert((await p.locator('.sr').count())===0,'relaunch only selects the workout, it does not start it');
-await p.evaluate(()=>ACT.group({dataset:{g:'4'}}));
 await p.reload();await p.waitForSelector('.xcard');
-assert(((await p.evaluate(()=>S.group+'|'+ui.day))==='3|p3'&&(await p.locator('.chip.on').allTextContents()).map(x=>x.trim()).join('|')==='Push'),'relaunch always returns to 3 times a week and Push, even if 4 was chosen');
-await p.evaluate(()=>ACT.group({dataset:{g:'4'}}));
-await p.click('[data-act=day][data-id=u1]');
+assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').value==='p3'),'relaunch always returns to Push, even if another program was chosen');
+await p.selectOption('#daysel','u1');
 await p.click('[data-act=start]');
 assert(!(await p.locator('.ex-b').first().textContent()).includes('Отдых'),'no rest text inside the exercise card during a workout');
 assert(await p.locator('.dots').count()===0&&await p.locator('.ex .sring').count()>=1,'exercise status is a circle, not three dots');
@@ -70,9 +63,9 @@ await p.click('[data-act=restStop]');
 await p.reload();await p.waitForSelector('.xcard');
 assert(await p.locator('.sesbar').count()===0&&await p.locator('[data-act=resume]').count()===1&&await p.locator('[data-act=start]').count()===0,'after relaunch the workout does not open by itself; a Resume card is shown');
 // замена упражнения в плане ДРУГОЙ программы не должна портить идущую тренировку
-await p.evaluate(()=>ACT.group({dataset:{g:'4'}}));await p.click('[data-act=day][data-id=l1]');await p.click('[data-act=pick][data-i="2"]');await p.click('[data-act=choose][data-id=leg_curl_l]');
+await p.selectOption('#daysel','l1');await p.click('[data-act=pick][data-i="2"]');await p.click('[data-act=choose][data-id=leg_curl_l]');
 assert(await p.evaluate(()=>S.session.dayId==='u1'&&S.session.ex[2].exId==='db_ohp'&&S.choices['l1.2']==='leg_curl_l'),'swapping in another program\'s plan leaves the running workout untouched');
-await p.evaluate(()=>{delete S.choices['l1.2'];save();});await p.click('[data-act=day][data-id=u1]');
+await p.evaluate(()=>{delete S.choices['l1.2'];save();});await p.selectOption('#daysel','u1');
 await p.click('[data-act=resume]');
 assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
@@ -92,7 +85,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert((await p.locator('.chip.on:not([data-act=group])').textContent()).trim()==='Upper Body A','no "next workout" suggestion: the selected workout stays as chosen (Upper Body A)');
+assert(await p.evaluate(()=>document.getElementById('daysel').value==='u1'),'no "next workout" suggestion: the selected workout stays as chosen (Upper Body A)');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
@@ -154,7 +147,7 @@ assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'res
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
 await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
-  await p.click(`[data-act=day][data-id=${day}]`);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="4"]`);
+  await p.selectOption('#daysel',day);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="4"]`);
   assert((await p.locator('.ex.ss input[data-in=w]').count()>0)===hasKg,day+' superset: kg field '+(hasKg?'shown (cable crunch)':'hidden (body weight / plank)'));
   if(day==='p3'){assert(await p.evaluate(()=>{const h=document.querySelector('.ex.ss .sh');return h&&!/Вес/.test(h.textContent)&&/Факт$/.test(h.textContent.trim())}),'plank+crunch superset header: no "Вес, кг", fact column just "Факт" when units differ');}
   await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
@@ -198,6 +191,10 @@ assert(await p.evaluate(()=>{const inPool=new Set(Object.values(POOLS).flat());c
 assert(await p.evaluate(()=>{const e=(id)=>EX[id];return e('face_pull').m[0]==='Задние дельты'&&e('shrug_db').m[0]==='Трапеции'&&e('hip_thrust').m[0]==='Ягодицы'&&e('add_mach').m[0]==='Приводящие мышцы'&&e('deadlift').m.includes('Разгибатели спины')&&e('inc_curl').m[0]==='Бицепс (верхняя часть)'&&e('cable_fly_low').m[0]==='Верх груди'&&e('cable_fly_high').m[0]==='Низ груди'&&Object.keys(EX).length>=90}),'new exercises added: upper traps (shrugs), face pull, glutes, adductors, deadlift, biceps heads, chest fly angles');
 // покрытие: у каждой зоны модели есть упражнение, где она основная; у проблемных мышц есть специальные упражнения
 assert(await p.evaluate(()=>{const zones=[...new Set([...Object.keys(BODY_DATA.front.muscles),...Object.keys(BODY_DATA.back.muscles)])];const main=(g)=>bodyExercises(g).filter(x=>x.role==='main').map(x=>x.id);const noGap=zones.every(g=>main(g).length>=1);return noGap&&main('ADDUCTORS').length>=3&&main('RHOMBOIDS').length>=2&&main('TRAPEZIUS_UP').length>=3&&main('BACK_LOWER').length>=5&&main('FOREARMS').length>=3&&EX.tke.m[0]==='Квадрицепс (внутренняя широкая)'&&EX.donkey.m[0]==='Икроножная (верх икры)'&&EX.cable_hipflex.m[0]==='Сгибатели бедра'&&EX.y_raise.m[0]==='Середина спины'&&Object.keys(EX).length>=118}),'coverage: every muscle zone has a dedicated exercise (rotator cuff, adductors, VMO, hip flexors, lower traps, lumbar, forearms, gastrocnemius)');
+// «Мой прогресс»: по истории тренировок — что прорабатывается хорошо / слабее / совсем нет
+assert(await p.evaluate(()=>{const d=(n)=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};const w=[0,1,2,3,4,5,6,7,8,9].map(n=>({id:'t'+n,dayId:'p3',title:'Push',date:d(n*2+1),start:1,end:2,vol:1,sets:3,exercises:[{exId:'bb_bench',name:'x',unit:'повт',sets:[{w:50,r:8,max:10},{w:50,r:8,max:10},{w:50,r:8,max:10}]}]}));const pr=bodyProgress(w,30,today0);return pr.n===10&&pr.base.CHEST>=10&&pr.heat.P.has('CHEST')&&!pr.base.BICEPS&&pr.base.TRICEPS>0&&pr.base.TRICEPS<pr.base.CHEST&&pr.zones.includes('BICEPS')&&bodyProgress([],30,today0).n===0}),'progress: chest from bench presses is high, triceps lower, biceps untouched');
+assert(await p.evaluate(()=>{const d=(n)=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};S.workouts=[{id:'t1',dayId:'p3',title:'Push',date:d(1),start:1,end:2,vol:1,sets:3,exercises:[{exId:'bb_bench',name:'x',unit:'повт',sets:[{w:50,r:8,max:10},{w:50,r:8,max:10},{w:50,r:8,max:10}]}]}];ui.tab='body';ui.body.mode='prog';render();const t=document.body.textContent;return /Лучше всего прорабатываются/.test(t)&&/Прорабатываются слабее/.test(t)&&/Не прорабатываются/.test(t)&&/Что делать:/.test(t)&&document.querySelectorAll('.bstage .bp path,.bstage .bw path,.bstage .bs path').length>0&&[...document.querySelectorAll('[data-act=bmode]')].map(x=>x.textContent).join('|')==='Анатомия|Мой прогресс'}),'progress tab: highlighted model, three sections, advice for untrained muscles');
+await p.evaluate(()=>{S.workouts=[];ui.body.mode='anat';ui.tab='train';render()});
 // схема мышц: у каждого упражнения есть подсвеченные мышцы, все названия мышц распознаны; в раскрытом упражнении и в суперсете показана схема
 assert(await p.evaluate(()=>{const bad=[];for(const [id,e] of Object.entries(EX)){for(const m of e.m.concat(e.m2))if(!BODY_MAP[m])bad.push(id+':'+m);const d=document.createElement('div');d.innerHTML=bodyFig(e.m,e.m2);if(d.querySelectorAll('.bp path').length<1)bad.push(id+':no-highlight')}return bad.length===0||console.log(bad)||false}),'body map: every muscle name is known and every exercise has a highlighted muscle');
 await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');await p.click('[data-act=start]');
@@ -228,7 +225,7 @@ await q.click('[data-act=bflip]');await q.waitForTimeout(900);
 assert((await q.getAttribute('#bstage','data-v'))==='back'&&await q.evaluate(()=>ui.body.a)===180,'"Повернуть" turns the model to the back view');
 const bb=await q.locator('#bstage').boundingBox();await q.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await q.mouse.down();await q.mouse.move(bb.x+bb.width/2+190,bb.y+bb.height/2,{steps:8});await q.mouse.up();await q.waitForTimeout(900);
 assert((await q.getAttribute('#bstage','data-v'))==='front','dragging sideways rotates the model (snaps to front/back)');
-assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').some(p=>p.title==='Pull'&&!p.def)&&bodyPrograms('wrist_curl').length===0&&bodyPrograms('hyper').length===0}),'exercise→program lookup: default, replacement option, and "not in programs"');
+assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').some(p=>p.title==='Pull'&&!p.def)&&bodyPrograms('wrist_curl').length===0&&bodyPrograms('hyper').some(p=>p.title==='Legs B')&&!bodyPrograms('hyper').some(p=>p.title==='Pull')}),'exercise→program lookup: default, replacement option, and "not in programs"');
 await q.close()}
 // три уровня подсветки: основная (ярко), помогает (средне), слабо (едва); тяги — средняя трапеция основная, верхняя только слабо; верх трапеции ни в одном упражнении не основная
 assert(await p.evaluate(()=>{const f=(id)=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX[id].m,EX[id].m2,EX[id].m3);return d};const r=f('cable_row'),b=f('bb_bench');const up=bodyExercises('TRAPEZIUS_UP');return BODY_MAP['Середина спины'].includes('TRAPEZIUS_MID')&&r.querySelectorAll('.bw path').length>0&&b.querySelectorAll('.bw path').length===0&&up.length>0&&up.some(x=>x.role==='weak')&&up.some(x=>x.role==='help')&&['cable_row','bb_row','db_row','cs_row','tbar_row'].every(id=>!up.some(x=>x.id===id&&x.role==='main'))&&up.filter(x=>x.role==='main').every(x=>/^(shrug|upright)/.test(x.id))&&up.some(x=>x.role==='main')}),'rows: middle trapezius is primary, upper trapezius only weak in rows; only shrugs train the upper trapezius as primary');

@@ -53,7 +53,7 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   const dateOk = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const n0 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
-  S.group = '3';   // при каждом запуске открыта группа «3 раза в неделю» (Push); выбор действует, пока приложение открыто
+  delete S.group;   // раньше был выбор «3 / 4 раза в неделю»: теперь программы выбираются из одного списка
   // профиль: только известные поля нужных типов
   const pr = isObj(S.profile) ? S.profile : {}, pn = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
   S.profile = {name: typeof pr.name === 'string' ? pr.name.slice(0, 40) : '', sex: pr.sex === 'm' || pr.sex === 'f' ? pr.sex : '', age: pn(pr.age), weight: pn(pr.weight), goal: pn(pr.goal), months: pn(pr.months), start: dateOk(pr.start) ? pr.start : today0};
@@ -106,8 +106,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null}, foodDate: today0, rest: null, add: null};
-
+const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null, mode: 'anat', days: 30}, foodDate: today0, rest: null, add: null};
 /* ---------- toast / sheet ---------- */
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
@@ -235,9 +234,7 @@ const planUnits = (slots) => { const u = []; for (let i = 0; i < slots.length; i
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = dayOf(ui.day);
-  const grp = S.group || '3';
-  const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
-  const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
+  const daySel = `<label class="dsel"><span>Программа</span><select id="daysel">${PROGRAMS.map(id => `<option value="${id}" ${id === ui.day ? 'selected' : ''}>${esc(DAYS[id].title)}</option>`).join('')}</select></label>`;
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
   const card = (s, i) => {
@@ -259,8 +256,7 @@ function viewTrain() {
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
-    ${SHOW_GROUPS ? `<div class="chips">${groups}</div>` : ''}
-    <div class="chips days" style="margin-top:4px;grid-template-columns:repeat(${GROUPS[grp].days.length === 4 ? 2 : GROUPS[grp].days.length}, 1fr)">${chips}</div>
+    ${daySel}
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
@@ -454,9 +450,28 @@ function muscleInfo(g) {
     <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
   return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
 }
+const fmtSets = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+// «Мой прогресс»: подсветка по истории и текст — что прорабатывается лучше всего, слабее и совсем нет (с советами по упражнениям)
+function progressInfo(pr) {
+  const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => ({g, v: pr.base[g] || 0}));
+  const good = list.filter((x) => x.v >= PROG_GOOD).sort((x, y) => y.v - x.v), mid = list.filter((x) => x.v > 0 && x.v < PROG_GOOD).sort((x, y) => y.v - x.v), none = list.filter((x) => !x.v);
+  const row = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${fmtSets(x.v)} подх./нед</span></div></div>`;
+  const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const noneRow = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
+  const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывается.' : 'Пока нет.'}</div>`}</div>`;
+  return sec('Лучше всего прорабатываются', 'ok', good, row) + sec('Прорабатываются слабее', 'ok', mid, row) + sec('Не прорабатываются', 'bad', none, noneRow);
+}
 function viewBody() {
-  const b = ui.body, c = Math.cos(b.a * Math.PI / 180);
-  return `${topHead('Анатомия', 'Тело')}
+  const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
+  const pr = prog ? bodyProgress(S.workouts, b.days, today0) : null;
+  const modes = `<div class="chips" style="margin:2px 0 10px"><button class="chip ${prog ? '' : 'on'}" data-act="bmode" data-m="anat">Анатомия</button><button class="chip ${prog ? 'on' : ''}" data-act="bmode" data-m="prog">Мой прогресс</button></div>`;
+  const per = prog ? `<div class="chips" style="margin:0 0 8px">${[[30, '30 дней'], [90, '90 дней'], [0, 'Всё время']].map(([d, t]) => `<button class="chip ${b.days === d ? 'on' : ''}" data-act="bper" data-d="${d}">${t}</button>`).join('')}</div>` : '';
+  const stage = `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g, prog ? pr.heat : null)}</div></div>`;
+  if (prog) return `${topHead('Анатомия', 'Тело')}${modes}${per}${stage}
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Чем ярче мышца, тем больше работы по истории (учтены выполненные подходы; ориентир — около ${PROG_GOOD} подходов в неделю на мышцу). Не подсвечено — не прорабатывалась.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    ${b.g ? `<div class="card"><div class="sm"><b>${esc(BODY_NAMES[b.g] || b.g)}</b>: ${fmtSets(pr.base[b.g] || 0)} подх./нед</div></div>` : ''}
+    ${pr.n ? progressInfo(pr) : ''}`;
+  return `${topHead('Анатомия', 'Тело')}${modes}
     <div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>
     <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">Проведи пальцем вбок — тело повернётся. Нажми на мышцу — покажу, какие упражнения её качают.</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
     ${b.g ? muscleInfo(b.g) : '<div class="card"><div class="sm mut">Мышца не выбрана. Нажми на любую мышцу на теле.</div></div>'}`;
@@ -537,10 +552,11 @@ function render() {
 /* ---------- действия ---------- */
 const ACT = {
   muscle: (t) => { if (BT.moved) return; ui.body.g = ui.body.g === t.dataset.g ? null : t.dataset.g; render(); },
+  bmode: (t) => { ui.body.mode = t.dataset.m; ui.body.g = null; render(); },
+  bper: (t) => { ui.body.days = +t.dataset.d; render(); },
   bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
-  group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; render(); },   // выбор не сохраняется: при запуске всегда «3 раза», Push
   resume: () => { ui.inSession = true; render(); window.scrollTo(0, 0); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {
@@ -740,6 +756,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'daysel') { ui.day = e.target.value; ui.edit = false; ui.open = 0; render(); return; }
   if (e.target.id === 'p_start') {   // выбрана дата в календаре — показываем её как ДД.ММ.ГГГГ
     const v = $('#p_start_txt'), d = toDMY(e.target.value);
     v.firstChild.nodeValue = d || 'ДД.ММ.ГГГГ'; v.classList.toggle('ph', !d); return;
