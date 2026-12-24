@@ -229,10 +229,10 @@ function viewTrain() {
     const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
-      return `<div class="xcard">${bodyThumb(ex.m.concat(ex2.m), ex.m2.concat(ex2.m2))}<div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
+      return `<div class="xcard">${bodyThumb(ex.m.concat(ex2.m), ex.m2.concat(ex2.m2), (ex.m3 || []).concat(ex2.m3 || []))}<div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
         <div class="sws">${s.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${s2.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
     }
-    return `<div class="xcard">${bodyThumb(ex.m, ex.m2)}<div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
+    return `<div class="xcard">${bodyThumb(ex.m, ex.m2, ex.m3)}<div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
       ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
   }).join('');
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -289,8 +289,8 @@ function exCard(day, e, i) {
   const sg = suggest(e.exId, slot), unit = ex.unit || 'повт', off = e.sets.some(x => x.warm) ? 1 : 0;
   const rows = e.sets.map((s, k) => setRow(e, i, k, slot, s.warm ? '0' : k + 1 - off)).join('');
   return `<div class="ex">${head}<div class="ex-b">
-    <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}</div>
-    ${bodyFig(ex.m, ex.m2)}
+    <div>${ex.m.map(m => `<span class="tag p">${esc(m)}</span>`).join('')}${ex.m2.map(m => `<span class="tag s">${esc(m)}</span>`).join('')}${(ex.m3 || []).map(m => `<span class="tag w">${esc(m)}</span>`).join('')}</div>
+    ${bodyFig(ex.m, ex.m2, ex.m3)}
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
@@ -309,7 +309,7 @@ function ssCard(day, ses, i) {
     <div class="rl">${esc(exB.n)}</div>${setRow(B, i + 1, r, sb, 'Б')}</div>`).join('');
   return `<div class="ex ss">${head}<div class="ex-b">
     <div>${[...new Set(exA.m.concat(exB.m))].map(m => `<span class="tag p">${esc(m)}</span>`).join('')}</div>
-    ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2))}
+    ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2), (exA.m3 || []).concat(exB.m3 || []))}
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
     <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
@@ -407,7 +407,7 @@ const waterCard = () => weekCard('Вода', 'wtweeks', (d) => S.water[d] || 0, 
 function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
-    ${w.exercises.map(e => `<div class="hx">${EX[e.exId] ? bodyThumb(EX[e.exId].m, EX[e.exId].m2) : ''}<div class="grow"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div></div>`).join('')}
+    ${w.exercises.map(e => `<div class="hx">${EX[e.exId] ? bodyThumb(EX[e.exId].m, EX[e.exId].m2, EX[e.exId].m3) : ''}<div class="grow"><b class="sm">${esc(e.name)}</b><div class="sm mut">${e.sets.map(s => e.unit === 'сек' ? s.r + ' сек' : s.w ? s.w + '×' + s.r : s.r + ' повт').join(' · ')}</div></div></div>`).join('')}
     <div class="row" style="margin-top:6px"><button class="x sm acc" data-act="editWorkout" data-id="${esc(w.id)}">Изменить</button><button class="x sm" data-act="delWorkout" data-id="${esc(w.id)}">Удалить запись</button></div></details>`).join('');
   return `${topHead('Динамика', 'Прогресс')}
     <div class="card"><div class="g4"><div class="stat"><b>${cw || '—'}</b><span class="sm mut">кг сейчас</span></div><div class="stat"><b>${S.profile.goal || '—'}</b><span class="sm mut">цель</span></div><div class="stat"><b>${cw && S.profile.goal ? r1(S.profile.goal - cw) : '—'}</b><span class="sm mut">осталось</span></div><div class="stat"><b>${S.workouts.length}</b><span class="sm mut">тренировок</span></div></div>
@@ -427,7 +427,7 @@ function muscleInfo(g) {
   const head = !items.length ? `<div class="mnote bad">В справочнике упражнений нет упражнений на эту мышцу, и в ваших программах тоже.</div>`
     : !inProg.length ? `<div class="mnote bad">В ваших программах нет упражнения на эту мышцу. В справочнике они есть — список ниже.</div>`
     : `<div class="mnote ok">В ваших программах: ${inProg.length} ${inProg.length === 1 ? 'упражнение' : 'упражнения'}</div>`;
-  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b><div class="sm mut">${x.role === 'main' ? 'основная нагрузка' : 'помогает'}</div></div>
+  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b><div class="sm mut">${x.role === 'main' ? 'основная нагрузка' : x.role === 'help' ? 'помогает' : 'работает слабо'}</div></div>
     <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
   return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
 }

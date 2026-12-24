@@ -187,7 +187,7 @@ assert(await q.locator('#bstage .vf svg').count()===1&&await q.locator('.mh').co
 const tap=(g)=>q.evaluate((g)=>document.querySelector(`.vf [data-g=${g}], .vb [data-g=${g}]`).dispatchEvent(new MouseEvent('click',{bubbles:true})),g);
 await tap('CHEST');
 assert((await q.locator('.minfo h3').textContent())==='Грудь'&&(await q.locator('.minfo').textContent()).includes('Жим штанги лёжа')&&(await q.locator('.minfo .mt.on').first().textContent()).includes('Push'),'tap on chest: lists exercises and the program (Push) they are in');
-await tap('ABDUCTORS');
+await tap('ADDUCTORS');
 assert((await q.locator('.minfo').textContent()).includes('нет упражнений на эту мышцу'),'muscle with no exercises: the app says so');
 await tap('CHEST');
 await q.click('[data-act=bflip]');await q.waitForTimeout(900);
@@ -196,8 +196,11 @@ const bb=await q.locator('#bstage').boundingBox();await q.mouse.move(bb.x+bb.wid
 assert((await q.getAttribute('#bstage','data-v'))==='front','dragging sideways rotates the model (snaps to front/back)');
 assert(await q.evaluate(()=>{const f=bodyExercises('TRICEPS').map(x=>x.id);return f.includes('pushdown')&&bodyPrograms('pushdown').some(p=>p.title==='Push'&&p.def)&&bodyPrograms('hammer').length===0&&bodyPrograms('hyper').some(p=>p.title==='Pull'&&!p.def)}),'exercise→program lookup: default, replacement option, and "not in programs"');
 await q.close()}
-// тяги к поясу/груди: подсвечивается и средняя/нижняя трапеция (с градиентом), а не только круглые зоны у лопаток
-assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.cable_row.m,EX.cable_row.m2);const ids=[...d.querySelectorAll('.bp path')].map(x=>x.getAttribute('fill')||'');return BODY_MAP['Середина спины'].includes('TRAPEZIUS^L')&&ids.some(f=>/TRAPEZIUS/.test(f))}),'rows: mid/lower trapezius is highlighted (gradient), not only the scapula zones');
+// три уровня подсветки: основная (ярко), помогает (средне), слабо (едва); тяги — средняя трапеция основная, верхняя только слабо; верх трапеции ни в одном упражнении не основная
+assert(await p.evaluate(()=>{const f=(id)=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX[id].m,EX[id].m2,EX[id].m3);return d};const r=f('cable_row'),b=f('bb_bench');const up=bodyExercises('TRAPEZIUS_UP');return BODY_MAP['Середина спины'].includes('TRAPEZIUS_MID')&&r.querySelectorAll('.bw path').length>0&&b.querySelectorAll('.bw path').length===0&&up.length>0&&up.every(x=>x.role!=='main')&&up.some(x=>x.role==='weak')&&up.some(x=>x.role==='help')}),'rows: middle trapezius is primary, upper trapezius only weak; no exercise targets the upper trapezius as primary');
+// частичная подсветка: у работающей части полная яркость, затухание — быстро (верх груди: плато, затем спад до нуля)
+assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.inc_db.m,EX.inc_db.m2,EX.inc_db.m3);const g=d.querySelector('radialGradient[id*=CHEST]');if(!g)return false;const s=[...g.querySelectorAll('stop')].map(x=>[+x.getAttribute('offset'),+x.getAttribute('stop-opacity')]);return s[0][1]===1&&s.some(x=>x[0]>=.5&&x[1]===1)&&s[s.length-1][1]===0}),'partial highlight (upper chest): full brightness plateau, then a quick fade to zero');
+assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyFig(EX.crunch_b.m,EX.crunch_b.m2,EX.crunch_b.m3);const g=d.querySelector('linearGradient[id*=CORE]');if(!g)return false;const s=[...g.querySelectorAll('stop')].map(x=>+x.getAttribute('stop-opacity'));return g.getAttribute('y1')<g.getAttribute('y2')&&s[0]===1&&s[s.length-1]===0}),'bench crunch: upper abs bright, fades downward');
 // превью в списке: вид выбирается по тому, где мышца видна лучше (трицепс — сзади, грудь и бицепс — спереди, широчайшие — сзади)
 assert(await p.evaluate(()=>{const v=(id)=>{const d=document.createElement('div');d.innerHTML=bodyThumb(EX[id].m,EX[id].m2);return d.querySelector('svg[viewBox]').getAttribute('aria-label')};return v('pushdown')==='Вид сзади'&&v('oh_ext')==='Вид сзади'&&v('lat_pd')==='Вид сзади'&&v('bb_bench')==='Вид спереди'&&v('db_curl')==='Вид спереди'&&v('squat')==='Вид спереди'&&v('hamstring_dummy_ok'.replace('hamstring_dummy_ok','rdl_bb'))==='Вид сзади'}),'list preview picks the view where the muscle is best visible (triceps from behind)');
 // скорость картинок: превью берут маленькие файлы, серый вид запечён в картинки (без SVG-фильтра), картинки подгружаются заранее
