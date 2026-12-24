@@ -96,6 +96,11 @@ function bodyFig(prim, sec, weak) {
 function bodyThumb(prim, sec, weak) {
   const {P, S, W, all} = bodyGroups(prim, sec, weak);
   if (!all.length) return '';
+  return bodyThumbSets(P, S, W);
+}
+// то же для одной зоны модели (id зоны, например 'LATS'): превью мышцы в списках «Мой прогресс»
+const bodyZoneThumb = (g) => bodyThumbSets(new Set([g]), new Set(), new Set());
+function bodyThumbSets(P, S, W) {
   // вид, где работающие мышцы видны лучше всего: по площади их зон (основные весят больше помощников); при равенстве — спереди
   const area = (k) => [...P, ...S].reduce((t, g) => t + ((BODY_DATA[k].pbox[bodyBase(g)] || []).reduce((q, [x0, y0, x1, y1]) => q + (x1 - x0) * (y1 - y0), 0)) * (P.has(g) ? 1 : .05) * (k === 'back' && bodyBase(g) === 'CALVES' ? 2 : 1), 0);   // икры красивее и понятнее сзади
   const k = area('back') > area('front') * 1.4 ? 'back' : 'front', box = BODY_DATA[k].box;
