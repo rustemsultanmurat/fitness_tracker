@@ -455,9 +455,9 @@ const fmtSets = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 function progressInfo(pr) {
   const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => ({g, v: pr.base[g] || 0}));
   const good = list.filter((x) => x.v >= PROG_GOOD).sort((x, y) => y.v - x.v), mid = list.filter((x) => x.v > 0 && x.v < PROG_GOOD).sort((x, y) => y.v - x.v), none = list.filter((x) => !x.v);
-  const row = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${fmtSets(x.v)} подх./нед</span></div></div>`;
+  const row = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${fmtSets(x.v)} подх./нед</span></div></div>`;
   const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
-  const noneRow = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
+  const noneRow = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
   const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывается.' : 'Пока нет.'}</div>`}</div>`;
   return sec('Лучше всего прорабатываются', 'ok', good, row) + sec('Прорабатываются слабее', 'ok', mid, row) + sec('Не прорабатываются', 'bad', none, noneRow);
 }
