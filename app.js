@@ -53,6 +53,7 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   const dateOk = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const n0 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  S.theme = S.theme === 'light' ? 'light' : 'dark';   // оформление: тёмное (по умолчанию) или светлое
   delete S.group;   // раньше был выбор «3 / 4 раза в неделю»: теперь программы выбираются из одного списка
   // профиль: только известные поля нужных типов
   const pr = isObj(S.profile) ? S.profile : {}, pn = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
@@ -77,6 +78,9 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
   if (S.session) S.session.start = n0(S.session.start) || Date.now();
 })();
 
+// оформление: тема хранится в S.theme; ставим атрибут на <html> и цвет строки состояния браузера
+const applyTheme = () => { const l = S.theme === 'light'; document.documentElement.toggleAttribute('data-theme', false); if (l) document.documentElement.setAttribute('data-theme', 'light'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', l ? '#f2f2f5' : '#0b0b0c'); };
+applyTheme();
 const save = () => { S.savedAt = Date.now(); Store.save(S); Cloud.schedule(() => S, () => { if (ui.tab === 'me') render(); }); };
 // облако: забрать более свежую версию (например, с другого устройства) или отправить свою
 let pendingRemote = null;
@@ -518,6 +522,7 @@ function viewMe() {
   const p = S.profile;
   const f = (id, l, v, t = 'number', st = '') => `<div><label>${l}</label><input id="p_${id}" type="${t}" ${t === 'text' ? 'inputmode="text" autocapitalize="words" autocomplete="off" maxlength="40"' : `inputmode="decimal" step="${st || 'any'}"`} value="${v == null ? '' : esc(v)}"></div>`;
   return `${topHead('Настройки', 'Профиль')}
+    <div class="card"><h3>Оформление</h3><div class="sm mut">Тёмная или светлая тема приложения</div><div class="themes"><button class="chip ${S.theme === 'light' ? '' : 'on'}" data-act="theme" data-t="dark">Тёмная</button><button class="chip ${S.theme === 'light' ? 'on' : ''}" data-act="theme" data-t="light">Светлая</button></div></div>
     <div class="card">${f('name', 'Имя', p.name, 'text')}
       <div class="g2"><div><label>Пол</label><select id="p_sex"><option value="">Не выбран</option><option value="m"${p.sex === 'm' ? ' selected' : ''}>Мужской</option><option value="f"${p.sex === 'f' ? ' selected' : ''}>Женский</option></select></div>${f('age', 'Возраст, лет', p.age)}</div>
       <div class="g2">${f('weight', 'Стартовый вес, кг', p.weight)}<div><label>Дата стартового веса</label><div class="datef"><div class="datev${p.weight ? '' : ' ph'}" id="p_start_txt">${p.weight ? esc(toDMY(p.start)) : 'ДД.ММ.ГГГГ'}<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><input type="date" id="p_start" max="${today0}" value="${p.weight ? esc(p.start) : ''}" aria-label="Дата стартового веса"></div></div></div>
@@ -566,6 +571,7 @@ const ACT = {
     render();
   },
   start: () => startSession(),
+  theme: (t) => { S.theme = t.dataset.t === 'light' ? 'light' : 'dark'; applyTheme(); save(); render(); },
   edit: () => { ui.edit = !ui.edit; render(); },
   // в идущей тренировке: ещё один рабочий подход (у суперсета — ещё один круг сразу у обоих упражнений); вес — как в последнем подходе
   addset: (t) => {
