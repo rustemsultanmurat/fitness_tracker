@@ -688,6 +688,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 window.addEventListener('online', () => cloudSync());
 
 if (SHOW_FOOD) $('#tabFood').hidden = false;
+// заранее подгружаем и «распаковываем» картинки тела, чтобы схемы мышц появлялись сразу, а не с задержкой
+const bodyPreload = ['body-front-s', 'body-back-s', 'body-front', 'body-back'].map((n) => { const i = new Image(); i.src = `img/${n}.webp`; if (i.decode) i.decode().catch(() => {}); return i; });
 render();
 cloudSync();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
