@@ -118,9 +118,12 @@ const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние де
   CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
   HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
-function bodyStage(sel, heat) {
-  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = heat ? heat.P : new Set(sel ? [sel] : []), S = heat ? heat.S : new Set(), W = heat ? heat.W : new Set(), H = heat ? heat.H : [];
-  return `<div class="vf">${bodyView('front', id, vb, P, S, 6, true, false, W, H)}</div><div class="vb">${bodyView('back', id, vb, P, S, 6, true, false, W, H)}</div>`;
+function bodyStage(sel, heat) {   // heat — {front, back}: подсветка «Мой прогресс» для каждого вида отдельно
+  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', one = (k) => {
+    const h = heat ? heat[k] : null, P = h ? h.P : new Set(sel ? [sel] : []), S = h ? h.S : new Set(), W = h ? h.W : new Set(), H = h ? h.H : [];
+    return bodyView(k, id, vb, P, S, 6, true, false, W, H);
+  };
+  return `<div class="vf">${one('front')}</div><div class="vb">${one('back')}</div>`;
 }
 // какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
 function bodyExercises(g) {
@@ -149,15 +152,26 @@ function bodyProgress(workouts, days, todayStr) {
       if (!(k !== 'main' && z.main[e.exId]) && !(k === 'main' && z.help[e.exId])) t[e.exId] = (t[e.exId] || 0) + e.sets.length;
     }));
   }));
-  const base = {}, heat = {P: new Set(), S: new Set(), W: new Set(), H: []};
+  const base = {};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
-  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main)), buckets = new Map(), STEPS = 8;   // яркость «основной» нагрузки — 8 ступеней по числу подходов относительно самой нагруженной мышцы
-  Object.keys(raw).forEach((g) => {
-    const r = raw[g], lv = r.main ? Math.max(1, Math.ceil(r.main / maxMain * STEPS - 1e-9)) : 0;
-    if (lv === STEPS) heat.P.add(g);
-    else { const op = lv ? Math.round((.24 + (lv - 1) * (.66 / (STEPS - 2))) * 100) / 100 : r.help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
+  // Яркость — по месту в рейтинге ОТДЕЛЬНО для каждого вида (спереди / сзади): больше всего подходов среди видимых с этой стороны мышц — 1-й уровень,
+  // следующее по величине число подходов — 2-й и т.д. (одинаковое число — один уровень). Часть мышцы (верх груди…) считается вместе с целой зоной.
+  // Мышцы, работавшие только как помощники, тусклее самого слабого уровня «основных».
+  const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
+  const ladder = (rank) => Math.max(.2, Math.round(.8 * Math.pow(.82, rank - 2) * 100) / 100);   // 2-й уровень .8, 3-й .66, 4-й .54 …
+  const views = {};
+  ['front', 'back'].forEach((k) => {
+    const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
+    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, buckets = new Map();
+    const ranks = [...new Set(keys.map(val).filter((v) => v > 0))].sort((p, q) => q - p);
+    keys.forEach((g) => {
+      const v = val(g), rank = v ? ranks.indexOf(v) + 1 : 0;
+      if (rank === 1) heat.P.add(g);
+      else { const op = rank ? ladder(rank) : raw[g].help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+    });
+    buckets.forEach((set, op) => heat.H.push({set, op}));
+    views[k] = {heat, zones};
   });
-  buckets.forEach((set, op) => heat.H.push({set, op}));
-  const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
-  return {heat, base, by, maxMain, n: inRange.length, zones};
+  return {views, base, by, maxMain, n: inRange.length};
 }
