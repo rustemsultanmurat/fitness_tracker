@@ -165,6 +165,29 @@ assert(await p.evaluate(()=>{const o=(id,sg)=>lastText(sg||{last:null},EX[id]);r
 assert(await p.evaluate(()=>{const w=newSets('p3',0,'bb_bench').find(s=>s.warm);const w2=newSets('p3',0,'db_bench').find(s=>s.warm);return w.w===20&&w2.w!==20&&DAYS.p3.slots.length===6&&!DAYS.p3.slots.some(s=>s.opts.includes('db_ohp')||s.opts.includes('bb_ohp'))&&DAYS.u1.slots.some(s=>s.opts.includes('db_ohp'))}),'Push: warm-up bench set defaults to 20 kg (editable); no seated press left in Push (5 cards), the exercises stay in the data');
 // Pull: горизонтальная тяга по умолчанию — блок; в заменах только тяги (гиперэкстензия — в каталоге, не в замене тяги)
 assert(await p.evaluate(()=>{const s=DAYS.pl3.slots[1];return exOf('pl3',1)==='cable_row'&&slotOpts(s).includes('cs_row')&&slotOpts(s).includes('bb_row')&&!slotOpts(s).includes('hyper')&&EX.hyper.m[0]==='Разгибатели спины'}),'Pull: horizontal row slot swaps only between rows (cable/chest-supported/barbell…), hyperextension is not a row swap');
+// программа: добавить упражнение в конец, переставить, убрать, вернуть стандартную; во время тренировки менять нельзя
+await p.evaluate(()=>{ui.tab='train';ui.day='p3';ui.edit=false;render()});
+await p.click('[data-act=add]');await p.click('[data-act=addcat][data-c=traps]');await p.click('[data-act=addex][data-id=shrug_db]');
+assert(await p.evaluate(()=>slotsOf('p3').length===7&&exOf('p3',6)==='shrug_db'&&slotsOf('p3')[6].reps[0]===10&&DAYS.p3.slots.length===6&&document.querySelectorAll('.goal .plan .xcard').length===6&&/Шраги/.test(document.querySelector('.goal .plan').textContent)),'add exercise: appended after the 5 base cards (superset counts as one), default program untouched');
+await p.click('[data-act=edit]');
+await p.evaluate(()=>{document.querySelectorAll('.ectl')[5].querySelector('[data-act=mv][data-d="-1"]').click()});
+assert(await p.evaluate(()=>exOf('p3',4)==='shrug_db'&&slotsOf('p3')[5].ss==='a'&&slotsOf('p3')[6].ss==='b'&&exOf('p3',5)==='plank'&&exOf('p3',6)==='crunch_b'),'reorder: moving the new exercise above the superset keeps the superset pair together');
+await p.evaluate(()=>{document.querySelectorAll('.ectl')[0].querySelector('[data-act=mv][data-d="-1"]').disabled});
+await p.evaluate(()=>{document.querySelectorAll('.ectl')[5].querySelector('[data-act=del]').click()});
+assert(await p.evaluate(()=>slotsOf('p3').length===5&&exOf('p3',4)==='shrug_db'&&!slotsOf('p3').some(s=>s.ss)),'delete: a superset is removed as a pair');
+await p.evaluate(()=>{slotsOf('p3')[0].ch='db_bench'});
+assert(await p.evaluate(()=>exOf('p3',0)==='db_bench'),'custom program remembers the chosen swap variant');
+await p.evaluate(()=>{ACT.resetplan()});await p.click('[data-act=resetok]');
+assert(await p.evaluate(()=>!S.plans.p3&&slotsOf('p3').length===6&&exOf('p3',0)==='bb_bench'),'reset returns the standard 5-exercise Push');
+await p.evaluate(()=>{ui.edit=false;render()});
+await p.evaluate(()=>{ACT.addex({dataset:{id:'face_pull'}})});await p.reload();await p.waitForTimeout(600);
+assert(await p.evaluate(()=>slotsOf('p3').length===7&&exOf('p3',6)==='face_pull'),'custom program survives a restart');
+await p.evaluate(()=>{ACT.resetok()});
+// нельзя менять программу, пока идёт тренировка
+await p.evaluate(()=>{startSession();ui.inSession=false;render()});
+await p.evaluate(()=>{ACT.addex({dataset:{id:'shrug_db'}})});
+assert(await p.evaluate(()=>slotsOf('p3').length===6&&!S.plans.p3),'program cannot be edited while a workout is running');
+await p.evaluate(()=>{S.session=null;save();render()});
 // каталог и замены: каждое упражнение лежит хотя бы в одной группе; у каждого слота программы есть группа; у бицепса, груди и спины богатый выбор замен
 assert(await p.evaluate(()=>{const inPool=new Set(Object.values(POOLS).flat());const all=Object.keys(EX).every(id=>inPool.has(id));const slots=Object.values(DAYS).flatMap(d=>d.slots).every(s=>POOLS[s.pool]&&s.opts.every(o=>EX[o]));const sl=(d,i)=>slotOpts(DAYS[d].slots[i]).length;const m3=(id)=>EX[id]&&EX[id].n&&EX[id].tip&&EX[id].m.length;return all&&slots&&Object.values(POOLS).flat().every(m3)&&sl('pl3',3)>=8&&sl('p3',0)>=10&&sl('pl3',0)>=6&&sl('pl3',1)>=6&&sl('p3',3)>=6&&exOf('pl3',3)==='bb_curl'&&exOf('p3',0)==='bb_bench'&&slotOpts(DAYS.pl3.slots[3]).slice(0,2).join()==='bb_curl,db_curl'}),'every exercise belongs to a swap group; biceps/chest/back/triceps slots offer many swaps, defaults first');
 assert(await p.evaluate(()=>{const e=(id)=>EX[id];return e('face_pull').m[0]==='Задние дельты'&&e('shrug_db').m[0]==='Трапеции'&&e('hip_thrust').m[0]==='Ягодицы'&&e('add_mach').m[0]==='Приводящие мышцы'&&e('deadlift').m.includes('Разгибатели спины')&&e('spider_curl').m[0]==='Бицепс (короткая головка)'&&e('cable_fly_low').m[0]==='Верх груди'&&e('cable_fly_high').m[0]==='Низ груди'&&Object.keys(EX).length>=90}),'new exercises added: upper traps (shrugs), face pull, glutes, adductors, deadlift, biceps heads, chest fly angles');

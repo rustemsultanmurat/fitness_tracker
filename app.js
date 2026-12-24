@@ -15,7 +15,7 @@ const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return i
 const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const IC = {check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
   drop:'<path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z"/>', plus:'<path d="M12 5v14M5 12h14"/>', chev:'<path d="M6 9l6 6 6-6"/>', left:'<path d="M15 6l-6 6 6 6"/>', right:'<path d="M9 6l6 6-6 6"/>',
-  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', play:'<path d="M7 4.5v15l12-7.5z"/>', swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>'};
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', play:'<path d="M7 4.5v15l12-7.5z"/>', swap:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>', up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>'};
 const ic = (n, s) => `<svg class="ic" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n]}</svg>`;
 const topHead = (eyebrow, title) => `<div class="top"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -30,8 +30,22 @@ const today0 = ymd();
 const DEFAULT_PROFILE = {name: '', sex: '', age: null, weight: null, goal: null, months: null, start: today0};   // всё пустое: пользователь вписывает сам
 const S = Object.assign({
   v: 1, profile: DEFAULT_PROFILE,
-  choices: {}, session: null, workouts: [], meals: {}, water: {}, weights: [], lastBackup: null
+  choices: {}, plans: {}, session: null, workouts: [], meals: {}, water: {}, weights: [], lastBackup: null
 }, Store.load() || {});
+// программа дня: если пользователь менял состав (добавлял, убирал, переставлял) — его список из S.plans, иначе стандартный из DAYS
+const slotsOf = (dayId) => (Array.isArray(S.plans[dayId]) && S.plans[dayId]) || DAYS[dayId].slots;
+const dayOf = (dayId) => Object.assign({}, DAYS[dayId], {slots: slotsOf(dayId)});
+// проверка собственных программ из сохранённых данных/облака: оставляем только правильные; всё лишнее — откат к стандартной программе дня
+function sanitizePlans(isObj) {
+  Object.keys(S.plans).forEach((d) => {
+    const pl = S.plans[d];
+    const ok = DAYS[d] && Array.isArray(pl) && pl.length > 0 && pl.length <= 30 && pl.every((s, i) => isObj(s) && typeof s.g === 'string' && Number.isInteger(s.sets) && s.sets > 0 && s.sets < 11
+      && Array.isArray(s.reps) && s.reps.length === 2 && s.reps.every((n) => typeof n === 'number' && isFinite(n) && n > 0 && n < 1000) && Array.isArray(s.opts) && s.opts.length > 0 && s.opts.every((id) => EX[id])
+      && (s.ss === undefined || (s.ss === 'a' && isObj(pl[i + 1]) && pl[i + 1].ss === 'b') || (s.ss === 'b' && isObj(pl[i - 1]) && pl[i - 1].ss === 'a')) && (s.ss !== 'a' || (pl[i + 1] && pl[i + 1].ss === 'b')));
+    if (!ok) return void delete S.plans[d];
+    pl.forEach((s) => { s.id = String(s.id == null ? uid() : s.id).slice(0, 20); s.g = s.g.slice(0, 80); if (!POOLS[s.pool]) s.pool = ''; s.ch = EX[s.ch] ? s.ch : s.opts[0]; });
+  });
+}
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
 delete S.food; delete S.recents;   // старый учёт калорий и продуктов убран: теперь только счётчики приёмов пищи
 // Проверка данных при загрузке: из облака, из файла-копии или от старых версий может прийти что-то неожиданное — не даём приложению упасть
@@ -50,13 +64,14 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
         sets: e.sets.filter(isObj).map(x => ({w: n0(x.w), r: n0(x.r), max: n0(x.max)}))}))}))
     .sort((a, b) => b.start - a.start);   // новые сверху: от этого зависит «прошлый раз»
   S.weights = (Array.isArray(S.weights) ? S.weights : []).filter(x => isObj(x) && dateOk(x.d) && isFinite(parseFloat(x.w))).map(x => ({d: x.d, w: parseFloat(x.w)}));
-  ['meals', 'water', 'choices'].forEach(k => { if (!isObj(S[k])) S[k] = {}; });
+  ['meals', 'water', 'choices', 'plans'].forEach(k => { if (!isObj(S[k])) S[k] = {}; });
+  sanitizePlans(isObj);
   Object.keys(S.water).forEach(d => { const n = parseFloat(S.water[d]); if (!dateOk(d) || !isFinite(n) || n < 0) delete S.water[d]; else S.water[d] = n; });
   Object.keys(S.meals).forEach(d => {
     if (!dateOk(d) || !isObj(S.meals[d])) return void delete S.meals[d];
     const m = {}; MEALS.forEach(([id]) => { const n = parseFloat(S.meals[d][id]); if (isFinite(n) && n > 0) m[id] = Math.floor(n); }); S.meals[d] = m;
   });
-  const ses = S.session, day = ses && DAYS[ses.dayId];
+  const ses = S.session, day = ses && DAYS[ses.dayId] && {slots: slotsOf(ses.dayId)};
   if (ses && !(isObj(ses) && day && Array.isArray(ses.ex) && ses.ex.length === day.slots.length && ses.ex.every(e => isObj(e) && EX[e.exId] && Array.isArray(e.sets) && e.sets.length && e.sets.every(isObj)))) S.session = null;
   if (S.session && !Array.isArray(S.session.warm)) S.session.warm = [false, false];
   if (S.session) S.session.start = n0(S.session.start) || Date.now();
@@ -100,7 +115,7 @@ function openSheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="she
 function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; ui.add = null; }
 
 /* ---------- тренировки: логика ---------- */
-const exOf = (dayId, i) => { const o = slotOpts(DAYS[dayId].slots[i]), c = S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
+const exOf = (dayId, i) => { const s = slotsOf(dayId)[i], o = slotOpts(s), c = Array.isArray(S.plans[dayId]) ? s.ch : S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
 function lastPerf(exId) {
   for (const w of S.workouts) { const e = w.exercises.find(x => x.exId === exId); if (e && e.sets.length) return e; }
   return null;
@@ -116,7 +131,7 @@ function suggest(exId, slot) {
   return {w: hitTop ? maxW + inc : maxW, up: hitTop, last};
 }
 function newSets(dayId, i, exId) {
-  const slot = DAYS[dayId].slots[i], sg = suggest(exId, slot), ex = EX[exId];
+  const slot = slotsOf(dayId)[i], sg = suggest(exId, slot), ex = EX[exId];
   const work = Array.from({length: slot.sets}, () => ({w: sg.w || '', r: slot.reps[1], done: false}));
   if (i !== 0) return work;
   // нулевой (разминочный) подход первого упражнения: лёгкий вес — примерно половина рабочего (или пусто, если веса ещё нет)
@@ -125,7 +140,7 @@ function newSets(dayId, i, exId) {
   return [{warm: true, w: ww, r: noKg(ex) ? slot.reps[1] : 10, done: false}].concat(work);
 }
 function startSession() {
-  const day = DAYS[ui.day];
+  const day = dayOf(ui.day);
   S.session = {id: uid(), dayId: ui.day, start: Date.now(), warm: [false, false],
     ex: day.slots.map((s, i) => { const exId = exOf(ui.day, i); return {exId, sets: newSets(ui.day, i, exId)}; })};
   ui.open = 0; ui.inSession = true; save(); render();
@@ -137,7 +152,7 @@ function sessionStats(ses) {
 }
 function finishSession() {
   const ses = S.session; if (!ses) return;
-  const day = DAYS[ses.dayId];
+  const day = dayOf(ses.dayId);
   const exs = ses.ex.map((e, i) => ({exId: e.exId, name: EX[e.exId].n, unit: EX[e.exId].unit || 'повт',
     sets: e.sets.filter(s => s.done && !s.warm).map(s => ({w: num(s.w), r: num(s.r), max: day.slots[i].reps[1]}))})).filter(e => e.sets.length);
   const st = sessionStats(ses);
@@ -215,15 +230,17 @@ function resumeCard() {
     <div class="grow"><h3>Идёт тренировка</h3><div class="sm mut">${esc(DAYS[ses.dayId].title)} · с ${t} · ${st.sets} из ${st.total} подходов</div></div></div>
     <div class="row"><button class="btn-p grow" data-act="resume">Продолжить</button><button class="btn-d" data-act="cancel">Отменить</button></div></div>`;
 }
+// «единицы» программы: одиночное упражнение или суперсет (пара А + Б) — двигаются и убираются вместе
+const planUnits = (slots) => { const u = []; for (let i = 0; i < slots.length; i++) { u.push({s: i, n: slots[i].ss === 'a' ? 2 : 1}); if (slots[i].ss === 'a') i++; } return u; };
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
-  const day = DAYS[ui.day];
+  const day = dayOf(ui.day);
   const grp = S.group || '3';
   const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
   const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
-  const slots = day.slots.map((s, i) => {
+  const card = (s, i) => {
     if (s.ss === 'b') return '';
     num++;
     const exId = exOf(ui.day, i), ex = EX[exId], multi = slotOpts(s).length > 1;
@@ -234,7 +251,11 @@ function viewTrain() {
     }
     return `<div class="xcard">${bodyThumb(ex.m, ex.m2, ex.m3)}<div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
       ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
-  }).join('');
+  };
+  const units = planUnits(day.slots);
+  const ctl = (i) => { const u = units.findIndex(x => x.s === i); return `<div class="ectl"><button class="eb" data-act="mv" data-i="${i}" data-d="-1" aria-label="Выше" ${u === 0 ? 'disabled' : ''}>${ic('up', 18)}</button><button class="eb" data-act="mv" data-i="${i}" data-d="1" aria-label="Ниже" ${u === units.length - 1 ? 'disabled' : ''}>${ic('down', 18)}</button><button class="eb del" data-act="del" data-i="${i}">${ic('x', 14)} Убрать</button></div>`; };
+  const slots = day.slots.map((s, i) => { const h = card(s, i); return h && ui.edit ? h + ctl(i) : h; }).join('');
+  const custom = Array.isArray(S.plans[ui.day]);
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
@@ -243,11 +264,13 @@ function viewTrain() {
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
-      <div class="plan">${slots}</div></div>
+      <div class="plan">${slots}</div>
+      <div class="planact"><button class="btn-p btn-s" data-act="add">${ic('plus', 15)} Добавить упражнение</button><button class="btn-g btn-s" data-act="edit">${ui.edit ? 'Готово' : 'Порядок и удаление'}</button></div>
+      ${custom ? '<button class="linkb" data-act="resetplan">Вернуть стандартную программу</button>' : ''}</div>
     <details class="card rules"><summary>Общие правила${ic('chev', 18)}</summary>${RULES.map(r => `<p><b>${r[0]}.</b> ${r[1]}</p>`).join('')}</details>`;
 }
 function viewSession() {
-  const ses = S.session, day = DAYS[ses.dayId], st = sessionStats(ses);
+  const ses = S.session, day = dayOf(ses.dayId), st = sessionStats(ses);
   const warm = ['5 мин лёгкого кардио', 'Суставная разминка'];
   const cards = ses.ex.map((e, i) => { const ss = day.slots[i].ss; return ss === 'b' ? '' : ss === 'a' ? ssCard(day, ses, i) : exCard(day, e, i); }).join('');
   const pct = st.total ? st.sets / st.total * 100 : 0;
@@ -527,18 +550,45 @@ const ACT = {
     render();
   },
   start: () => startSession(),
+  edit: () => { ui.edit = !ui.edit; render(); },
+  mv: (t) => {
+    if (!planGuard()) return;
+    const pl = ensurePlan(ui.day), u = planUnits(pl), k = u.findIndex(x => x.s === +t.dataset.i), j = k + +t.dataset.d;
+    if (k < 0 || j < 0 || j >= u.length) return;
+    const parts = u.map(x => pl.slice(x.s, x.s + x.n)); [parts[k], parts[j]] = [parts[j], parts[k]];
+    S.plans[ui.day] = parts.flat(); save(); render();
+  },
+  del: (t) => {
+    if (!planGuard()) return;
+    const pl = ensurePlan(ui.day), u = planUnits(pl), x = u.find(y => y.s === +t.dataset.i);
+    if (!x) return;
+    if (u.length < 2) return toast('В тренировке должно остаться хотя бы одно упражнение');
+    pl.splice(x.s, x.n); save(); render();
+  },
+  add: () => { if (planGuard()) addSheet(); },
+  addcat: (t) => addSheet(t.dataset.c),
+  addex: (t) => {
+    if (!planGuard() || !EX[t.dataset.id]) return;
+    const id = t.dataset.id, ex = EX[id], pool = Object.keys(POOLS).find(k => POOLS[k].includes(id)) || '', pl = ensurePlan(ui.day);
+    pl.push({id: uid(), g: POOL_TITLE[pool] || 'Дополнительно', sets: 3, reps: ex.unit ? [30, 60] : ex.t === 'c' ? [8, 12] : [10, 15], opts: [id], pool, ch: id});
+    save(); closeSheet(); render(); toast('Добавлено в конец: ' + ex.n);
+  },
+  resetplan: () => openSheet(`<h3>Вернуть стандартную программу?</h3><div class="sm mut">Добавленные, убранные и переставленные упражнения этого дня сбросятся. История тренировок не изменится.</div>
+    <div class="row" style="margin-top:16px"><button class="btn-p grow" data-act="resetok">Вернуть</button><button class="btn-d" data-act="closesheet">Отмена</button></div>`),
+  resetok: () => { if (!planGuard()) return; delete S.plans[ui.day]; ui.edit = false; save(); closeSheet(); render(); },
+  closesheet: () => closeSheet(),
   open: (t) => { ui.open = ui.open === +t.dataset.i ? -1 : +t.dataset.i; render(); },
   pick: (t) => pickSheet(+t.dataset.i, false),
   swap: (t) => pickSheet(+t.dataset.i, true),
   choose: (t) => {
     const i = +t.dataset.i, id = t.dataset.id, inS = t.dataset.s === '1' && S.session, dayId = inS ? S.session.dayId : ui.day;
-    if (!slotOpts(DAYS[dayId].slots[i]).includes(id)) return;
-    S.choices[dayId + '.' + i] = id;
+    if (!slotOpts(slotsOf(dayId)[i]).includes(id)) return;
+    if (Array.isArray(S.plans[dayId])) S.plans[dayId][i].ch = id; else S.choices[dayId + '.' + i] = id;
     if (inS) { S.session.ex[i] = {exId: id, sets: newSets(dayId, i, id)}; }   // меняем идущую тренировку только если замена нажата в ней
     save(); closeSheet(); render();
   },
   done: (t) => {
-    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k], slots = DAYS[ses.dayId].slots, ss = slots[i].ss;
+    const ses = S.session, i = +t.dataset.i, k = +t.dataset.k, e = ses.ex[i], s = e.sets[k], slots = slotsOf(ses.dayId), ss = slots[i].ss;
     const wk = (x) => x.sets.filter(y => !y.warm);   // рабочие подходы (разминочный не считается)
     s.done = !s.done; save();
     if (!s.done) { render(); return; }
@@ -655,8 +705,22 @@ const ACT = {
   cloudLogout: () => { Cloud.logout(); ui.tab = 'train'; ui.inSession = false; render(); window.scrollTo(0, 0); },
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
+const planGuard = () => { if (S.session) { toast('Сначала заверши или отмени идущую тренировку'); return false; } return true; };
+// первый раз меняя день, копируем стандартную программу в S.plans (с текущим выбором упражнений), дальше правим копию
+function ensurePlan(dayId) {
+  if (!Array.isArray(S.plans[dayId])) S.plans[dayId] = DAYS[dayId].slots.map((s, i) => ({id: 's' + i, g: s.g, sets: s.sets, reps: s.reps.slice(), opts: s.opts.slice(), pool: s.pool || '', ss: s.ss, ch: exOf(dayId, i)}));
+  return S.plans[dayId];
+}
+// окно «Добавить упражнение»: сначала группы мышц, потом упражнения группы
+function addSheet(cat) {
+  const inPlan = new Set(slotsOf(ui.day).map((s, i) => exOf(ui.day, i)));
+  if (!cat || !POOLS[cat]) return openSheet(`<h3>Добавить упражнение</h3><div class="sm mut">Оно встанет в конец тренировки; потом его можно переставить</div>`
+    + Object.keys(POOLS).map(k => `<button class="opt" data-act="addcat" data-c="${k}"><span class="grow"><b>${esc(POOL_TITLE[k])}</b><div class="sm mut">${POOLS[k].length} упр.</div></span>${ic('right', 18)}</button>`).join(''));
+  openSheet(`<button class="linkb" data-act="add" style="margin:0 0 6px">${ic('left', 14)} Все группы</button><h3>${esc(POOL_TITLE[cat])}</h3>`
+    + POOLS[cat].map(id => `<button class="opt" data-act="addex" data-id="${id}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${esc(EX[id].m.join(', '))}${inPlan.has(id) ? ' · уже в тренировке' : ''}</div></span>${ic('plus', 18)}</button>`).join(''));
+}
 function pickSheet(i, inSession) {
-  const dayId = inSession ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
+  const dayId = inSession ? S.session.dayId : ui.day, slot = slotsOf(dayId)[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
   openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slotOpts(slot).map((id, n) => (n === slot.opts.length && n ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё варианты</div>' : '') + `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
