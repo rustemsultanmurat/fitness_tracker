@@ -317,7 +317,7 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    ${slotOpts(slot).length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
+    <div class="row wrap" style="margin-top:10px;justify-content:flex-end"><button class="btn-s btn-g" data-act="addset" data-i="${i}">${ic('plus', 14)} Добавить подход</button>${slotOpts(slot).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button>` : ''}</div></div></div>`;
 }
 // суперсет: два упражнения идут по кругу — подход A, сразу подход B, затем отдых (1 мин); после последнего круга — 2 мин
 function ssCard(day, ses, i) {
@@ -335,7 +335,7 @@ function ssCard(day, ses, i) {
     ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2), (exA.m3 || []).concat(exB.m3 || []))}
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
-    <div class="row wrap" style="margin-top:8px">${slotOpts(sa).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${slotOpts(sb).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
+    <div class="row wrap" style="margin-top:8px"><button class="btn-s btn-g" data-act="addset" data-i="${i}">${ic('plus', 14)} Добавить подход</button>${slotOpts(sa).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${slotOpts(sb).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
 }
 
 /* ---------- вкладка «Питание» ---------- */
@@ -551,6 +551,13 @@ const ACT = {
   },
   start: () => startSession(),
   edit: () => { ui.edit = !ui.edit; render(); },
+  // в идущей тренировке: ещё один рабочий подход (у суперсета — ещё один круг сразу у обоих упражнений); вес — как в последнем подходе
+  addset: (t) => {
+    const ses = S.session; if (!ses) return;
+    const slots = slotsOf(ses.dayId), i = +t.dataset.i, a0 = slots[i] && slots[i].ss === 'b' ? i - 1 : i, grp = slots[a0] && slots[a0].ss === 'a' ? [a0, a0 + 1] : [a0];
+    grp.forEach(j => { const e = ses.ex[j]; if (!e) return; const wk = e.sets.filter(s => !s.warm), last = wk[wk.length - 1]; e.sets.push({w: last ? last.w : '', r: slots[j].reps[1], done: false}); });
+    ui.open = a0; save(); render(); toast('Подход добавлен');
+  },
   mv: (t) => {
     if (!planGuard()) return;
     const pl = ensurePlan(ui.day), u = planUnits(pl), k = u.findIndex(x => x.s === +t.dataset.i), j = k + +t.dataset.d;
