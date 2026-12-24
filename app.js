@@ -106,8 +106,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null}, foodDate: today0, rest: null, add: null};
-
+const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null, mode: 'anat', days: 30}, foodDate: today0, rest: null, add: null};
 /* ---------- toast / sheet ---------- */
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
@@ -451,9 +450,28 @@ function muscleInfo(g) {
     <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
   return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
 }
+const fmtSets = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+// «Мой прогресс»: подсветка по истории и текст — что прорабатывается лучше всего, слабее и совсем нет (с советами по упражнениям)
+function progressInfo(pr) {
+  const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => ({g, v: pr.base[g] || 0}));
+  const good = list.filter((x) => x.v >= PROG_GOOD).sort((x, y) => y.v - x.v), mid = list.filter((x) => x.v > 0 && x.v < PROG_GOOD).sort((x, y) => y.v - x.v), none = list.filter((x) => !x.v);
+  const row = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${fmtSets(x.v)} подх./нед</span></div></div>`;
+  const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const noneRow = (x) => `<div class="mx"><div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
+  const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывается.' : 'Пока нет.'}</div>`}</div>`;
+  return sec('Лучше всего прорабатываются', 'ok', good, row) + sec('Прорабатываются слабее', 'ok', mid, row) + sec('Не прорабатываются', 'bad', none, noneRow);
+}
 function viewBody() {
-  const b = ui.body, c = Math.cos(b.a * Math.PI / 180);
-  return `${topHead('Анатомия', 'Тело')}
+  const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
+  const pr = prog ? bodyProgress(S.workouts, b.days, today0) : null;
+  const modes = `<div class="chips" style="margin:2px 0 10px"><button class="chip ${prog ? '' : 'on'}" data-act="bmode" data-m="anat">Анатомия</button><button class="chip ${prog ? 'on' : ''}" data-act="bmode" data-m="prog">Мой прогресс</button></div>`;
+  const per = prog ? `<div class="chips" style="margin:0 0 8px">${[[30, '30 дней'], [90, '90 дней'], [0, 'Всё время']].map(([d, t]) => `<button class="chip ${b.days === d ? 'on' : ''}" data-act="bper" data-d="${d}">${t}</button>`).join('')}</div>` : '';
+  const stage = `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g, prog ? pr.heat : null)}</div></div>`;
+  if (prog) return `${topHead('Анатомия', 'Тело')}${modes}${per}${stage}
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Чем ярче мышца, тем больше работы по истории (учтены выполненные подходы; ориентир — около ${PROG_GOOD} подходов в неделю на мышцу). Не подсвечено — не прорабатывалась.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    ${b.g ? `<div class="card"><div class="sm"><b>${esc(BODY_NAMES[b.g] || b.g)}</b>: ${fmtSets(pr.base[b.g] || 0)} подх./нед</div></div>` : ''}
+    ${pr.n ? progressInfo(pr) : ''}`;
+  return `${topHead('Анатомия', 'Тело')}${modes}
     <div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>
     <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">Проведи пальцем вбок — тело повернётся. Нажми на мышцу — покажу, какие упражнения её качают.</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
     ${b.g ? muscleInfo(b.g) : '<div class="card"><div class="sm mut">Мышца не выбрана. Нажми на любую мышцу на теле.</div></div>'}`;
@@ -534,6 +552,8 @@ function render() {
 /* ---------- действия ---------- */
 const ACT = {
   muscle: (t) => { if (BT.moved) return; ui.body.g = ui.body.g === t.dataset.g ? null : t.dataset.g; render(); },
+  bmode: (t) => { ui.body.mode = t.dataset.m; ui.body.g = null; render(); },
+  bper: (t) => { ui.body.days = +t.dataset.d; render(); },
   bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },

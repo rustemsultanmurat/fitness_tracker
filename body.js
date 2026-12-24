@@ -113,9 +113,9 @@ const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние де
   CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
   HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
-function bodyStage(sel) {
-  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = new Set(sel ? [sel] : []), none = new Set();
-  return `<div class="vf">${bodyView('front', id, vb, P, none, 6, true)}</div><div class="vb">${bodyView('back', id, vb, P, none, 6, true)}</div>`;
+function bodyStage(sel, heat) {
+  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = heat ? heat.P : new Set(sel ? [sel] : []), S = heat ? heat.S : new Set(), W = heat ? heat.W : new Set();
+  return `<div class="vf">${bodyView('front', id, vb, P, S, 6, true, false, W)}</div><div class="vb">${bodyView('back', id, vb, P, S, 6, true, false, W)}</div>`;
 }
 // какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
 function bodyExercises(g) {
@@ -127,4 +127,29 @@ function bodyPrograms(exId) {
   const days = PROGRAMS, res = [];
   days.forEach((d) => slotsOf(d).forEach((s, i) => { if (slotOpts(s).includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
   return res;
+}
+
+/* ---------- «Мой прогресс»: нагрузка на мышцы по истории тренировок ---------- */
+// вес подхода для мышцы: основная — 1, помогает — 0.5, слабо — 0.25 (так принято считать «прямые» и «косвенные» подходы)
+const PROG_W = {P: 1, S: .5, W: .25}, PROG_GOOD = 10, PROG_MID = 5;   // ориентир: около 10 подходов на мышцу в неделю — хорошая нагрузка
+function bodyProgress(workouts, days, todayStr) {
+  const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
+  const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
+  const first = workouts.length ? Math.min(...workouts.map((w) => new Date(w.date + 'T00:00:00').getTime())) : t1.getTime();
+  const span = Math.max(7, Math.min(days || 1e9, Math.floor((t1 - first) / dayMs) + 1)), weeks = span / 7;
+  const raw = {};   // ключ зоны (с возможным ^модификатором) → взвешенные подходы за период
+  inRange.forEach((w) => w.exercises.forEach((e) => {
+    const ex = EX[e.exId]; if (!ex || !e.sets.length) return;
+    const {P, S, W} = bodyGroups(ex.m, ex.m2 || [], ex.m3 || []);
+    [['P', P], ['S', S], ['W', W]].forEach(([k, set]) => set.forEach((g) => { raw[g] = (raw[g] || 0) + e.sets.length * PROG_W[k]; }));
+  }));
+  const perWeek = {};
+  Object.keys(raw).forEach((g) => { perWeek[g] = raw[g] / weeks; });
+  const base = {};   // зона целиком: сумма по всем её ключам
+  Object.keys(perWeek).forEach((g) => { base[bodyBase(g)] = (base[bodyBase(g)] || 0) + perWeek[g]; });
+  // что рисовать: целая зона — по своей нагрузке; часть мышцы (верх/низ…) — по нагрузке зоны плюс своя
+  const lvl = (v) => v >= PROG_GOOD ? 'P' : v >= PROG_MID ? 'S' : 'W', heat = {P: new Set(), S: new Set(), W: new Set()};
+  Object.keys(perWeek).forEach((g) => { const b0 = perWeek[bodyBase(g)] || 0, v = g.includes('^') ? b0 + perWeek[g] : perWeek[g]; if (v > 0) heat[lvl(v)].add(g); });
+  const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
+  return {heat, base, weeks, n: inRange.length, zones};
 }
