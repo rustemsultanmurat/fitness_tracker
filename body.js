@@ -151,11 +151,16 @@ function bodyProgress(workouts, days, todayStr) {
   }));
   const base = {}, heat = {P: new Set(), S: new Set(), W: new Set(), H: []};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
-  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main)), buckets = new Map(), STEPS = 8;   // яркость «основной» нагрузки — 8 ступеней по числу подходов относительно самой нагруженной мышцы
+  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
+  // яркость — по месту в рейтинге: больше всего подходов — 1-й уровень, следующее по величине число подходов — 2-й и т.д. (одинаковое число подходов — один уровень);
+  // часть мышцы (верх груди…) считается вместе с целой зоной. Мышцы, работавшие только как помощники, тусклее самого слабого уровня «основных».
+  const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
+  const ranks = [...new Set(Object.keys(raw).map(val).filter((v) => v > 0))].sort((p, q) => q - p), buckets = new Map();
+  const ladder = (rank) => Math.max(.2, Math.round(.8 * Math.pow(.82, rank - 2) * 100) / 100);   // 2-й уровень .8, 3-й .66, 4-й .54 …
   Object.keys(raw).forEach((g) => {
-    const r = raw[g], lv = r.main ? Math.max(1, Math.ceil(r.main / maxMain * STEPS - 1e-9)) : 0;
-    if (lv === STEPS) heat.P.add(g);
-    else { const op = lv ? Math.round((.24 + (lv - 1) * (.66 / (STEPS - 2))) * 100) / 100 : r.help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+    const v = val(g), rank = v ? ranks.indexOf(v) + 1 : 0;
+    if (rank === 1) heat.P.add(g);
+    else { const op = rank ? ladder(rank) : raw[g].help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
   });
   buckets.forEach((set, op) => heat.H.push({set, op}));
   const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
