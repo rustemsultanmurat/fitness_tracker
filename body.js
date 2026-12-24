@@ -116,6 +116,6 @@ function bodyExercises(g) {
 // в каких тренировках (из показанных в приложении) есть упражнение: основной вариант или вариант замены
 function bodyPrograms(exId) {
   const days = SHOW_GROUPS ? Object.keys(DAYS) : GROUPS['3'].days, res = [];
-  days.forEach((d) => DAYS[d].slots.forEach((s, i) => { if (slotOpts(s).includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
+  days.forEach((d) => slotsOf(d).forEach((s, i) => { if (slotOpts(s).includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
   return res;
 }
