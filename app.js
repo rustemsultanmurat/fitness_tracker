@@ -468,7 +468,7 @@ function progressInfo(pr) {
 function viewBody() {
   const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
   const pr = prog ? bodyProgress(S.workouts, b.days, today0) : null;
-  const modes = `<div class="chips" style="margin:2px 0 10px"><button class="chip ${prog ? '' : 'on'}" data-act="bmode" data-m="anat">Анатомия</button><button class="chip ${prog ? 'on' : ''}" data-act="bmode" data-m="prog">Мой прогресс</button></div>`;
+  const modes = `<div class="chips" style="margin:2px 0 10px"><button class="chip ${prog ? '' : 'on'}" data-act="bmode" data-m="anat">Подбор упражнений</button><button class="chip ${prog ? 'on' : ''}" data-act="bmode" data-m="prog">Мой прогресс</button></div>`;
   const per = prog ? `<div class="chips" style="margin:0 0 8px">${[[30, '30 дней'], [90, '90 дней'], [0, 'Всё время']].map(([d, t]) => `<button class="chip ${b.days === d ? 'on' : ''}" data-act="bper" data-d="${d}">${t}</button>`).join('')}</div>` : '';
   const stage = `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g, prog ? pr.heat : null)}</div></div>`;
   if (prog) return `${topHead('Анатомия', 'Тело')}${modes}${per}${stage}
