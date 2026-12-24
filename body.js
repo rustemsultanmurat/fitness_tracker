@@ -11,7 +11,16 @@
   sp('back', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]); sp('back', 'TRAPEZIUS', 'TRAPEZIUS_MID', [2, 3]);
   sp('front', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]);
   sp('front', 'QUADS', 'QUADS_RF', [0, 1]); sp('front', 'QUADS', 'QUADS_VM', [2, 3]);
-  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; ['TRAPEZIUS', 'QUADS'].forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
+  sp('front', 'CALVES', 'TIBIALIS', [0, 1]);   // спереди голень — это передняя большеберцовая (на задний вид икр это не влияет)
+  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; (k === 'front' ? ['TRAPEZIUS', 'QUADS', 'CALVES'] : ['TRAPEZIUS', 'QUADS']).forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
+  // шеи в исходной модели нет (гладкая поверхность): рисуем свои зоны — спереди грудино-ключично-сосцевидные мышцы, сзади разгибатели шеи; вторая половина — зеркально
+  const mirror = (d) => d.replace(/([MCLZ])([^MCLZ]*)/g, (m, c, args) => { const a = args.trim() ? args.trim().split(/[ ,]+/).map(Number) : [], o = []; for (let i = 0; i < a.length; i += 2) o.push((1024 - a[i]) + ' ' + a[i + 1]); return c + o.join(' ') + ' '; });
+  const own = (k, name, d) => {
+    const v = BODY_DATA[k], ds = [d, mirror(d)], nums = ds.map((p) => p.match(/-?\d+(\.\d+)?/g).map(Number)), bb = nums.map((a) => { const xs = a.filter((_, i) => i % 2 === 0), ys = a.filter((_, i) => i % 2); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
+    v.muscles[name] = ds; v.pbox[name] = bb; v.box[name] = [Math.min(...bb.map((x) => x[1])), Math.max(...bb.map((x) => x[3]))];
+  };
+  own('front', 'NECK_F', 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z');
+  own('back', 'NECK_B', 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z');
 })();
 
 // «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
@@ -25,7 +34,7 @@ const BODY_MAP = {
   'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (верхняя часть)': ['BICEPS^T'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Бицепс (короткая головка)': ['BICEPS^I'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS'],
   'Пресс': ['CORE'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Верхний пресс': ['CORE^T'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS_RF'],
   'Квадрицепс (внутренняя широкая)': ['QUADS_VM'], 'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS^L'], 'Наружная поверхность бедра (верх)': ['ABDUCTORS^T'], 'Ягодицы': ['GLUTES'], 'Ягодицы (средняя, наружная часть)': ['GLUTES^O'], 'Бицепс бедра': ['HAMSTRINGS'],
-  'Икры': ['CALVES'], 'Икроножная (верх икры)': ['CALVES^T'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
+  'Икры': ['CALVES'], 'Шея (сгибатели)': ['NECK_F'], 'Шея (разгибатели)': ['NECK_B'], 'Передняя большеберцовая': ['TIBIALIS'], 'Икроножная (верх икры)': ['CALVES^T'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
 };
 const bodyBase = (g) => g.split('^')[0];
 let bodyUid = 0;
@@ -102,7 +111,7 @@ function bodyThumb(prim, sec, weak) {
 const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS: 'Предплечья',
   TRAPEZIUS_UP: 'Трапеция: верхняя часть', TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', LATS: 'Широчайшие', RHOMBOIDS: 'Подостная и круглые мышцы (зона у лопатки)', BACK_LOWER: 'Низ спины',
   CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
-  HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', ADDUCTORS: 'Приводящие мышцы бедра'};
+  HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
 function bodyStage(sel) {
   const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = new Set(sel ? [sel] : []), none = new Set();
