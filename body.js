@@ -16,15 +16,15 @@
 
 // «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
 const BODY_MAP = {
-  'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'],   // ^U — верх (с плавным затуханием вниз), ^L — низ, ^T — верх по высоте группы, ^O / ^I — наружная / внутренняя часть
+  'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'], 'Низ груди': ['CHEST^L'],   // ^U — верх (с плавным затуханием вниз), ^L — низ, ^T — верх по высоте группы, ^O / ^I — наружная / внутренняя часть
   'Трицепс': ['TRICEPS'], 'Трицепс (длинная головка)': ['TRICEPS^I'],
   'Передние дельты': ['SHOULDERS_FRONT'], 'Средние дельты': ['SHOULDERS_SIDE'], 'Задние дельты': ['SHOULDERS_REAR'],
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
   'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS_MID'], 'Ромбовидные': ['TRAPEZIUS_MID'],   // середина спины и ромбовидные — средняя и нижняя трапеция (между лопатками)
   'Круглые мышцы и подостная': ['RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS_UP'], 'Разгибатели спины': ['BACK_LOWER'],
-  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS'],
+  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Бицепс (короткая головка)': ['BICEPS^I'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS'],
   'Пресс': ['CORE'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Верхний пресс': ['CORE^T'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS_RF'],
-  'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS'], 'Ягодицы': ['GLUTES'], 'Бицепс бедра': ['HAMSTRINGS'],
+  'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS'], 'Ягодицы': ['GLUTES'], 'Ягодицы (средняя, наружная часть)': ['GLUTES^O'], 'Бицепс бедра': ['HAMSTRINGS'],
   'Икры': ['CALVES'], 'Икроножная (верх икры)': ['CALVES^T'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
 };
 const bodyBase = (g) => g.split('^')[0];
@@ -116,6 +116,6 @@ function bodyExercises(g) {
 // в каких тренировках (из показанных в приложении) есть упражнение: основной вариант или вариант замены
 function bodyPrograms(exId) {
   const days = SHOW_GROUPS ? Object.keys(DAYS) : GROUPS['3'].days, res = [];
-  days.forEach((d) => DAYS[d].slots.forEach((s, i) => { if (s.opts.includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
+  days.forEach((d) => DAYS[d].slots.forEach((s, i) => { if (slotOpts(s).includes(exId)) res.push({title: DAYS[d].title, def: exOf(d, i) === exId}); }));
   return res;
 }

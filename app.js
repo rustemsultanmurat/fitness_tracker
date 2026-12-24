@@ -100,7 +100,7 @@ function openSheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="she
 function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; ui.add = null; }
 
 /* ---------- тренировки: логика ---------- */
-const exOf = (dayId, i) => { const o = DAYS[dayId].slots[i].opts, c = S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
+const exOf = (dayId, i) => { const o = slotOpts(DAYS[dayId].slots[i]), c = S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
 function lastPerf(exId) {
   for (const w of S.workouts) { const e = w.exercises.find(x => x.exId === exId); if (e && e.sets.length) return e; }
   return null;
@@ -226,11 +226,11 @@ function viewTrain() {
   const slots = day.slots.map((s, i) => {
     if (s.ss === 'b') return '';
     num++;
-    const exId = exOf(ui.day, i), ex = EX[exId], multi = s.opts.length > 1;
+    const exId = exOf(ui.day, i), ex = EX[exId], multi = slotOpts(s).length > 1;
     if (s.ss === 'a') {
       const s2 = day.slots[i + 1], ex2 = EX[exOf(ui.day, i + 1)];
       return `<div class="xcard">${bodyThumb(ex.m.concat(ex2.m), ex.m2.concat(ex2.m2), (ex.m3 || []).concat(ex2.m3 || []))}<div class="grow"><div class="gnum">${num}. Суперсет · ${esc(s.g.replace('Суперсет · ', ''))} + ${esc(s2.g.replace('Суперсет · ', ''))}</div><div class="xt">${esc(ex.n)} + ${esc(ex2.n)}</div>${(s.reps.join() === s2.reps.join() && (ex.unit || '') === (ex2.unit || '')) ? meta(s, ex) : `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'} + ${s2.reps[0]}–${s2.reps[1]} ${ex2.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`}</div>
-        <div class="sws">${s.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${s2.opts.length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
+        <div class="sws">${slotOpts(s).length > 1 ? `<button class="swp" data-act="pick" data-i="${i}" aria-label="Заменить А">А ${ic('swap', 14)}</button>` : ''}${slotOpts(s2).length > 1 ? `<button class="swp" data-act="pick" data-i="${i + 1}" aria-label="Заменить Б">Б ${ic('swap', 14)}</button>` : ''}</div></div>`;
     }
     return `<div class="xcard">${bodyThumb(ex.m, ex.m2, ex.m3)}<div class="grow"><div class="gnum">${num}. ${esc(s.g)}</div><div class="xt">${esc(ex.n)}</div>${meta(s, ex)}${multi ? '' : `<div class="sm mut" style="margin-top:4px">${esc(ex.m.join(', '))}</div>`}</div>
       ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
@@ -294,7 +294,7 @@ function exCard(day, e, i) {
     <div class="sm mut" style="margin:6px 0 4px">${esc(ex.tip)}</div>
     <div class="hint">${off ? 'Подход 0 — разминочный: лёгкий вес, не попадает в историю и статистику.<br>' : ''}${esc(lastText(sg, ex))}${sg.up ? '<br><b>↑ Верх диапазона выполнен — добавь вес: ' + sg.w + ' кг</b>' : ''}</div>
     <div class="sh"><span>#</span><span>План</span><span>${noKg(ex) ? '' : 'Вес, кг'}</span><span>Факт, ${unit}</span><span></span></div>${rows}
-    ${slot.opts.length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
+    ${slotOpts(slot).length > 1 ? `<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить</button></div>` : ''}</div></div>`;
 }
 // суперсет: два упражнения идут по кругу — подход A, сразу подход B, затем отдых (1 мин); после последнего круга — 2 мин
 function ssCard(day, ses, i) {
@@ -312,7 +312,7 @@ function ssCard(day, ses, i) {
     ${bodyFig(exA.m.concat(exB.m), exA.m2.concat(exB.m2), (exA.m3 || []).concat(exB.m3 || []))}
     ${info(A, exA, sa)}${info(B, exB, sb)}
     <div class="sh" style="margin-top:12px"><span>#</span><span>План</span><span>${noKg(exA) && noKg(exB) ? '' : 'Вес, кг'}</span><span>Факт${(exA.unit || 'повт') === (exB.unit || 'повт') ? ', ' + (exA.unit || 'повт') : ''}</span><span></span></div>${rounds}
-    <div class="row wrap" style="margin-top:8px">${sa.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${sb.opts.length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
+    <div class="row wrap" style="margin-top:8px">${slotOpts(sa).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i}">${ic('swap', 14)} Заменить А</button>` : ''}${slotOpts(sb).length > 1 ? `<button class="btn-s" data-act="swap" data-i="${i + 1}">${ic('swap', 14)} Заменить Б</button>` : ''}</div></div></div>`;
 }
 
 /* ---------- вкладка «Питание» ---------- */
@@ -532,7 +532,7 @@ const ACT = {
   swap: (t) => pickSheet(+t.dataset.i, true),
   choose: (t) => {
     const i = +t.dataset.i, id = t.dataset.id, inS = t.dataset.s === '1' && S.session, dayId = inS ? S.session.dayId : ui.day;
-    if (!DAYS[dayId].slots[i].opts.includes(id)) return;
+    if (!slotOpts(DAYS[dayId].slots[i]).includes(id)) return;
     S.choices[dayId + '.' + i] = id;
     if (inS) { S.session.ex[i] = {exId: id, sets: newSets(dayId, i, id)}; }   // меняем идущую тренировку только если замена нажата в ней
     save(); closeSheet(); render();
@@ -659,7 +659,7 @@ function pickSheet(i, inSession) {
   const dayId = inSession ? S.session.dayId : ui.day, slot = DAYS[dayId].slots[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slot.opts.map(id => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slotOpts(slot).map((id, n) => (n === slot.opts.length && n ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё варианты</div>' : '') + `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {
