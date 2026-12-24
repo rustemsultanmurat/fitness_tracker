@@ -20,13 +20,12 @@ const bodyGroups = (prim, sec) => {
   const P = g(prim), S = new Set([...g(sec)].filter((x) => !P.has(x)));
   return {P, S, all: [...P, ...S]};
 };
-// серый, чуть затемнённый снимок тела (в оригинале он цветной): цветовая матрица + яркость
-const bodyDim = (id) => `<svg width="0" height="0" style="position:absolute"><filter id="${id}d" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".78" intercept="-.08"/><feFuncG type="linear" slope=".78" intercept="-.08"/><feFuncB type="linear" slope=".78" intercept="-.08"/></feComponentTransfer></filter></svg>`;
+// (серый затемнённый вид тела запечён прямо в картинки img/body-*.webp; для превью есть уменьшенные -s.webp)
 // невидимые «кнопки» поверх каждой мышцы (для экрана «Тело»): нажатие → ACT.muscle; тонкий контур подсказывает, что мышцы нажимаются
 const bodyHit = (v) => '<g class="hit">' + Object.entries(v.muscles).map(([g, ds]) => ds.map((d) => `<path class="mh" d="${d}" data-act="muscle" data-g="${g}" fill="rgba(0,0,0,0)" pointer-events="all"/>`).join('')).join('') + '</g>';
 // один рисунок тела (k — front|back) в рамке vb. Подсветка не плоская заливка, а «окраска» самого снимка: мышца
 // тонируется лаймом (blend color), поверх объёмный блик (soft-light/screen), мягкое свечение снизу и тёмный край — рельеф и волокна остаются видны
-function bodyView(k, id, vb, P, S, glow = 5, hit = false) {
+function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false) {
   const v = BODY_DATA[k], cid = `${id}${k}`, defs = [], LIME = '#d4ff1a';
   const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.35, .9)}${st(.7, .4)}${st(1, .12)}`;
   const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
@@ -53,7 +52,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false) {
     <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
       <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
       <radialGradient id="${cid}h" cx=".4" cy=".28" r=".85"><stop offset="0" stop-color="#f6ffb0" stop-opacity=".95"/><stop offset=".55" stop-color="${LIME}" stop-opacity=".55"/><stop offset="1" stop-color="#8fb800" stop-opacity=".25"/></radialGradient>${defs.join('')}</defs>
-    <g clip-path="url(#${cid})"><image href="img/body-${k}.webp" width="1024" height="1536" filter="url(#${id}d)"/></g>
+    <g clip-path="url(#${cid})"><image href="img/body-${k}${small ? '-s' : ''}.webp" width="1024" height="1536"/></g>
     ${body}${hit ? bodyHit(v) : ''}</svg>`;
 }
 /* prim / sec — списки названий мышц (как в EX.m / EX.m2). Два рисунка рядом (спереди и сзади), обрезанные по работающим мышцам. */
@@ -67,7 +66,7 @@ function bodyFig(prim, sec) {
   if (y1 - y0 < 560) { const m = (y0 + y1) / 2; y0 = m - 280; y1 = m + 280; }
   y0 = Math.max(0, Math.round(y0)); y1 = Math.min(1536, Math.round(y1));
   const vb = `180 ${y0} 664 ${y1 - y0}`;
-  return `<div class="bodyfig">${bodyDim(id)}${bodyView('front', id, vb, P, S)}${bodyView('back', id, vb, P, S)}</div>`;
+  return `<div class="bodyfig">${bodyView('front', id, vb, P, S)}${bodyView('back', id, vb, P, S)}</div>`;
 }
 /* маленькая квадратная схема для списка упражнений: один вид (где больше работающих мышц), кадр вокруг них */
 function bodyThumb(prim, sec) {
@@ -81,7 +80,7 @@ function bodyThumb(prim, sec) {
   const size = Math.min(1500, Math.max(y1 - y0 + 200, 640)), cy = (y0 + y1) / 2;
   const top = Math.max(0, Math.min(1536 - size, Math.round(cy - size / 2)));
   const id = 'bt' + (++bodyUid);
-  return `<div class="bt">${bodyDim(id)}${bodyView(k, id, `${Math.round(512 - size / 2)} ${top} ${size} ${size}`, P, S, 9)}</div>`;
+  return `<div class="bt">${bodyView(k, id, `${Math.round(512 - size / 2)} ${top} ${size} ${size}`, P, S, 9, false, true)}</div>`;
 }
 
 /* ---------- экран «Тело»: нажимаемая модель и связь мышц с упражнениями ---------- */
@@ -91,7 +90,7 @@ const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние де
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
 function bodyStage(sel) {
   const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = new Set(sel ? [sel] : []), none = new Set();
-  return bodyDim(id) + `<div class="vf">${bodyView('front', id, vb, P, none, 6, true)}</div><div class="vb">${bodyView('back', id, vb, P, none, 6, true)}</div>`;
+  return `<div class="vf">${bodyView('front', id, vb, P, none, 6, true)}</div><div class="vb">${bodyView('back', id, vb, P, none, 6, true)}</div>`;
 }
 // какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
 function bodyExercises(g) {
