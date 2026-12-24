@@ -53,7 +53,7 @@ delete S.food; delete S.recents;   // старый учёт калорий и п
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   const dateOk = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const n0 = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
-  S.group = '3';   // при каждом запуске открыта группа «3 раза в неделю» (Push); выбор действует, пока приложение открыто
+  delete S.group;   // раньше был выбор «3 / 4 раза в неделю»: теперь программы выбираются из одного списка
   // профиль: только известные поля нужных типов
   const pr = isObj(S.profile) ? S.profile : {}, pn = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
   S.profile = {name: typeof pr.name === 'string' ? pr.name.slice(0, 40) : '', sex: pr.sex === 'm' || pr.sex === 'f' ? pr.sex : '', age: pn(pr.age), weight: pn(pr.weight), goal: pn(pr.goal), months: pn(pr.months), start: dateOk(pr.start) ? pr.start : today0};
@@ -106,7 +106,7 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
-const ui = {tab: 'train', inSession: false, day: GROUPS[S.group || '3'].days[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null}, foodDate: today0, rest: null, add: null};
+const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null}, foodDate: today0, rest: null, add: null};
 
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -235,9 +235,7 @@ const planUnits = (slots) => { const u = []; for (let i = 0; i < slots.length; i
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = dayOf(ui.day);
-  const grp = S.group || '3';
-  const groups = Object.keys(GROUPS).map(g => `<button class="chip ${g === grp ? 'on' : ''}" data-act="group" data-g="${g}">${GROUPS[g].title}</button>`).join('');
-  const chips = GROUPS[grp].days.map(id => `<button class="chip ${id === ui.day ? 'on' : ''}" data-act="day" data-id="${id}">${DAYS[id].title}</button>`).join('');
+  const daySel = `<label class="dsel"><span>Программа</span><select id="daysel">${PROGRAMS.map(id => `<option value="${id}" ${id === ui.day ? 'selected' : ''}>${esc(DAYS[id].title)}</option>`).join('')}</select></label>`;
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
   const card = (s, i) => {
@@ -259,8 +257,7 @@ function viewTrain() {
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
     ${S.session ? resumeCard() : ''}
     <h2 style="margin-top:22px">Программы тренировок</h2>
-    ${SHOW_GROUPS ? `<div class="chips">${groups}</div>` : ''}
-    <div class="chips days" style="margin-top:4px;grid-template-columns:repeat(${GROUPS[grp].days.length === 4 ? 2 : GROUPS[grp].days.length}, 1fr)">${chips}</div>
+    ${daySel}
     <div class="goal"><div class="gh"><div class="gicon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
       <div class="grow"><h3>${day.title}</h3><div class="sm mut">${day.sub} · ≈ 55 мин</div></div></div>
       ${S.session ? '' : `<button class="btn-p btn-w" data-act="start">Начать тренировку ${ic('play', 16)}</button>`}
@@ -540,7 +537,6 @@ const ACT = {
   bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
   day: (t) => { ui.day = t.dataset.id; render(); },
-  group: (t) => { S.group = t.dataset.g; ui.day = GROUPS[S.group].days[0]; render(); },   // выбор не сохраняется: при запуске всегда «3 раза», Push
   resume: () => { ui.inSession = true; render(); window.scrollTo(0, 0); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {
@@ -740,6 +736,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'daysel') { ui.day = e.target.value; ui.edit = false; ui.open = 0; render(); return; }
   if (e.target.id === 'p_start') {   // выбрана дата в календаре — показываем её как ДД.ММ.ГГГГ
     const v = $('#p_start_txt'), d = toDMY(e.target.value);
     v.firstChild.nodeValue = d || 'ДД.ММ.ГГГГ'; v.classList.toggle('ph', !d); return;
