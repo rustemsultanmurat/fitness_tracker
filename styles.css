@@ -240,3 +240,5 @@ html.locked #view{padding:0 18px}
 .dsel select{width:100%;appearance:none;-webkit-appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center/20px;color:var(--fg);border:0;border-radius:999px;padding:17px 48px 17px 22px;font-size:17px;font-weight:800;font-family:inherit}
 
 .themes{display:flex;gap:8px;margin-top:10px}.themes .chip{flex:1;text-align:center}
+
+.lv{height:5px;border-radius:3px;background:var(--card2);margin-top:8px;overflow:hidden}.lv i{display:block;height:100%;background:var(--acc);border-radius:3px}
