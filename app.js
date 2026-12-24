@@ -444,26 +444,25 @@ function viewProg() {
 
 /* ---------- вкладка «Тело»: поворот и нажатие на мышцы ---------- */
 function muscleInfo(g) {
-  const items = bodyExercises(g).map((x) => Object.assign(x, {progs: bodyPrograms(x.id)}))
-    .sort((a, b) => (b.progs.length > 0) - (a.progs.length > 0) || (a.role === 'main' ? 0 : 1) - (b.role === 'main' ? 0 : 1));
+  const items = bodyExercises(g).filter((x) => x.role === 'main').map((x) => Object.assign(x, {progs: bodyPrograms(x.id)}))
+    .sort((a, b) => (b.progs.length > 0) - (a.progs.length > 0));   // только упражнения, которые лучше всего качают эту мышцу
   const inProg = items.filter((x) => x.progs.length);
-  const head = !items.length ? `<div class="mnote bad">В справочнике упражнений нет упражнений на эту мышцу, и в ваших программах тоже.</div>`
+  const head = !items.length ? `<div class="mnote bad">В справочнике упражнений нет упражнений на эту мышцу.</div>`
     : !inProg.length ? `<div class="mnote bad">В ваших программах нет упражнения на эту мышцу. В справочнике они есть — список ниже.</div>`
     : `<div class="mnote ok">В ваших программах: ${inProg.length} ${inProg.length === 1 ? 'упражнение' : 'упражнения'}</div>`;
-  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b><div class="sm mut">${x.role === 'main' ? 'основная нагрузка' : x.role === 'help' ? 'помогает' : 'работает слабо'}</div></div>
+  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b></div>
     <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
   return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
 }
-const fmtSets = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 // «Мой прогресс»: подсветка по истории и текст — что прорабатывается лучше всего, слабее и совсем нет (с советами по упражнениям)
 function progressInfo(pr) {
-  const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => ({g, v: pr.base[g] || 0}));
-  const good = list.filter((x) => x.v >= PROG_GOOD).sort((x, y) => y.v - x.v), mid = list.filter((x) => x.v > 0 && x.v < PROG_GOOD).sort((x, y) => y.v - x.v), none = list.filter((x) => !x.v);
-  const row = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${fmtSets(x.v)} подх./нед</span></div></div>`;
+  const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => Object.assign({g}, pr.base[g] || {main: 0, help: 0, weak: 0}));
+  const good = list.filter((x) => x.main).sort((x, y) => y.main - x.main), mid = list.filter((x) => !x.main && (x.help || x.weak)).sort((x, y) => (y.help + y.weak) - (x.help + x.weak)), none = list.filter((x) => !x.main && !x.help && !x.weak);
+  const row = (x, n, what) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${n} подх.</span></div></div>`;
   const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
   const noneRow = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
-  const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывается.' : 'Пока нет.'}</div>`}</div>`;
-  return sec('Лучше всего прорабатываются', 'ok', good, row) + sec('Прорабатываются слабее', 'ok', mid, row) + sec('Не прорабатываются', 'bad', none, noneRow);
+  const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывалось.' : 'Пока нет.'}</div>`}</div>`;
+  return sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, '')) + sec('Прорабатываются слабее', 'ok', mid, (x) => row(x, x.help + x.weak, '')) + sec('Не прорабатываются', 'bad', none, noneRow);
 }
 function viewBody() {
   const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
@@ -472,8 +471,8 @@ function viewBody() {
   const per = prog ? `<div class="chips" style="margin:0 0 8px">${[[30, '30 дней'], [90, '90 дней'], [0, 'Всё время']].map(([d, t]) => `<button class="chip ${b.days === d ? 'on' : ''}" data-act="bper" data-d="${d}">${t}</button>`).join('')}</div>` : '';
   const stage = `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g, prog ? pr.heat : null)}</div></div>`;
   if (prog) return `${topHead('Анатомия', 'Тело')}${modes}${per}${stage}
-    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Чем ярче мышца, тем больше работы по истории (учтены выполненные подходы; ориентир — около ${PROG_GOOD} подходов в неделю на мышцу). Не подсвечено — не прорабатывалась.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
-    ${b.g ? `<div class="card"><div class="sm"><b>${esc(BODY_NAMES[b.g] || b.g)}</b>: ${fmtSets(pr.base[b.g] || 0)} подх./нед</div></div>` : ''}
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Ярко — мышца была основной в упражнениях; средне и слабо — работала только как помощник; без подсветки — не прорабатывалась. Считаются выполненные подходы.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    ${b.g ? (() => { const z = pr.base[b.g] || {main: 0, help: 0, weak: 0}; return `<div class="card"><div class="sm"><b>${esc(BODY_NAMES[b.g] || b.g)}</b>: ${z.main ? z.main + ' подх. основной нагрузки' : ''}${z.main && (z.help + z.weak) ? ', ' : ''}${z.help + z.weak ? (z.help + z.weak) + ' подх. вспомогательной' : ''}${z.main || z.help || z.weak ? '' : 'не прорабатывалась'}</div></div>`; })() : ''}
     ${pr.n ? progressInfo(pr) : ''}`;
   return `${topHead('Анатомия', 'Тело')}${modes}
     <div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g)}</div></div>

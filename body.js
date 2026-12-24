@@ -135,26 +135,22 @@ function bodyPrograms(exId) {
 }
 
 /* ---------- «Мой прогресс»: нагрузка на мышцы по истории тренировок ---------- */
-// вес подхода для мышцы: основная — 1, помогает — 0.5, слабо — 0.25 (так принято считать «прямые» и «косвенные» подходы)
-const PROG_W = {P: 1, S: .5, W: .25}, PROG_GOOD = 10, PROG_MID = 5;   // ориентир: около 10 подходов на мышцу в неделю — хорошая нагрузка
+// «Лучше всего» — мышца была основной в упражнениях за период; «слабее» — только как помощник (или слабо); иначе — не прорабатывалась
 function bodyProgress(workouts, days, todayStr) {
   const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
   const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
-  const first = workouts.length ? Math.min(...workouts.map((w) => new Date(w.date + 'T00:00:00').getTime())) : t1.getTime();
-  const span = Math.max(7, Math.min(days || 1e9, Math.floor((t1 - first) / dayMs) + 1)), weeks = span / 7;
-  const raw = {};   // ключ зоны (с возможным ^модификатором) → взвешенные подходы за период
+  const raw = {};   // ключ зоны (с возможным ^модификатором) → {main, help, weak}: сколько выполненных подходов за период
   inRange.forEach((w) => w.exercises.forEach((e) => {
     const ex = EX[e.exId]; if (!ex || !e.sets.length) return;
     const {P, S, W} = bodyGroups(ex.m, ex.m2 || [], ex.m3 || []);
-    [['P', P], ['S', S], ['W', W]].forEach(([k, set]) => set.forEach((g) => { raw[g] = (raw[g] || 0) + e.sets.length * PROG_W[k]; }));
+    [['main', P], ['help', S], ['weak', W]].forEach(([k, set]) => set.forEach((g) => { (raw[g] = raw[g] || {main: 0, help: 0, weak: 0})[k] += e.sets.length; }));
   }));
-  const perWeek = {};
-  Object.keys(raw).forEach((g) => { perWeek[g] = raw[g] / weeks; });
-  const base = {};   // зона целиком: сумма по всем её ключам
-  Object.keys(perWeek).forEach((g) => { base[bodyBase(g)] = (base[bodyBase(g)] || 0) + perWeek[g]; });
-  // что рисовать: целая зона — по своей нагрузке; часть мышцы (верх/низ…) — по нагрузке зоны плюс своя
-  const lvl = (v) => v >= PROG_GOOD ? 'P' : v >= PROG_MID ? 'S' : 'W', heat = {P: new Set(), S: new Set(), W: new Set()};
-  Object.keys(perWeek).forEach((g) => { const b0 = perWeek[bodyBase(g)] || 0, v = g.includes('^') ? b0 + perWeek[g] : perWeek[g]; if (v > 0) heat[lvl(v)].add(g); });
+  const base = {}, heat = {P: new Set(), S: new Set(), W: new Set()};   // base — по зоне целиком; heat — что и как ярко рисовать
+  Object.keys(raw).forEach((g) => {
+    const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0};
+    z.main += r.main; z.help += r.help; z.weak += r.weak;
+    heat[r.main ? 'P' : r.help ? 'S' : 'W'].add(g);
+  });
   const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
-  return {heat, base, weeks, n: inRange.length, zones};
+  return {heat, base, n: inRange.length, zones};
 }
