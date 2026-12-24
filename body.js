@@ -139,21 +139,25 @@ function bodyPrograms(exId) {
 function bodyProgress(workouts, days, todayStr) {
   const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
   const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
-  const raw = {};   // ключ зоны (с возможным ^модификатором) → {main, help, weak}: сколько выполненных подходов за период
+  const raw = {}, by = {};   // raw: ключ зоны (с возможным ^модификатором) → {main, help, weak} — выполненные подходы за период; by: зона → {main: {id упражнения: подходы}, help: {…}} — откуда эти подходы
   inRange.forEach((w) => w.exercises.forEach((e) => {
     const ex = EX[e.exId]; if (!ex || !e.sets.length) return;
     const {P, S, W} = bodyGroups(ex.m, ex.m2 || [], ex.m3 || []);
-    [['main', P], ['help', S], ['weak', W]].forEach(([k, set]) => set.forEach((g) => { (raw[g] = raw[g] || {main: 0, help: 0, weak: 0})[k] += e.sets.length; }));
+    [['main', P], ['help', S], ['weak', W]].forEach(([k, set]) => set.forEach((g) => {
+      (raw[g] = raw[g] || {main: 0, help: 0, weak: 0})[k] += e.sets.length;
+      const z = (by[bodyBase(g)] = by[bodyBase(g)] || {main: {}, help: {}}), t = z[k === 'main' ? 'main' : 'help'];
+      if (!(k !== 'main' && z.main[e.exId]) && !(k === 'main' && z.help[e.exId])) t[e.exId] = (t[e.exId] || 0) + e.sets.length;
+    }));
   }));
   const base = {}, heat = {P: new Set(), S: new Set(), W: new Set(), H: []};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
-  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main)), buckets = new Map();   // яркость «основной» нагрузки — по числу подходов относительно самой нагруженной мышцы
+  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main)), buckets = new Map(), STEPS = 8;   // яркость «основной» нагрузки — 8 ступеней по числу подходов относительно самой нагруженной мышцы
   Object.keys(raw).forEach((g) => {
-    const r = raw[g], q = r.main / maxMain;
-    if (r.main && q >= .6) heat.P.add(g);
-    else { const op = r.main ? (q >= .4 ? .55 : q >= .2 ? .42 : .3) : r.help ? .22 : .12; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+    const r = raw[g], lv = r.main ? Math.max(1, Math.ceil(r.main / maxMain * STEPS - 1e-9)) : 0;
+    if (lv === STEPS) heat.P.add(g);
+    else { const op = lv ? Math.round((.24 + (lv - 1) * (.66 / (STEPS - 2))) * 100) / 100 : r.help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
   });
   buckets.forEach((set, op) => heat.H.push({set, op}));
   const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
-  return {heat, base, maxMain, n: inRange.length, zones};
+  return {heat, base, by, maxMain, n: inRange.length, zones};
 }

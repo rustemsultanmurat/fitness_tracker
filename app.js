@@ -458,10 +458,11 @@ function muscleInfo(g) {
 function progressInfo(pr) {
   const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => Object.assign({g}, pr.base[g] || {main: 0, help: 0, weak: 0}));
   const good = list.filter((x) => x.main).sort((x, y) => y.main - x.main), mid = list.filter((x) => !x.main && (x.help || x.weak)).sort((x, y) => (y.help + y.weak) - (x.help + x.weak)), none = list.filter((x) => !x.main && !x.help && !x.weak);
-  const mx = pr.maxMain || 1, best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const src = (g, k) => { const e = Object.entries((pr.by[g] || {main: {}, help: {}})[k]).sort((p, q) => q[1] - p[1]), top = e.slice(0, 3).map(([id, n]) => `${esc(EX[id].n)} — ${n}`).join('; '); return top + (e.length > 3 ? ` и ещё ${e.length - 3}` : ''); };
   const row = (x, n, what) => what === 'main'
-    ? `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="lv"><i style="width:${Math.max(6, Math.round(n / mx * 100))}%"></i></div></div><div class="mtags"><span class="mt on">${n} подх.</span></div></div>`
-    : `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">${n} подх. только как помощник: упражнения, где она основная, не было. Качает напрямую: ${best(x.g) || '—'}</div></div></div>`;
+    ? `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">${n} подх. основной нагрузки: ${src(x.g, 'main')}</div></div></div>`
+    : `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">${n} подх. только как помощник: ${src(x.g, 'help')}. Упражнений, где она основная, не было. Качает напрямую: ${best(x.g) || '—'}</div></div></div>`;
   const noneRow = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
   const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывалось.' : 'Пока нет.'}</div>`}</div>`;
   return sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, 'main')) + sec('Прорабатываются слабее', 'ok', mid, (x) => row(x, x.help + x.weak, 'help')) + sec('Не прорабатываются', 'bad', none, noneRow);
