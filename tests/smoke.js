@@ -183,6 +183,15 @@ await p.evaluate(()=>{ui.edit=false;render()});
 await p.evaluate(()=>{ACT.addex({dataset:{id:'face_pull'}})});await p.reload();await p.waitForTimeout(600);
 assert(await p.evaluate(()=>slotsOf('p3').length===7&&exOf('p3',6)==='face_pull'),'custom program survives a restart');
 await p.evaluate(()=>{ACT.resetok()});
+// подходы и повторения редактируются: у обычного упражнения, у суперсета (подходы общие), у планки — шаг 5 секунд
+await p.evaluate(()=>{ui.day='p3';ui.edit=true;render();const A=(i,f,d)=>ACT.adj({dataset:{i:String(i),f,d:String(d)}});A(0,'sets',1);A(0,'rmax',1);A(0,'rmin',-1);A(4,'sets',1);A(4,'rmin',1);A(5,'rmax',-1)});
+assert(await p.evaluate(()=>{const s=slotsOf('p3');return s[0].sets===4&&s[0].reps.join()==='7,11'&&s[4].sets===4&&s[5].sets===4&&s[4].reps.join()==='35,60'&&s[5].reps.join()==='12,14'&&newSets('p3',0,'bb_bench').filter(x=>!x.warm).length===4&&newSets('p3',0,'bb_bench').find(x=>!x.warm).r===11&&/4 × 7–11/.test(document.querySelector('.goal .plan').textContent)&&DAYS.p3.slots[0].sets===3}),'edit sets/reps: normal exercise, superset shares sets, planks step 5 s, default program untouched');
+await p.evaluate(()=>{const A=(i,f,d)=>ACT.adj({dataset:{i:String(i),f,d:String(d)}});for(let k=0;k<12;k++)A(0,'sets',1);for(let k=0;k<30;k++)A(0,'rmin',1);for(let k=0;k<30;k++)A(1,'rmax',-1)});
+assert(await p.evaluate(()=>{const s=slotsOf('p3');return s[0].sets===10&&s[0].reps[0]===s[0].reps[1]&&s[1].reps[0]<=s[1].reps[1]&&s[1].reps[1]>=1}),'sets/reps stay in sane bounds (sets 1-10, min <= max)');
+await p.reload();await p.waitForTimeout(600);
+assert(await p.evaluate(()=>slotsOf('p3')[0].sets===10&&slotsOf('p3')[5].sets===4),'edited sets/reps survive a restart');
+await p.evaluate(()=>{ui.day='p3';ACT.resetok()});
+assert(await p.evaluate(()=>slotsOf('p3')[0].sets===3&&slotsOf('p3')[0].reps.join()==='8,10'),'reset restores default sets/reps');
 // нельзя менять программу, пока идёт тренировка
 await p.evaluate(()=>{startSession();ui.inSession=false;render()});
 await p.evaluate(()=>{ACT.addex({dataset:{id:'shrug_db'}})});

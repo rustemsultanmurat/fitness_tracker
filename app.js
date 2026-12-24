@@ -43,7 +43,8 @@ function sanitizePlans(isObj) {
       && Array.isArray(s.reps) && s.reps.length === 2 && s.reps.every((n) => typeof n === 'number' && isFinite(n) && n > 0 && n < 1000) && Array.isArray(s.opts) && s.opts.length > 0 && s.opts.every((id) => EX[id])
       && (s.ss === undefined || (s.ss === 'a' && isObj(pl[i + 1]) && pl[i + 1].ss === 'b') || (s.ss === 'b' && isObj(pl[i - 1]) && pl[i - 1].ss === 'a')) && (s.ss !== 'a' || (pl[i + 1] && pl[i + 1].ss === 'b')));
     if (!ok) return void delete S.plans[d];
-    pl.forEach((s) => { s.id = String(s.id == null ? uid() : s.id).slice(0, 20); s.g = s.g.slice(0, 80); if (!POOLS[s.pool]) s.pool = ''; s.ch = EX[s.ch] ? s.ch : s.opts[0]; });
+    if (pl.some((s) => s.reps[0] > s.reps[1])) return void delete S.plans[d];
+    pl.forEach((s, i) => { if (s.ss === 'b') s.sets = pl[i - 1].sets; s.id = String(s.id == null ? uid() : s.id).slice(0, 20); s.g = s.g.slice(0, 80); if (!POOLS[s.pool]) s.pool = ''; s.ch = EX[s.ch] ? s.ch : s.opts[0]; });
   });
 }
 S.profile = Object.assign({}, DEFAULT_PROFILE, S.profile);   // дозаполняем поля, которых нет в старых/импортированных данных
@@ -253,7 +254,9 @@ function viewTrain() {
       ${multi ? `<button class="swb" data-act="pick" data-i="${i}" aria-label="Заменить">${ic('swap', 16)}</button>` : ''}</div>`;
   };
   const units = planUnits(day.slots);
-  const ctl = (i) => { const u = units.findIndex(x => x.s === i); return `<div class="ectl"><button class="eb" data-act="mv" data-i="${i}" data-d="-1" aria-label="Выше" ${u === 0 ? 'disabled' : ''}>${ic('up', 18)}</button><button class="eb" data-act="mv" data-i="${i}" data-d="1" aria-label="Ниже" ${u === units.length - 1 ? 'disabled' : ''}>${ic('down', 18)}</button><button class="eb del" data-act="del" data-i="${i}">${ic('x', 14)} Убрать</button></div>`; };
+  const stp = (i, f, label, val) => `<span class="stp"><span class="sl">${label}</span><button class="sb" data-act="adj" data-i="${i}" data-f="${f}" data-d="-1" aria-label="Меньше">−</button><b>${val}</b><button class="sb" data-act="adj" data-i="${i}" data-f="${f}" data-d="1" aria-label="Больше">+</button></span>`;
+  const eset = (i, first) => { const s = day.slots[i], ex = EX[exOf(ui.day, i)]; return `<div class="eset">${day.slots[i].ss ? `<div class="en">${esc(ex.n)}</div>` : ''}${first ? `<div class="er">${stp(i, 'sets', 'Подходы', s.sets)}</div>` : ''}<div class="er">${stp(i, 'rmin', ex.unit ? 'Секунды' : 'Повторы', s.reps[0])}${stp(i, 'rmax', 'до', s.reps[1])}</div></div>`; };
+  const ctl = (i) => { const u = units.findIndex(x => x.s === i), pair = day.slots[i].ss === 'a'; return `<div class="ectl"><button class="eb" data-act="mv" data-i="${i}" data-d="-1" aria-label="Выше" ${u === 0 ? 'disabled' : ''}>${ic('up', 18)}</button><button class="eb" data-act="mv" data-i="${i}" data-d="1" aria-label="Ниже" ${u === units.length - 1 ? 'disabled' : ''}>${ic('down', 18)}</button><button class="eb del" data-act="del" data-i="${i}">${ic('x', 14)} Убрать</button></div>${eset(i, true)}${pair ? eset(i + 1, false) : ''}`; };
   const slots = day.slots.map((s, i) => { const h = card(s, i); return h && ui.edit ? h + ctl(i) : h; }).join('');
   const custom = Array.isArray(S.plans[ui.day]);
   return `<div class="top"><div class="eyebrow">${fmtDate(today0)}</div><h1>Тренировка</h1></div>${weekStrip()}
@@ -551,6 +554,17 @@ const ACT = {
   },
   start: () => startSession(),
   edit: () => { ui.edit = !ui.edit; render(); },
+  adj: (t) => {
+    if (!planGuard()) return;
+    const pl = ensurePlan(ui.day), i = +t.dataset.i, s = pl[i], f = t.dataset.f, d = +t.dataset.d;
+    if (!s) return;
+    const sec = !!EX[exOfPlan(pl, i)].unit, st = sec ? 5 : 1, lo = sec ? 5 : 1, hi = sec ? 300 : 100;
+    if (f === 'sets') { const n = Math.max(1, Math.min(10, s.sets + d)); s.sets = n; if (s.ss === 'a' && pl[i + 1]) pl[i + 1].sets = n; if (s.ss === 'b' && pl[i - 1]) pl[i - 1].sets = n; }
+    else if (f === 'rmin') s.reps = [Math.max(lo, Math.min(s.reps[1], s.reps[0] + d * st)), s.reps[1]];
+    else if (f === 'rmax') s.reps = [s.reps[0], Math.max(s.reps[0], Math.min(hi, s.reps[1] + d * st))];
+    else return;
+    save(); render();
+  },
   mv: (t) => {
     if (!planGuard()) return;
     const pl = ensurePlan(ui.day), u = planUnits(pl), k = u.findIndex(x => x.s === +t.dataset.i), j = k + +t.dataset.d;
@@ -705,6 +719,7 @@ const ACT = {
   cloudLogout: () => { Cloud.logout(); ui.tab = 'train'; ui.inSession = false; render(); window.scrollTo(0, 0); },
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
+const exOfPlan = (pl, i) => { const s = pl[i], o = slotOpts(s); return o.includes(s.ch) ? s.ch : o[0]; };
 const planGuard = () => { if (S.session) { toast('Сначала заверши или отмени идущую тренировку'); return false; } return true; };
 // первый раз меняя день, копируем стандартную программу в S.plans (с текущим выбором упражнений), дальше правим копию
 function ensurePlan(dayId) {

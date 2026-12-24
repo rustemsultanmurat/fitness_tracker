@@ -11,6 +11,7 @@ const bad=[
   ['garbage lists',{workouts:[1,null,{date:5},{date:'2026-01-01',exercises:'x'}],weights:[{d:1},{d:'2026-01-01',w:'abc'},null],meals:[],water:'x',choices:[]}],
   ['unknown exercise choice',{choices:{'u1.0':'zzz'}}],
   ['garbage custom programs',{plans:{p3:[1,null,{g:5}],pl3:'x',lg3:[{id:1,g:'x',sets:3,reps:[8,10],opts:['zzz']}],u1:[{g:'<b>',sets:3,reps:[8,10],opts:['bb_bench'],ss:'a'}],zz:[]}}],
+  ['custom program with reps min above max',{plans:{p3:[{id:'a',g:'x',sets:3,reps:[12,8],opts:['bb_bench']}]}}],
   ['plans not an object',{plans:[1,2]}],
   ['profile is a string',{profile:'zzz'}],
   ['profile with wrong types',{profile:{weight:'abc',goal:{},months:-5,age:'x',name:5,sex:'q',start:'вчера'}}],
