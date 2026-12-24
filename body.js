@@ -48,13 +48,13 @@ const bodyGroups = (prim, sec, weak = []) => {
 const bodyHit = (v) => '<g class="hit">' + Object.entries(v.muscles).map(([g, ds]) => ds.map((d) => `<path class="mh" d="${d}" data-act="muscle" data-g="${g}" fill="rgba(0,0,0,0)" pointer-events="all"/>`).join('')).join('') + '</g>';
 // один рисунок тела (k — front|back) в рамке vb. Подсветка не плоская заливка, а «окраска» самого снимка: мышца
 // тонируется лаймом (blend color), поверх объёмный блик (soft-light/screen), мягкое свечение снизу и тёмный край — рельеф и волокна остаются видны
-function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new Set()) {
+function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new Set(), H = []) {
   const v = BODY_DATA[k], cid = `${id}${k}`, defs = [], LIME = '#d4ff1a';
   const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.3, 1)}${st(.5, .55)}${st(.68, .14)}${st(.82, 0)}`, fadeR = `${st(0, 1)}${st(.5, 1)}${st(.78, .35)}${st(1, 0)}`;   // часть мышцы: у края работающей части — полная яркость, потом быстрое затухание (примерно до трети–половины мышцы)
   const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
   const strong = (d, fill, fade_) => `<path d="${d}" fill="${fill}" filter="url(#${cid}b)" style="mix-blend-mode:screen" opacity=".5"/>`
     + L(d, fill, 'color') + (fade_ ? L(d, fill, 'screen', 'opacity=".32"') : L(d, `url(#${cid}h)`, 'soft-light') + L(d, `url(#${cid}h)`, 'screen', 'opacity=".4"') + `<path d="${d}" fill="none" stroke="rgba(30,50,0,.5)" stroke-width="2.4" style="mix-blend-mode:multiply"/>`);
-  const tone = (d, fill, t) => (t === 2 ? strong(d, fill, fill !== LIME) : L(d, fill, 'color', `opacity="${t === 1 ? .55 : .26}"`));   // 2 — основная, 1 — помогает, 0 — слабо
+  const tone = (d, fill, t) => (t === 2 ? strong(d, fill, fill !== LIME) : L(d, fill, 'color', `opacity="${t === 1 ? .55 : t === 0 ? .26 : t}"`));   // 2 — основная, 1 — помогает, 0 — слабо
   const paths = (set, tier) => [...set].map((g) => {
     const [base, mod] = g.split('^'), ds = v.muscles[base] || [];
     if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => tone(d, LIME, tier)).join('');
@@ -71,7 +71,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new
       return tone(d, `url(#${pid})`, tier);
     }).join('');
   }).join('');
-  const body = `<g class="bw">${paths(W, 0)}</g><g class="bs">${paths(S, 1)}</g><g class="bp">${paths(P, 2)}</g>`;
+  const body = `<g class="bw">${paths(W, 0)}</g><g class="bs">${paths(S, 1)}</g><g class="bh">${H.map((h) => paths(h.set, h.op)).join('')}</g><g class="bp">${paths(P, 2)}</g>`;
   return `<svg viewBox="${vb}" role="img" aria-label="${k === 'front' ? 'Вид спереди' : 'Вид сзади'}">
     <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
       <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
@@ -119,8 +119,8 @@ const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние де
   HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
 function bodyStage(sel, heat) {
-  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = heat ? heat.P : new Set(sel ? [sel] : []), S = heat ? heat.S : new Set(), W = heat ? heat.W : new Set();
-  return `<div class="vf">${bodyView('front', id, vb, P, S, 6, true, false, W)}</div><div class="vb">${bodyView('back', id, vb, P, S, 6, true, false, W)}</div>`;
+  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', P = heat ? heat.P : new Set(sel ? [sel] : []), S = heat ? heat.S : new Set(), W = heat ? heat.W : new Set(), H = heat ? heat.H : [];
+  return `<div class="vf">${bodyView('front', id, vb, P, S, 6, true, false, W, H)}</div><div class="vb">${bodyView('back', id, vb, P, S, 6, true, false, W, H)}</div>`;
 }
 // какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
 function bodyExercises(g) {
@@ -145,12 +145,15 @@ function bodyProgress(workouts, days, todayStr) {
     const {P, S, W} = bodyGroups(ex.m, ex.m2 || [], ex.m3 || []);
     [['main', P], ['help', S], ['weak', W]].forEach(([k, set]) => set.forEach((g) => { (raw[g] = raw[g] || {main: 0, help: 0, weak: 0})[k] += e.sets.length; }));
   }));
-  const base = {}, heat = {P: new Set(), S: new Set(), W: new Set()};   // base — по зоне целиком; heat — что и как ярко рисовать
+  const base = {}, heat = {P: new Set(), S: new Set(), W: new Set(), H: []};
+  Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
+  const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main)), buckets = new Map();   // яркость «основной» нагрузки — по числу подходов относительно самой нагруженной мышцы
   Object.keys(raw).forEach((g) => {
-    const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0};
-    z.main += r.main; z.help += r.help; z.weak += r.weak;
-    heat[r.main ? 'P' : r.help ? 'S' : 'W'].add(g);
+    const r = raw[g], q = r.main / maxMain;
+    if (r.main && q >= .6) heat.P.add(g);
+    else { const op = r.main ? (q >= .4 ? .55 : q >= .2 ? .42 : .3) : r.help ? .22 : .12; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
   });
+  buckets.forEach((set, op) => heat.H.push({set, op}));
   const zones = [...new Set(['front', 'back'].flatMap((k) => Object.keys(BODY_DATA[k].muscles)))];
-  return {heat, base, n: inRange.length, zones};
+  return {heat, base, maxMain, n: inRange.length, zones};
 }

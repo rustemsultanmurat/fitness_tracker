@@ -458,11 +458,13 @@ function muscleInfo(g) {
 function progressInfo(pr) {
   const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.zones.map((g) => Object.assign({g}, pr.base[g] || {main: 0, help: 0, weak: 0}));
   const good = list.filter((x) => x.main).sort((x, y) => y.main - x.main), mid = list.filter((x) => !x.main && (x.help || x.weak)).sort((x, y) => (y.help + y.weak) - (x.help + x.weak)), none = list.filter((x) => !x.main && !x.help && !x.weak);
-  const row = (x, n, what) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b></div><div class="mtags"><span class="mt on">${n} подх.</span></div></div>`;
-  const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const mx = pr.maxMain || 1, best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
+  const row = (x, n, what) => what === 'main'
+    ? `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="lv"><i style="width:${Math.max(6, Math.round(n / mx * 100))}%"></i></div></div><div class="mtags"><span class="mt on">${n} подх.</span></div></div>`
+    : `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">${n} подх. только как помощник: упражнения, где она основная, не было. Качает напрямую: ${best(x.g) || '—'}</div></div></div>`;
   const noneRow = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
   const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывалось.' : 'Пока нет.'}</div>`}</div>`;
-  return sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, '')) + sec('Прорабатываются слабее', 'ok', mid, (x) => row(x, x.help + x.weak, '')) + sec('Не прорабатываются', 'bad', none, noneRow);
+  return sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, 'main')) + sec('Прорабатываются слабее', 'ok', mid, (x) => row(x, x.help + x.weak, 'help')) + sec('Не прорабатываются', 'bad', none, noneRow);
 }
 function viewBody() {
   const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
@@ -471,7 +473,7 @@ function viewBody() {
   const per = prog ? `<div class="chips" style="margin:0 0 8px">${[[30, '30 дней'], [90, '90 дней'], [0, 'Всё время']].map(([d, t]) => `<button class="chip ${b.days === d ? 'on' : ''}" data-act="bper" data-d="${d}">${t}</button>`).join('')}</div>` : '';
   const stage = `<div class="bstage" id="bstage" data-v="${c >= 0 ? 'front' : 'back'}"><div class="bturn" id="bturn" style="transform:scaleX(${Math.max(.04, Math.abs(c)).toFixed(3)})">${bodyStage(b.g, prog ? pr.heat : null)}</div></div>`;
   if (prog) return `${topHead('Анатомия', 'Тело')}${modes}${per}${stage}
-    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Ярко — мышца была основной в упражнениях; средне и слабо — работала только как помощник; без подсветки — не прорабатывалась. Считаются выполненные подходы.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
+    <div class="row sp" style="margin-top:10px"><div class="sm mut" style="flex:1">${pr.n ? `Тренировок за период: ${pr.n}. Чем ярче, тем больше подходов, где мышца была основной (по сравнению с вашей самой нагруженной мышцей). Совсем тусклая — работала только как помощник; без подсветки — не прорабатывалась.` : 'Пока нет завершённых тренировок за этот период: проведите тренировку, и здесь появится подсветка.'}</div><button class="btn-s" data-act="bflip">Повернуть</button></div>
     ${b.g ? (() => { const z = pr.base[b.g] || {main: 0, help: 0, weak: 0}; return `<div class="card"><div class="sm"><b>${esc(BODY_NAMES[b.g] || b.g)}</b>: ${z.main ? z.main + ' подх. основной нагрузки' : ''}${z.main && (z.help + z.weak) ? ', ' : ''}${z.help + z.weak ? (z.help + z.weak) + ' подх. вспомогательной' : ''}${z.main || z.help || z.weak ? '' : 'не прорабатывалась'}</div></div>`; })() : ''}
     ${pr.n ? progressInfo(pr) : ''}`;
   return `${topHead('Анатомия', 'Тело')}${modes}
