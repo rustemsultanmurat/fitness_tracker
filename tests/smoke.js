@@ -230,6 +230,7 @@ assert(await p.evaluate(()=>slotsOf('pl3').length===7&&exOf('pl3',6)==='wrist_cu
 await p.evaluate(()=>{document.querySelector('.minfo [data-act=addprog][data-id=wrist_curl]').click()});
 assert(await p.evaluate(()=>{const b=document.querySelector('#sheet [data-act=addprogto][data-day=pl3]');return b.disabled&&/уже есть/.test(b.textContent)}),'add to program: a program that already has the exercise is marked and disabled');
 await p.evaluate(()=>{closeSheet();S.plans={};save();render()});
+assert(await p.evaluate(()=>{ui.tab='prog';render();const s=[...document.querySelectorAll('.g3 .stat span')].map(x=>x.textContent);return s.join('|')==='кг сейчас|цель|осталось'&&!document.querySelector('.g4')}),'progress header: three numbers (now / goal / left), no workout counter');
 await p.evaluate(()=>{S.workouts=[];ui.body.mode='anat';ui.tab='train';render()});
 // схема мышц: у каждого упражнения есть подсвеченные мышцы, все названия мышц распознаны; в раскрытом упражнении и в суперсете показана схема
 assert(await p.evaluate(()=>{const bad=[];for(const [id,e] of Object.entries(EX)){for(const m of e.m.concat(e.m2))if(!BODY_MAP[m])bad.push(id+':'+m);const d=document.createElement('div');d.innerHTML=bodyFig(e.m,e.m2);if(d.querySelectorAll('.bp path').length<1)bad.push(id+':no-highlight')}return bad.length===0||console.log(bad)||false}),'body map: every muscle name is known and every exercise has a highlighted muscle');

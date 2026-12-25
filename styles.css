@@ -144,10 +144,10 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 .daynav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
 .daynav button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card)}
 .daynav b{font-size:15px;font-weight:800}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--card2);border-radius:var(--r2);padding:14px 6px;text-align:center}
 .stat b{display:block;font-size:22px;line-height:1.15}.stat span{font-size:11px;font-weight:700;color:var(--mut)}
-.g4 .stat:first-child{background:var(--acc)}.g4 .stat:first-child b,.g4 .stat:first-child span{color:var(--on-acc)}
+.g4 .stat:first-child,.g3 .stat:first-child{background:var(--acc)}.g4 .stat:first-child b,.g4 .stat:first-child span,.g3 .stat:first-child b,.g3 .stat:first-child span{color:var(--on-acc)}
 /* столбцы 7 дней */
 .bars{display:flex;gap:8px;height:150px}
 .bc{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;font-size:10px;font-weight:700;color:var(--mut);text-align:center;line-height:1.2}
