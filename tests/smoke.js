@@ -2,12 +2,12 @@
 // Требуется пакет playwright (npm i -D playwright).
 const {chromium}=require('playwright');
 const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p=await ctx.newPage();
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const p=await ctx.newPage();const pickDay=async(id)=>{await p.click('#daysel');await p.click('[data-act=pickday][data-id='+id+']')};
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/fonts|ERR_|Failed to load resource/.test(m.text())&&errs.push(m.text()));
 await p.route('**/fonts.g*/**',r=>r.abort());await p.route('**/data.js',async r=>{const resp=await r.fetch();await r.fulfill({response:resp,body:(await resp.text()).replace('const SHOW_FOOD = false','const SHOW_FOOD = true')})});await p.route('**/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.CLOUD_CONFIG={}'}));
 await p.goto((process.env.BASE||'http://localhost:8123/'));
 assert(await p.locator('.goal .xcard').count()>=5&&(await p.locator('h2').filter({hasText:'Программы тренировок'}).count())===1&&(await p.locator('h2').filter({hasText:/^Программа тренировки$/}).count())===0,'exercises sit inside the workout card; heading "Программы тренировок" is above the group switch');
-assert(await p.evaluate(()=>[...document.querySelectorAll('#daysel option')].map(o=>o.textContent).join('|')==='Push|Pull|Legs|Upper Body A|Upper Body B|Legs A|Legs B'&&document.getElementById('daysel').value==='p3'),'program list: Push, Pull, Legs, Upper Body A, Upper Body B, Legs A, Legs B; Push is selected by default');
+await p.click('#daysel');assert(await p.evaluate(()=>[...document.querySelectorAll('#sheet [data-act=pickday] b')].map(o=>o.textContent).join('|')==='Push|Pull|Legs|Upper Body A|Upper Body B|Legs A|Legs B'&&document.querySelector('#sheet .opt.on b').textContent==='Push'&&document.getElementById('daysel').dataset.v==='p3'&&!document.querySelector('select#daysel')),'program picker: own list sheet (not the system dropdown): Push, Pull, Legs, Upper Body A, Upper Body B, Legs A, Legs B; Push is selected by default');await p.click('#sheet [data-act=pickday][data-id=p3]');
 assert(await p.evaluate(()=>{const r=document.getElementById('daysel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height>=44}),'program selector fits on the screen and is tall enough to tap');
 assert(await p.locator('.wd.plan').count()===0&&await p.locator('.mring').count()===0,'no planned-day outlines and no weekly % ring');
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Эта неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip opens on the current week');
@@ -15,14 +15,14 @@ assert(await p.evaluate(()=>{const w=document.getElementById('weeks');return w.s
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft-=w.clientWidth});await p.waitForTimeout(300);
 assert(await p.evaluate(()=>{const w=document.getElementById('weeks');const r=w.getBoundingClientRect();const l=[...w.querySelectorAll('.wlabel')].find(x=>x.textContent==='Прошлая неделя').getBoundingClientRect();return l.left>=r.left-1&&l.right<=r.right+1}),'week strip scrolls back to the previous week');
 await p.evaluate(()=>{const w=document.getElementById('weeks');w.scrollLeft+=w.clientWidth});await p.waitForTimeout(300);
-await p.selectOption('#daysel','u1');
+await pickDay('u1');
 assert(await p.locator('.xcard').count()===6,'Upper Body A shows 6 exercises (superset is one card)');
-for(const id of ['l1','u2','l2']){await p.selectOption('#daysel',id);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
+for(const id of ['l1','u2','l2']){await pickDay(id);assert(await p.locator('.xcard').count()===6,id+' shows 6 exercises');}
 assert(await p.evaluate(()=>exOf('l1',2)==='leg_curl_s'&&exOf('l2',3)==='leg_curl_s'&&exOf('lg3',1)==='leg_curl_s'),'leg curls default to the seated machine (Низ A, Низ B, Legs)');
 assert(await p.evaluate(()=>exOf('l1',5)==='cable_crunch'),'abs default to cable crunches on Legs A');
 assert(await p.evaluate(()=>exOf('lg3',3)==='calf_st'&&exOf('lg3',4)==='plank'&&exOf('lg3',5)==='leg_raise'&&DAYS.lg3.slots.length===6&&!DAYS.lg3.slots.some(s=>s.opts.includes('rdl_bb')||s.pool==='hinge')&&exOf('p3',4)==='plank'&&exOf('p3',5)==='crunch_b'&&exOf('pl3',4)==='plank'&&exOf('pl3',5)==='cable_crunch'&&['p3','pl3','lg3'].every(d=>{const n=DAYS[d].slots.length;return DAYS[d].slots[n-2].ss==='a'&&DAYS[d].slots[n-1].ss==='b'})),'Legs: 4th standing calf raises, no Romanian deadlift; last card of Push/Pull/Legs is a superset planks + crunch (bench/cable) / leg raise');
 // группы: 4 раза в неделю / 3 раза в неделю
-for(const id of ['p3','pl3','lg3']){await p.selectOption('#daysel',id);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt .bp path').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
+for(const id of ['p3','pl3','lg3']){await pickDay(id);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt .bp path').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===5,id+' shows '+5+' exercise cards (superset is one card)');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}
 assert((await p.locator('.xcard').first().textContent()).includes('3 × 8–10'),'Legs squat shows 3 sets');
 await p.click('[data-act=start]');
 assert(await p.locator('.sr.warm').count()===1&&await p.locator('.sr:not(.warm)').count()===3,'Legs session: warm-up set on the first exercise and exactly 3 working sets');
@@ -31,11 +31,11 @@ await p.click('[data-act=done][data-k="0"]');await p.click('[data-act=restStop]'
 assert(await p.evaluate(()=>+getComputedStyle(document.querySelector('.sr.warm.done input')).opacity)<0.5,'finished warm-up set is greyed out like working sets');
 await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');
 await p.reload();await p.waitForSelector('.xcard');
-assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').value==='p3'),'after relaunch Push is selected again (Legs was chosen before)');
+assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').dataset.v==='p3'),'after relaunch Push is selected again (Legs was chosen before)');
 assert((await p.locator('.sr').count())===0,'relaunch only selects the workout, it does not start it');
 await p.reload();await p.waitForSelector('.xcard');
-assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').value==='p3'),'relaunch always returns to Push, even if another program was chosen');
-await p.selectOption('#daysel','u1');
+assert(await p.evaluate(()=>ui.day==='p3'&&document.getElementById('daysel').dataset.v==='p3'),'relaunch always returns to Push, even if another program was chosen');
+await pickDay('u1');
 await p.click('[data-act=start]');
 assert(!(await p.locator('.ex-b').first().textContent()).includes('Отдых'),'no rest text inside the exercise card during a workout');
 assert(await p.locator('.dots').count()===0&&await p.locator('.ex .sring').count()>=1,'exercise status is a circle, not three dots');
@@ -63,9 +63,9 @@ await p.click('[data-act=restStop]');
 await p.reload();await p.waitForSelector('.xcard');
 assert(await p.locator('.sesbar').count()===0&&await p.locator('[data-act=resume]').count()===1&&await p.locator('[data-act=start]').count()===0,'after relaunch the workout does not open by itself; a Resume card is shown');
 // замена упражнения в плане ДРУГОЙ программы не должна портить идущую тренировку
-await p.selectOption('#daysel','l1');await p.click('[data-act=pick][data-i="2"]');await p.click('[data-act=choose][data-id=leg_curl_l]');
+await pickDay('l1');await p.click('[data-act=pick][data-i="2"]');await p.click('[data-act=choose][data-id=leg_curl_l]');
 assert(await p.evaluate(()=>S.session.dayId==='u1'&&S.session.ex[2].exId==='db_ohp'&&S.choices['l1.2']==='leg_curl_l'),'swapping in another program\'s plan leaves the running workout untouched');
-await p.evaluate(()=>{delete S.choices['l1.2'];save();});await p.selectOption('#daysel','u1');
+await p.evaluate(()=>{delete S.choices['l1.2'];save();});await pickDay('u1');
 await p.click('[data-act=resume]');
 assert(await p.locator('.sesbar').count()===1&&await p.locator('.sr.done').count()>=1,'Resume returns to the workout with the sets kept');
 assert((await p.locator('[data-act=finish]').count())===1&&await p.evaluate(()=>{const f=document.querySelector('[data-act=finish]'),c=document.querySelector('[data-act=cancel]');return !!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)}),'Finish button sits below Cancel');
@@ -85,7 +85,7 @@ await p.click('[data-act=stNav][data-v="1"]');assert(await p.locator('[data-act=
 await p.click('[data-act=stMode][data-v=y]');assert(await p.locator('.bars .bc').count()>=12,'year view shows 12 month bars');
 await p.click('[data-act=stMode][data-v=m]');
 await p.click('[data-tab=train]');assert(await p.locator('.wd.today.done').count()===1,'today gets a check after a workout');
-assert(await p.evaluate(()=>document.getElementById('daysel').value==='u1'),'no "next workout" suggestion: the selected workout stays as chosen (Upper Body A)');
+assert(await p.evaluate(()=>document.getElementById('daysel').dataset.v==='u1'),'no "next workout" suggestion: the selected workout stays as chosen (Upper Body A)');
 const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('masa_v1')));
 assert(st.workouts[0].exercises[0].sets[0].w===60&&st.workouts[0].exercises[0].sets[0].r===8,'set weight/reps persisted');
 assert(st.workouts[0].exercises[0].sets.length===3,'warm-up set is not saved to history (3 working sets)');
@@ -147,7 +147,7 @@ assert((await p.evaluate(()=>localStorage.getItem('masa_v1')))===null||true,'res
 // вес тела: в суперсете у планки, скручиваний на скамье и подъёма ног в висе нет поля «кг»; у скручиваний на блоке — есть
 await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 for(const [day,hasKg] of [['p3',false],['pl3',true],['lg3',false]]){
-  await p.selectOption('#daysel',day);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="4"]`);
+  await pickDay(day);await p.click('[data-act=start]');await p.click(`[data-act=open][data-i="4"]`);
   assert((await p.locator('.ex.ss input[data-in=w]').count()>0)===hasKg,day+' superset: kg field '+(hasKg?'shown (cable crunch)':'hidden (body weight / plank)'));
   if(day==='p3'){assert(await p.evaluate(()=>{const h=document.querySelector('.ex.ss .sh');return h&&!/Вес/.test(h.textContent)&&/Факт$/.test(h.textContent.trim())}),'plank+crunch superset header: no "Вес, кг", fact column just "Факт" when units differ');}
   await p.click('[data-act=cancel]');await p.click('[data-act=cancelOk]');await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
