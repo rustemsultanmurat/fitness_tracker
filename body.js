@@ -159,21 +159,20 @@ function bodyProgress(workouts, days, todayStr) {
   const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
   // Подсветка — по трём категориям, у каждой свой цвет (отдельно для каждой стороны тела, считая от самой нагруженной мышцы этой стороны):
   // «лучше всего» (больше половины подходов лучшей мышцы) — лаймово-зелёный; «средне» (половина и меньше) — жёлтый; только как помощник — розовый.
-  // Часть мышцы (верх груди…) считается вместе с целой зоной.
-  const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
+  // Категория — для зоны целиком (верх/низ мышцы не подсвечиваются отдельно): по сумме основных подходов всех её частей
   const views = {};
   ['front', 'back'].forEach((k) => {
-    const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
-    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, best = new Set(), mid = new Set(), weak = new Set(), cat = {}, top = Math.max(1, ...keys.map(val));
-    keys.forEach((g) => {
-      const v = val(g);
+    const zones = Object.keys(BODY_DATA[k].muscles).filter((g) => base[g]);
+    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, best = new Set(), mid = new Set(), weak = new Set(), cat = {}, top = Math.max(1, ...zones.map((g) => base[g].main));
+    zones.forEach((g) => {
+      const v = base[g].main;
       if (v * 2 > top) { best.add(g); cat[g] = 'best'; } else if (v) { mid.add(g); cat[g] = 'mid'; } else { weak.add(g); cat[g] = 'weak'; }
     });
     // внутри категории оттенков нет: все мышцы категории одного цвета
     heat.P = best;   // лучшая категория — тем же неоновым лаймом и в том же виде, что подсветка мышц в упражнениях
     if (mid.size) heat.H.push({set: mid, op: .9, color: PROG_COLORS.mid});
     if (weak.size) heat.H.push({set: weak, op: .9, color: PROG_COLORS.weak});
-    views[k] = {heat, zones, cat};
+    views[k] = {heat, zones: Object.keys(BODY_DATA[k].muscles), cat};
   });
   return {views, base, by, maxMain, n: inRange.length};
 }
