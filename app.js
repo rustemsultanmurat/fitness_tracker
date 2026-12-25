@@ -238,7 +238,7 @@ const planUnits = (slots) => { const u = []; for (let i = 0; i < slots.length; i
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = dayOf(ui.day);
-  const daySel = `<label class="dsel"><span>Программа</span><select id="daysel">${PROGRAMS.map(id => `<option value="${id}" ${id === ui.day ? 'selected' : ''}>${esc(DAYS[id].title)}</option>`).join('')}</select></label>`;
+  const daySel = `<div class="dsel"><span>Программа</span><button id="daysel" class="dbtn" data-act="daymenu" data-v="${ui.day}" aria-haspopup="dialog"><b>${esc(DAYS[ui.day].title)}</b>${ic('chev', 20)}</button></div>`;
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
   const card = (s, i) => {
@@ -580,6 +580,9 @@ const ACT = {
   },
   start: () => startSession(),
   theme: (t) => { S.theme = t.dataset.t === 'light' ? 'light' : 'dark'; applyTheme(); save(); render(); },
+  // выбор программы — свой список в нижней панели (а не системный выпадающий список телефона)
+  daymenu: () => openSheet(`<h3>Программа тренировки</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + PROGRAMS.map((id, n) => (n === 3 ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё программы</div>' : '') + `<button class="opt ${id === ui.day ? 'on' : ''}" data-act="pickday" data-id="${id}"><span class="grow"><b>${esc(DAYS[id].title)}</b><div class="sm mut">${esc(DAYS[id].sub)}</div></span>${id === ui.day ? ic('check', 18) : ''}</button>`).join('')),
+  pickday: (t) => { if (!PROGRAMS.includes(t.dataset.id)) return; ui.day = t.dataset.id; ui.edit = false; ui.open = 0; closeSheet(); render(); },
   edit: () => { ui.edit = !ui.edit; render(); },
   // в идущей тренировке: ещё один рабочий подход (у суперсета — ещё один круг сразу у обоих упражнений); вес — как в последнем подходе
   addset: (t) => {
@@ -770,7 +773,6 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'c_pass') ACT.cloudLogin(); });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'daysel') { ui.day = e.target.value; ui.edit = false; ui.open = 0; render(); return; }
   if (e.target.id === 'p_start') {   // выбрана дата в календаре — показываем её как ДД.ММ.ГГГГ
     const v = $('#p_start_txt'), d = toDMY(e.target.value);
     v.firstChild.nodeValue = d || 'ДД.ММ.ГГГГ'; v.classList.toggle('ph', !d); return;

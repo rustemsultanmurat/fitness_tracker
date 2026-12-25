@@ -237,7 +237,7 @@ html.locked #view{padding:0 18px}
 .btn-g{background:var(--card2);color:var(--fg);font-weight:700}
 
 .dsel{display:block;margin:6px 0 4px}.dsel span{display:block;font-size:12px;color:var(--mut);font-weight:700;margin:0 4px 6px;letter-spacing:.04em;text-transform:uppercase}
-.dsel select{width:100%;appearance:none;-webkit-appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center/20px;color:var(--fg);border:0;border-radius:999px;padding:17px 48px 17px 22px;font-size:17px;font-weight:800;font-family:inherit}
+.dsel .dbtn{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--card);color:var(--fg);border-radius:999px;padding:17px 20px 17px 22px;font-size:17px}.dsel .dbtn b{font-weight:800}.dsel .dbtn svg{color:var(--mut)}
 
 .themes{display:flex;gap:8px;margin-top:10px}.themes .chip{flex:1;text-align:center}
 
