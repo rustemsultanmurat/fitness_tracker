@@ -238,7 +238,7 @@ const planUnits = (slots) => { const u = []; for (let i = 0; i < slots.length; i
 function viewTrain() {
   if (S.session && ui.inSession) return viewSession();
   const day = dayOf(ui.day);
-  const daySel = `<div class="dsel"><span>Программа</span><button id="daysel" class="dbtn" data-act="daymenu" data-v="${ui.day}" aria-haspopup="dialog"><b>${esc(DAYS[ui.day].title)}</b>${ic('chev', 20)}</button></div>`;
+  const daySel = `<div class="dsel"><button id="daysel" class="dbtn" data-act="daymenu" data-v="${ui.day}" aria-haspopup="dialog" aria-label="Программа: ${esc(DAYS[ui.day].title)}"><b>${esc(DAYS[ui.day].title)}</b>${ic('chev', 20)}</button></div>`;
   let num = 0;   // суперсет (пара А + Б) — одно упражнение в плане
   const meta = (s, ex) => `<div class="xm2"><span>${ic('list', 13)}${s.sets} × ${s.reps[0]}–${s.reps[1]} ${ex.unit || 'повт'}</span><span>${ic('timer', 13)}${REST_SET / 60} мин</span></div>`;
   const card = (s, i) => {
