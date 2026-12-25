@@ -457,7 +457,8 @@ function muscleInfo(g) {
 // «Мой прогресс»: подсветка по истории и текст — что прорабатывается лучше всего, слабее и совсем нет (с советами по упражнениям)
 function progressInfo(pr, view) {
   const nm = (g) => esc(BODY_NAMES[g] || g), list = pr.views[view].zones.map((g) => Object.assign({g}, pr.base[g] || {main: 0, help: 0, weak: 0}));
-  const good = list.filter((x) => x.main).sort((x, y) => y.main - x.main), mid = list.filter((x) => !x.main && (x.help || x.weak)).sort((x, y) => (y.help + y.weak) - (x.help + x.weak)), none = list.filter((x) => !x.main && !x.help && !x.weak);
+  const withMain = list.filter((x) => x.main).sort((x, y) => y.main - x.main), top = withMain.length ? withMain[0].main : 0;   // «лучше всего» — больше половины подходов самой нагруженной мышцы этой стороны; «средне» — половина и меньше
+  const good = withMain.filter((x) => x.main * 2 > top), medium = withMain.filter((x) => x.main * 2 <= top), weak = list.filter((x) => !x.main && (x.help || x.weak)).sort((x, y) => (y.help + y.weak) - (x.help + x.weak)), none = list.filter((x) => !x.main && !x.help && !x.weak);
   const best = (g) => bodyExercises(g).filter((x) => x.role === 'main').slice(0, 3).map((x) => esc(EX[x.id].n)).join(', ');
   const src = (g, k) => { const e = Object.entries((pr.by[g] || {main: {}, help: {}})[k]).sort((p, q) => q[1] - p[1]), top = e.slice(0, 3).map(([id, n]) => `${esc(EX[id].n)} — ${n}`).join('; '); return top + (e.length > 3 ? ` и ещё ${e.length - 3}` : ''); };
   const row = (x, n, what) => what === 'main'
@@ -466,7 +467,7 @@ function progressInfo(pr, view) {
   const noneRow = (x) => `<div class="mx">${bodyZoneThumb(x.g)}<div class="grow"><b>${nm(x.g)}</b><div class="sm mut">Что делать: ${best(x.g) || 'в справочнике нет упражнения'}</div></div></div>`;
   const sec = (t, cls, items, fn) => `<div class="card minfo"><h3>${t}</h3>${items.length ? items.map(fn).join('') : `<div class="mnote ${cls}">${cls === 'bad' ? 'Таких мышц нет — всё прорабатывалось.' : 'Пока нет.'}</div>`}</div>`;
   const side = view === 'front' ? 'спереди' : 'сзади';
-  return `<div class="sm mut" style="margin:14px 4px 0;font-weight:700">Мышцы, видимые ${side}. Нажми «Повернуть», чтобы увидеть другую сторону.</div>` + sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, 'main')) + sec('Прорабатываются слабее', 'ok', mid, (x) => row(x, x.help + x.weak, 'help')) + sec('Не прорабатываются', 'bad', none, noneRow);
+  return `<div class="sm mut" style="margin:14px 4px 0;font-weight:700">Мышцы, видимые ${side}. Нажми «Повернуть», чтобы увидеть другую сторону.</div>` + sec('Лучше всего прорабатываются', 'ok', good, (x) => row(x, x.main, 'main')) + sec('Прорабатываются средне', 'ok', medium, (x) => row(x, x.main, 'main')) + sec('Прорабатываются слабее', 'ok', weak, (x) => row(x, x.help + x.weak, 'help')) + sec('Не прорабатываются', 'bad', none, noneRow);
 }
 function viewBody() {
   const b = ui.body, c = Math.cos(b.a * Math.PI / 180), prog = b.mode === 'prog';
