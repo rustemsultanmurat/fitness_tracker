@@ -200,57 +200,55 @@ const DAYS = {
     {g:'Плечи — жим', sets:3, reps:[8,12], opts:['db_ohp','mach_ohp'], pool:'shoulder_press'},
     {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup'], pool:'back_v'},
     {g:'Средние дельты', sets:3, reps:[12,15], opts:['db_lat','cable_lat'], pool:'delt_side'},
-    {g:'Суперсет · бицепс', sets:3, reps:[10,12], opts:['db_curl','bb_curl','hammer'], pool:'biceps', ss:'a'},
-    {g:'Суперсет · трицепс', sets:3, reps:[10,12], opts:['pushdown','fr_press','oh_ext'], pool:'triceps', ss:'b'}
+    {g:'Трицепс', sets:3, reps:[10,12], opts:['pushdown','rope_pd','oh_cable'], pool:'triceps'}
   ]},
   l1: { title:'Legs A', sub:'Квадрицепс и задняя поверхность бедра', slots:[
-    {g:'Ноги — базовое движение', sets:3, reps:[6,10], opts:['squat','leg_press'], pool:'quad_base'},
+    {g:'Ноги — базовое движение', sets:3, reps:[6,10], opts:['squat','front_sq'], pool:'quad_base'},
     {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db'], pool:'hinge'},
     {g:'Сгибания ног', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
-    {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit'], pool:'calves'},
-    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','leg_raise'], pool:'abs'}
+    {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_press'], pool:'calves'},
+    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m'], pool:'abs'}
   ]},
-  u2: { title:'Upper Body B', sub:'Наклонный жим и вертикальные тяги', slots:[
+  u2: { title:'Upper Body B', sub:'Наклонный жим, вертикальные тяги, плечи', slots:[
     {g:'Грудь — жим под углом', sets:3, reps:[8,10], opts:['inc_db','inc_bb','inc_mach'], pool:'chest'},
-    {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup'], pool:'back_v'},
-    {g:'Спина — тяга', sets:3, reps:[8,12], opts:['cs_row','db_row'], pool:'back_h'},
-    {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db'], pool:'delt_rear'},
-    {g:'Бицепс (другой хват)', sets:3, reps:[10,12], opts:['hammer','preacher','inc_curl','db_curl'], pool:'biceps'},
-    {g:'Трицепс', sets:3, reps:[10,12], opts:['fr_press','oh_ext','pushdown'], pool:'triceps'}
+    {g:'Спина — вертикальная тяга (другой хват)', sets:3, reps:[8,12], opts:['wide_pd','cl_pd','chinup'], pool:'back_v'},
+    {g:'Спина — тяга с упором в грудь', sets:3, reps:[8,12], opts:['cs_row','chest_row','db_row'], pool:'back_h'},
+    {g:'Средние дельты', sets:3, reps:[12,15], opts:['cable_lat','db_lat'], pool:'delt_side'},
+    {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db','face_pull'], pool:'delt_rear'},
+    {g:'Бицепс (молотковый хват)', sets:3, reps:[10,12], opts:['hammer','db_curl','preacher'], pool:'biceps'}
   ]},
   l2: { title:'Legs B', sub:'Ягодицы, бицепс бедра, односторонняя работа', slots:[
-    {g:'Ноги — жим / присед', sets:3, reps:[8,12], opts:['leg_press','front_sq','hack'], pool:'quad_base'},
-    {g:'Задняя поверхность / ягодицы', sets:3, reps:[10,12], opts:['rdl_db','hyper'], pool:'hinge'},
+    {g:'Ноги — жим', sets:3, reps:[8,12], opts:['leg_press','hack'], pool:'quad_base'},
+    {g:'Ягодицы — мост / тяга', sets:3, reps:[8,12], opts:['hip_thrust','glute_bridge'], pool:'glutes'},
     {g:'Выпады (на каждую ногу)', sets:3, reps:[8,12], opts:['bulg','walk_lunge'], pool:'lunge'},
-    {g:'Сгибания ног (другой тренажёр)', sets:3, reps:[10,15], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
-    {g:'Икры', sets:3, reps:[12,15], opts:['calf_sit','calf_st'], pool:'calves'},
-    {g:'Кор', sets:3, reps:[30,60], opts:['plank','cable_crunch'], pool:'core_static'}
-  ]}  ,
-  // ---- 3 раза в неделю ----
+    {g:'Сгибания ног (другой тренажёр)', sets:3, reps:[10,15], opts:['leg_curl_l','leg_curl_s'], pool:'leg_curl'},
+    {g:'Икры сидя', sets:3, reps:[12,15], opts:['calf_sit','calf_st'], pool:'calves'},
+    {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow'], pool:'core_static'}
+  ]},
   p3: { title:'Push', sub:'Грудь, плечи, трицепс, пресс', slots:[
-    {g:'Грудь — жим лёжа', sets:3, reps:[8,10], opts:['bb_bench','db_bench'], pool:'chest'},
+    {g:'Грудь — жим лёжа', sets:3, reps:[6,10], opts:['bb_bench','db_bench'], pool:'chest'},
     {g:'Грудь — жим под углом вверх', sets:3, reps:[8,12], opts:['inc_db','inc_mach'], pool:'chest'},
-    {g:'Средние дельты', sets:3, reps:[12,15], opts:['db_lat'], pool:'delt_side'},
-    {g:'Трицепс — разгибания на верхнем блоке', sets:3, reps:[10,12], opts:['pushdown'], pool:'triceps'},
-    {g:'Суперсет · планка', sets:3, reps:[30,60], opts:['plank'], pool:'core_static', ss:'a'},
-    {g:'Суперсет · скручивания', sets:3, reps:[12,15], opts:['crunch_b'], pool:'abs', ss:'b'}
+    {g:'Плечи — жим', sets:3, reps:[8,12], opts:['db_ohp','mach_ohp'], pool:'shoulder_press'},
+    {g:'Средние дельты', sets:3, reps:[12,15], opts:['db_lat','cable_lat'], pool:'delt_side'},
+    {g:'Трицепс', sets:3, reps:[10,12], opts:['pushdown','oh_cable'], pool:'triceps'},
+    {g:'Пресс', sets:3, reps:[12,15], opts:['crunch_b','cable_crunch'], pool:'abs'}
   ]},
   pl3: { title:'Pull', sub:'Спина, задние дельты, бицепс, пресс', slots:[
     {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup'], pool:'back_v'},
-    {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','cs_row'], pool:'back_h'},
+    {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','bb_row'], pool:'back_h'},
+    {g:'Спина — тяга с упором в грудь', sets:3, reps:[8,12], opts:['cs_row','chest_row'], pool:'back_h'},
     {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db'], pool:'delt_rear'},
     {g:'Бицепс', sets:3, reps:[10,12], opts:['bb_curl','db_curl'], pool:'biceps'},
-    {g:'Суперсет · планка', sets:3, reps:[30,60], opts:['plank'], pool:'core_static', ss:'a'},
-    {g:'Суперсет · скручивания', sets:3, reps:[12,15], opts:['cable_crunch'], pool:'abs', ss:'b'}
+    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m'], pool:'abs'}
   ]},
   lg3: { title:'Legs', sub:'Ноги, икры, пресс', slots:[
-    {g:'Ноги — присед / жим', sets:3, reps:[8,10], opts:['squat','leg_press'], pool:'quad_base'},
+    {g:'Ноги — присед / жим', sets:3, reps:[6,10], opts:['squat','leg_press'], pool:'quad_base'},
+    {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db'], pool:'hinge'},
     {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
-    {g:'Икры', sets:3, reps:[12,15], opts:['calf_st'], pool:'calves'},
-    {g:'Суперсет · планка', sets:3, reps:[30,60], opts:['plank'], pool:'core_static', ss:'a'},
-    {g:'Суперсет · подъём ног', sets:3, reps:[10,15], opts:['leg_raise'], pool:'abs', ss:'b'}
+    {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_press'], pool:'calves'},
+    {g:'Пресс', sets:3, reps:[10,15], opts:['leg_raise','cable_crunch'], pool:'abs'}
   ]}
 };
 // Группы упражнений для замены и для каталога: у каждого слота программы есть pool — из него берутся все варианты замены (сначала те, что указаны в opts)
@@ -286,6 +284,45 @@ const POOLS = {
 const POOL_TITLE = {serratus:'Зубчатая мышца (бока грудной клетки)', chest:'Грудь', back_v:'Спина — вертикальная тяга', back_h:'Спина — горизонтальная тяга', shoulder_press:'Плечи — жим', delt_side:'Средние дельты', delt_rear:'Задние дельты', delt_front:'Передние дельты', traps:'Трапеции', biceps:'Бицепс', triceps:'Трицепс', forearms:'Предплечья', quad_base:'Ноги — присед и жим', lunge:'Выпады', quad_iso:'Квадрицепс — изоляция', hinge:'Задняя поверхность и низ спины', leg_curl:'Сгибания ног', glutes:'Ягодицы', rotator:'Вращательная манжета (подостная, круглые)', neck:'Шея', tibialis:'Передняя большеберцовая (голень)', hipflex:'Сгибатели бедра', lower_back:'Разгибатели спины (поясница)', adductors:'Приводящие мышцы', calves:'Икры', abs:'Пресс и косые', core_static:'Планки'};
 // все варианты слота: сначала указанные в opts (как задумано в программе), затем остальные из его группы
 const slotOpts = (s) => s.opts.concat((POOLS[s.pool] || []).filter((id) => EX[id] && !s.opts.includes(id)));
+// Список замены — один, по убыванию похожести на выбранное упражнение: сначала прямые аналоги (то же движение, другой инвентарь — семейства FAMS),
+// затем остальные по схожести работающих мышц (основные, вторичные, третичные) и типа упражнения
+const FAMS = [
+  ['bb_bench','db_bench','mach_chest'], ['inc_bb','inc_db','inc_mach'], ['dec_bb','dips_chest'], ['pushup','close_pu'], ['pec_deck','db_fly','cable_fly_low','cable_fly_high'],
+  ['lat_pd','wide_pd','cl_pd'], ['pullup','chinup','assist_pu'], ['straight_pd','db_pullover'],
+  ['cable_row','mach_row','cs_row','tbar_row'], ['bb_row','pendlay','rev_row'], ['db_row','sa_row','chest_row'], ['aus_pu'],
+  ['db_ohp','mach_ohp','arnold','sa_ohp'], ['bb_ohp','smith_ohp','push_press'],
+  ['db_lat','cable_lat','mach_lat'], ['lying_lat','lean_lat'], ['rear_mach','rear_db','rear_cable'], ['db_front','cable_front','plate_front','front_raise'],
+  ['shrug_db','shrug_bb','shrug_smith','shrug_mach'], ['y_raise','cable_y','w_raise'],
+  ['db_curl','bb_curl','cable_curl'], ['hammer','rev_curl'], ['preacher','spider_curl','conc_curl'], ['inc_curl','bayes_curl'],
+  ['pushdown','rope_pd'], ['fr_press','oh_ext','oh_cable'], ['cgbp','dips_tri'],
+  ['squat','smith_sq','front_sq','goblet_sq'], ['leg_press','hack'], ['bulg','walk_lunge','rev_lunge','step_up'], ['leg_ext','leg_ext_one'], ['sissy_sq','tke','wall_sit'],
+  ['rdl_bb','rdl_db','sl_rdl'], ['deadlift','sumo_dl'], ['leg_curl_s','leg_curl_l','leg_curl_st'],
+  ['hip_thrust','glute_bridge'], ['abd_mach','cable_abd','side_lying_abd'], ['clamshell','band_walk'],
+  ['calf_st','calf_press','calf_single','donkey'], ['calf_sit'], ['crunch_b','crunch_m','cable_crunch'], ['leg_raise','knee_raise','rev_crunch'],
+  ['plank','hollow'], ['side_plank','pallof'], ['neck_flex','neck_flex_band','chin_tuck'], ['neck_ext','neck_ext_band','neck_mach'],
+  ['tib_raise','tib_seated','tib_band','tib_bar'], ['add_mach','cable_add','side_add']
+];
+// более широкие группы одного движения: если прямого аналога нет, они идут следом
+const MOVES = [
+  ['bb_bench','db_bench','mach_chest','inc_bb','inc_db','inc_mach','dec_bb','dips_chest'], ['pushup','close_pu'], ['pec_deck','db_fly','cable_fly_low','cable_fly_high'],
+  ['lat_pd','wide_pd','cl_pd','pullup','chinup','assist_pu'], ['cable_row','mach_row','cs_row','tbar_row','bb_row','pendlay','rev_row','db_row','sa_row','chest_row'],
+  ['db_ohp','mach_ohp','arnold','sa_ohp','bb_ohp','smith_ohp','push_press'], ['db_lat','cable_lat','mach_lat','lying_lat','lean_lat'], ['rear_mach','rear_db','rear_cable','face_pull'],
+  ['db_curl','bb_curl','cable_curl','hammer','rev_curl','preacher','spider_curl','conc_curl','inc_curl','bayes_curl'], ['pushdown','rope_pd','fr_press','oh_ext','oh_cable','cgbp','dips_tri'],
+  ['squat','smith_sq','front_sq','goblet_sq','leg_press','hack','sumo_sq'], ['bulg','walk_lunge','rev_lunge','step_up'], ['rdl_bb','rdl_db','sl_rdl','deadlift','sumo_dl','good_morning'],
+  ['leg_curl_s','leg_curl_l','leg_curl_st','nordic'], ['hip_thrust','glute_bridge','cable_kick'], ['calf_st','calf_sit','calf_press','calf_single','donkey'],
+  ['crunch_b','crunch_m','cable_crunch','bicycle','jackknife'], ['leg_raise','knee_raise','rev_crunch']
+];
+const exSim = (a, b) => {
+  const vec = (id) => { const v = {}, e = EX[id]; (e.m || []).forEach((x) => { v[x] = (v[x] || 0) + 3; }); (e.m2 || []).forEach((x) => { v[x] = (v[x] || 0) + 1.5; }); (e.m3 || []).forEach((x) => { v[x] = (v[x] || 0) + 0.5; }); return v; };
+  const va = vec(a), vb = vec(b), keys = Object.keys(va); let dot = 0, na = 0, nb = 0;
+  keys.forEach((k) => { dot += va[k] * (vb[k] || 0); }); Object.values(va).forEach((x) => { na += x * x; }); Object.values(vb).forEach((x) => { nb += x * x; });
+  return (na && nb ? dot / Math.sqrt(na * nb) : 0) + (EX[a].t === EX[b].t ? 0.1 : 0);
+};
+const rankedOpts = (slot, cur) => {
+  const all = slotOpts(slot), fam = FAMS.find((f) => f.includes(cur)) || [], rest = all.filter((id) => id !== cur);
+  const mv = MOVES.find((f) => f.includes(cur)) || [], score = (id) => (fam.includes(id) ? 100 - Math.abs(fam.indexOf(id) - fam.indexOf(cur)) : mv.includes(id) ? 40 : 0) + exSim(cur, id);
+  return [cur].concat(rest.map((id, n) => ({id, n, sc: score(id)})).sort((p, q) => q.sc - p.sc || p.n - q.n).map((x) => x.id)).filter((id) => all.includes(id));
+};
 // Порядок программ в списке выбора (по умолчанию при запуске — первая, Push)
 const PROGRAMS = ['p3', 'pl3', 'lg3', 'u1', 'u2', 'l1', 'l2'];
 // Показывать ли раздел «Питание» (приёмы пищи, вода) и его графики в «Прогрессе». false — скрыт; данные и код сохранены.
