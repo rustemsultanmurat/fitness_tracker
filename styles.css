@@ -248,3 +248,5 @@ html.locked #view{padding:0 18px}
 .chips.per{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:visible}.chips.per .chip{padding:11px 4px;font-size:13px;text-align:center}
 
 .up{color:var(--acct)}.down{color:var(--bad)}
+
+.dsel .dbtn{border:1.5px solid var(--card3)}.card .dsel .dbtn{background:var(--card2)}.dsel .dbtn:active{border-color:var(--acct)}
