@@ -54,7 +54,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new
   const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
   const strong = (d, fill, fade_) => `<path d="${d}" fill="${fill}" filter="url(#${cid}b)" style="mix-blend-mode:screen" opacity=".5"/>`
     + L(d, fill, 'color') + (fade_ ? L(d, fill, 'screen', 'opacity=".32"') : L(d, `url(#${cid}h)`, 'soft-light') + L(d, `url(#${cid}h)`, 'screen', 'opacity=".4"') + `<path d="${d}" fill="none" stroke="rgba(30,50,0,.5)" stroke-width="2.4" style="mix-blend-mode:multiply"/>`);
-  const tone = (d, fill, t) => (t === 2 ? strong(d, fill, fill !== LIME) : L(d, fill, 'color', `opacity="${t === 1 ? .55 : t === 0 ? .26 : t}"`));   // 2 — основная, 1 — помогает, 0 — слабо
+  const tone = (d, fill, t) => (t === 2 ? strong(d, fill, fill !== LIME) : L(d, fill, 'color', `opacity="${t === 1 ? .55 : t === 0 ? .26 : t}"`) + (t > .35 && t < 1 ? L(d, fill, 'screen', `opacity="${((t - .35) * .55).toFixed(2)}"`) : ''));   // 2 — основная, 1 — помогает, 0 — слабо
   const paths = (set, tier) => [...set].map((g) => {
     const [base, mod] = g.split('^'), ds = v.muscles[base] || [];
     if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => tone(d, LIME, tier)).join('');
@@ -155,11 +155,11 @@ function bodyProgress(workouts, days, todayStr) {
   const base = {};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
   const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
-  // Яркость — 8 уровней, отдельно для каждого вида (спереди / сзади): мышца с наибольшим числом подходов (среди видимых с этой стороны) — 8-й, самый яркий,
+  // Яркость — 20 уровней, отдельно для каждого вида (спереди / сзади): мышца с наибольшим числом подходов (среди видимых с этой стороны) — самый высокий уровень, самый яркий,
   // остальные — пропорционально числу подходов (вдвое меньше подходов — примерно вдвое ниже уровень), но не ниже 2-го.
   // Мышцы, работавшие только как помощники, — все на 1-м уровне (самая тусклая подсветка). Часть мышцы (верх груди…) считается вместе с целой зоной.
   const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
-  const LEVELS = 8, opOf = (lv) => Math.round((.26 + (lv - 2) * (.64 / (LEVELS - 3))) * 100) / 100;   // 2-й уровень .26 … 7-й .9; 1-й (помощники) .14
+  const LEVELS = 20, opOf = (lv) => Math.round((.16 + (lv - 2) * (.78 / (LEVELS - 3))) * 100) / 100;   // 2-й уровень .16 … 19-й .94 (чем выше, тем ещё и светлее); 1-й (помощники) .12
   const views = {};
   ['front', 'back'].forEach((k) => {
     const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
@@ -168,7 +168,7 @@ function bodyProgress(workouts, days, todayStr) {
       const v = val(g), lv = v ? Math.min(LEVELS, Math.max(2, Math.ceil(v / top * LEVELS - 1e-9))) : 1;
       levels[g] = lv;
       if (lv === LEVELS) heat.P.add(g);
-      else { const op = lv === 1 ? .14 : opOf(lv); (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+      else { const op = lv === 1 ? .12 : opOf(lv); (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
     });
     buckets.forEach((set, op) => heat.H.push({set, op}));
     views[k] = {heat, zones, levels};

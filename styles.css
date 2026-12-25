@@ -242,3 +242,5 @@ html.locked #view{padding:0 18px}
 .themes{display:flex;gap:8px;margin-top:10px}.themes .chip{flex:1;text-align:center}
 
 .lv{height:5px;border-radius:3px;background:var(--card2);margin-top:8px;overflow:hidden}.lv i{display:block;height:100%;background:var(--acc);border-radius:3px}
+
+.legend{display:flex;align-items:center;gap:10px;margin:10px 4px 0;font-size:12px;color:var(--mut);font-weight:700}.legend i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(212,255,26,.12),rgba(212,255,26,.5),#d4ff1a)}
