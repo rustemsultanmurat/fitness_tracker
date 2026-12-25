@@ -140,7 +140,7 @@ function bodyPrograms(exId) {
 /* ---------- «Мой прогресс»: нагрузка на мышцы по истории тренировок ---------- */
 // «Лучше всего» — мышца была основной в упражнениях за период; «слабее» — только как помощник (или слабо); иначе — не прорабатывалась
 // цвета категорий «Мой прогресс» (лучшая — лаймовая, как везде в приложении)
-const PROG_COLORS = {best: '#d4ff1a', mid: '#ffa31a', weak: '#4ea8ff'};
+const PROG_COLORS = {best: '#8fe02e', mid: '#ffd92e', weak: '#ff6fa8'};
 function bodyProgress(workouts, days, todayStr) {
   const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
   const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
@@ -158,19 +158,21 @@ function bodyProgress(workouts, days, todayStr) {
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
   const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
   // Подсветка — по трём категориям, у каждой свой цвет (отдельно для каждой стороны тела, считая от самой нагруженной мышцы этой стороны):
-  // «лучше всего» (больше половины подходов лучшей мышцы) — лаймовый; «средне» (половина и меньше) — оранжевый; только как помощник — голубой.
+  // «лучше всего» (больше половины подходов лучшей мышцы) — лаймово-зелёный; «средне» (половина и меньше) — жёлтый; только как помощник — розовый.
   // Часть мышцы (верх груди…) считается вместе с целой зоной.
   const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
   const views = {};
   ['front', 'back'].forEach((k) => {
     const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
-    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, mid = new Set(), weak = new Set(), cat = {}, top = Math.max(1, ...keys.map(val));
+    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, best = new Set(), mid = new Set(), weak = new Set(), cat = {}, top = Math.max(1, ...keys.map(val));
     keys.forEach((g) => {
       const v = val(g);
-      if (v * 2 > top) { heat.P.add(g); cat[g] = 'best'; } else if (v) { mid.add(g); cat[g] = 'mid'; } else { weak.add(g); cat[g] = 'weak'; }
+      if (v * 2 > top) { best.add(g); cat[g] = 'best'; } else if (v) { mid.add(g); cat[g] = 'mid'; } else { weak.add(g); cat[g] = 'weak'; }
     });
+    // все три категории рисуются одинаково плоско (без градации оттенков внутри категории), отличаются только цветом
+    if (best.size) heat.H.push({set: best, op: .9, color: PROG_COLORS.best});
     if (mid.size) heat.H.push({set: mid, op: .9, color: PROG_COLORS.mid});
-    if (weak.size) heat.H.push({set: weak, op: .8, color: PROG_COLORS.weak});
+    if (weak.size) heat.H.push({set: weak, op: .9, color: PROG_COLORS.weak});
     views[k] = {heat, zones, cat};
   });
   return {views, base, by, maxMain, n: inRange.length};
