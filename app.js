@@ -472,16 +472,27 @@ function viewProg() {
 }
 
 /* ---------- вкладка «Тело»: поворот и нажатие на мышцы ---------- */
+// чипы программ у упражнения: где оно стоит по умолчанию (зелёные) и где есть как замена (одним серым чипом, без повторов)
+const shortProg = (t) => t.replace('Upper Body ', 'Upper ');
+function progChips(progs) {
+  if (!progs.length) return '<span class="mt">нет в программах</span>';
+  const uniq = (list) => [...new Set(list.map((p) => shortProg(p.title)))];
+  const main = uniq(progs.filter((p) => p.def)), alt = uniq(progs.filter((p) => !p.def)).filter((t) => !main.includes(t));
+  return main.map((t) => `<span class="mt on">${esc(t)}</span>`).join('') + (alt.length ? `<span class="mt">замена: ${alt.map(esc).join(', ')}</span>` : '');
+}
 function muscleInfo(g) {
-  const items = bodyExercises(g).filter((x) => x.role === 'main').map((x) => Object.assign(x, {progs: bodyPrograms(x.id)}))
-    .sort((a, b) => (b.progs.length > 0) - (a.progs.length > 0));   // только упражнения, которые лучше всего качают эту мышцу
-  const inProg = items.filter((x) => x.progs.length);
+  const items = bodyExercises(g).filter((x) => x.role === 'main').map((x) => Object.assign(x, {progs: bodyPrograms(x.id)}));   // только упражнения, которые лучше всего качают эту мышцу
+  const inProg = items.filter((x) => x.progs.length), outProg = items.filter((x) => !x.progs.length);
+  const card = (x) => {
+    const ex = EX[x.id];
+    return `<div class="ex2">${bodyThumb(ex.m, ex.m2, ex.m3)}<div class="grow"><b>${esc(ex.n)}</b>
+      <div class="pchips">${progChips(x.progs)}</div></div>
+      <button class="add ${x.progs.length ? '' : 'hot'}" data-act="addprog" data-id="${x.id}" aria-label="Добавить в программу">${ic('plus', 18)}</button></div>`;
+  };
+  const sec = (t, list) => list.length ? `<div class="msec">${t}</div>${list.map(card).join('')}` : '';
   const head = !items.length ? `<div class="mnote bad">В справочнике упражнений нет упражнений на эту мышцу.</div>`
-    : !inProg.length ? `<div class="mnote bad">В ваших программах нет упражнения на эту мышцу. В справочнике они есть — список ниже.</div>`
-    : `<div class="mnote ok">В ваших программах: ${inProg.length} ${inProg.length === 1 ? 'упражнение' : 'упражнения'}</div>`;
-  const rows = items.map((x) => `<div class="mx"><div class="grow"><b>${esc(EX[x.id].n)}</b></div>
-    <div class="mtags">${x.progs.length ? x.progs.map((p) => `<span class="mt on">${esc(p.title)}${p.def ? '' : ' · замена'}</span>`).join('') : '<span class="mt no">нет в программах</span>'}</div></div>`).join('');
-  return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${rows}</div>`;
+    : `<div class="mnote ${inProg.length ? 'ok' : 'bad'}">${inProg.length ? `В ваших программах: ${inProg.length} ${inProg.length === 1 ? 'упражнение' : 'упражнения'}` : 'В ваших программах нет упражнения на эту мышцу'}</div>`;
+  return `<div class="card minfo"><h3>${esc(BODY_NAMES[g] || g)}</h3>${head}${sec('В ваших программах', inProg)}${sec('Нет в программах — можно добавить', outProg)}</div>`;
 }
 // «Мой прогресс»: подсветка по истории и текст — что прорабатывается лучше всего, слабее и совсем нет (с советами по упражнениям)
 function progressInfo(pr, view) {
@@ -640,9 +651,21 @@ const ACT = {
   addcat: (t) => addSheet(t.dataset.c),
   addex: (t) => {
     if (!planGuard() || !EX[t.dataset.id]) return;
-    const id = t.dataset.id, ex = EX[id], pool = Object.keys(POOLS).find(k => POOLS[k].includes(id)) || '', pl = ensurePlan(ui.day);
-    pl.push({id: uid(), g: POOL_TITLE[pool] || 'Дополнительно', sets: 3, reps: ex.unit ? [30, 60] : ex.t === 'c' ? [8, 12] : [10, 15], opts: [id], pool, ch: id});
-    save(); closeSheet(); render(); toast('Добавлено в конец: ' + ex.n);
+    addExToDay(ui.day, t.dataset.id);
+    save(); closeSheet(); render(); toast('Добавлено в конец: ' + EX[t.dataset.id].n);
+  },
+  // «+» у упражнения в «Подборе упражнений»: выбрать программу, в которую добавить
+  addprog: (t) => {
+    const id = t.dataset.id; if (!EX[id]) return;
+    openSheet(`<h3>Добавить в программу</h3><div class="sm mut">${esc(EX[id].n)} — встанет в конец выбранной программы</div>` + PROGRAMS.map((d) => {
+      const has = slotsOf(d).some((s, i) => exOf(d, i) === id), alt = !has && slotsOf(d).some((s) => slotOpts(s).includes(id));
+      return `<button class="opt ${has ? 'on' : ''}" data-act="addprogto" data-day="${d}" data-id="${id}" ${has ? 'disabled' : ''}><span class="grow"><b>${esc(DAYS[d].title)}</b><div class="sm mut">${has ? 'уже есть в программе' : alt ? 'есть как замена другого упражнения' : esc(DAYS[d].sub)}</div></span>${has ? ic('check', 18) : ic('plus', 18)}</button>`;
+    }).join(''));
+  },
+  addprogto: (t) => {
+    const d = t.dataset.day, id = t.dataset.id;
+    if (!PROGRAMS.includes(d) || !EX[id] || !planGuard()) return;
+    addExToDay(d, id); save(); closeSheet(); render(); toast(`Добавлено в ${DAYS[d].title}: ${EX[id].n}`);
   },
   resetplan: () => openSheet(`<h3>Вернуть стандартную программу?</h3><div class="sm mut">Добавленные, убранные и переставленные упражнения этого дня сбросятся. История тренировок не изменится.</div>
     <div class="row" style="margin-top:16px"><button class="btn-p grow" data-act="resetok">Вернуть</button><button class="btn-d" data-act="closesheet">Отмена</button></div>`),
@@ -776,6 +799,11 @@ const ACT = {
   cloudLogout: () => { Cloud.logout(); ui.tab = 'train'; ui.inSession = false; render(); window.scrollTo(0, 0); },
   cloudSync: async () => { const r = await cloudSync(true); toast(r === 'error' ? Cloud.state.msg : 'Готово'); },
 };
+// новое упражнение в конец программы дня (список замен берётся из его группы)
+function addExToDay(dayId, exId) {
+  const ex = EX[exId], pool = Object.keys(POOLS).find((k) => POOLS[k].includes(exId)) || '', pl = ensurePlan(dayId);
+  pl.push({id: uid(), g: POOL_TITLE[pool] || 'Дополнительно', sets: 3, reps: ex.unit ? [30, 60] : ex.t === 'c' ? [8, 12] : [10, 15], opts: [exId], pool, ch: exId});
+}
 const planGuard = () => { if (S.session) { toast('Сначала заверши или отмени идущую тренировку'); return false; } return true; };
 // первый раз меняя день, копируем стандартную программу в S.plans (с текущим выбором упражнений), дальше правим копию
 function ensurePlan(dayId) {

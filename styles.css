@@ -250,3 +250,12 @@ html.locked #view{padding:0 18px}
 .up{color:var(--acct)}.down{color:var(--bad)}
 
 .dsel .dbtn{border:1.5px solid var(--card3)}.card .dsel .dbtn{background:var(--card2)}.dsel .dbtn:active{border-color:var(--acct)}
+
+/* единый вид кнопок: без обводок. Выбранный пункт в списке — подкрашенная заливка и галочка; поля выбора — заливка чуть темнее/светлее фона */
+.dsel .dbtn{border:0}.dsel .dbtn:active{background:var(--card3)}
+.opt{border:0}.opt.on{background:var(--acc-d)}.opt.on svg{color:var(--acct)}.opt:disabled{opacity:1;cursor:default}
+.card .chip{background:var(--card2)}.card .chip.on{background:var(--acc);color:var(--on-acc)}
+.msec{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:16px 2px 6px}
+.ex2{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:var(--r2);padding:10px;margin:8px 0}.ex2 b{font-size:15px;line-height:1.25;display:block}
+.ex2 .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ex2 .mt{background:var(--card3)}.ex2 .mt.on{background:var(--acc-d)}
+.ex2 .add{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card3);color:var(--fg)}.ex2 .add.hot{background:var(--acc);color:var(--on-acc)}
