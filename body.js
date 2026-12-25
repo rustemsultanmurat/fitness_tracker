@@ -140,7 +140,7 @@ function bodyPrograms(exId) {
 /* ---------- «Мой прогресс»: нагрузка на мышцы по истории тренировок ---------- */
 // «Лучше всего» — мышца была основной в упражнениях за период; «слабее» — только как помощник (или слабо); иначе — не прорабатывалась
 // цвета категорий «Мой прогресс» (лучшая — лаймовая, как везде в приложении)
-const PROG_COLORS = {best: '#8fe02e', mid: '#ffd92e', weak: '#ff6fa8'};
+const PROG_COLORS = {best: '#d4ff1a', mid: '#d9b43c', weak: '#d98aa6'};
 function bodyProgress(workouts, days, todayStr) {
   const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
   const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
@@ -169,8 +169,8 @@ function bodyProgress(workouts, days, todayStr) {
       const v = val(g);
       if (v * 2 > top) { best.add(g); cat[g] = 'best'; } else if (v) { mid.add(g); cat[g] = 'mid'; } else { weak.add(g); cat[g] = 'weak'; }
     });
-    // все три категории рисуются одинаково плоско (без градации оттенков внутри категории), отличаются только цветом
-    if (best.size) heat.H.push({set: best, op: .9, color: PROG_COLORS.best});
+    // внутри категории оттенков нет: все мышцы категории одного цвета
+    heat.P = best;   // лучшая категория — тем же неоновым лаймом и в том же виде, что подсветка мышц в упражнениях
     if (mid.size) heat.H.push({set: mid, op: .9, color: PROG_COLORS.mid});
     if (weak.size) heat.H.push({set: weak, op: .9, color: PROG_COLORS.weak});
     views[k] = {heat, zones, cat};
