@@ -35,6 +35,14 @@
   const thin = (x) => x.bb[2] - x.bb[0] <= 26 && farther(x, lb[armOf(x)]);
   putZone('back', 'TIBIALIS', cb.filter(thin)); putZone('back', 'CALVES', cb.filter((x) => !thin(x)));
   ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; ['TRAPEZIUS', 'QUADS', 'FOREARMS'].forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
+  // Трицепс: сзади у каждой руки три куска. Самый низкий (дистальный) — медиальная головка; из двух верхних ближе к телу — длинная, дальше от тела — латеральная.
+  // Спереди из-за плеча виден только узкий край руки — это наружная (латеральная) головка.
+  const tb = pieces('back', 'TRICEPS'), tl = [tb.filter((x) => armOf(x) === 0), tb.filter((x) => armOf(x) === 1)];
+  const medOf = (leg) => leg.reduce((m, x) => (x.bb[3] > m.bb[3] ? x : m), leg[0]), isMed = (x) => medOf(tl[armOf(x)]) === x;
+  const longOf = (x) => { const rest = tl[armOf(x)].filter((q) => q !== medOf(tl[armOf(x)])); return rest.reduce((m, q) => (Math.abs((q.bb[0] + q.bb[2]) / 2 - 512) < Math.abs((m.bb[0] + m.bb[2]) / 2 - 512) ? q : m), rest[0]) === x; };
+  putZone('back', 'TRICEPS_MED', tb.filter(isMed)); putZone('back', 'TRICEPS_LONG', tb.filter((x) => !isMed(x) && longOf(x))); putZone('back', 'TRICEPS_LAT', tb.filter((x) => !isMed(x) && !longOf(x)));
+  putZone('front', 'TRICEPS_LAT', pieces('front', 'TRICEPS'));
+  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; delete v.muscles.TRICEPS; delete v.pbox.TRICEPS; delete v.box.TRICEPS; });
   // шеи в исходной модели нет (гладкая поверхность): рисуем свои зоны — спереди грудино-ключично-сосцевидные мышцы, сзади разгибатели шеи; вторая половина — зеркально
   const mirror = (d) => d.replace(/([MCLZ])([^MCLZ]*)/g, (m, c, args) => { const a = args.trim() ? args.trim().split(/[ ,]+/).map(Number) : [], o = []; for (let i = 0; i < a.length; i += 2) o.push((1024 - a[i]) + ' ' + a[i + 1]); return c + o.join(' ') + ' '; });
   const own = (k, name, d) => {
@@ -48,7 +56,7 @@
 // «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
 const BODY_MAP = {
   'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'], 'Низ груди': ['CHEST^L'],   // ^U — верх (с плавным затуханием вниз), ^L — низ, ^T — верх по высоте группы, ^O / ^I — наружная / внутренняя часть
-  'Трицепс': ['TRICEPS'], 'Трицепс (длинная головка)': ['TRICEPS^I'],
+  'Трицепс': ['TRICEPS_LONG', 'TRICEPS_LAT', 'TRICEPS_MED'], 'Трицепс (длинная головка)': ['TRICEPS_LONG'], 'Трицепс (латеральная головка)': ['TRICEPS_LAT'], 'Трицепс (медиальная головка)': ['TRICEPS_MED'],
   'Передние дельты': ['SHOULDERS_FRONT'], 'Средние дельты': ['SHOULDERS_SIDE'], 'Задние дельты': ['SHOULDERS_REAR'],
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
   'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS_MID'], 'Ромбовидные': ['TRAPEZIUS_MID'],   // середина спины и ромбовидные — средняя и нижняя трапеция (между лопатками)
@@ -135,7 +143,7 @@ function bodyThumbSets(P, S, W) {
 }
 
 /* ---------- экран «Тело»: нажимаемая модель и связь мышц с упражнениями ---------- */
-const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS_IN: 'Предплечье: внутренняя сторона (сгибатели)', FOREARMS_OUT: 'Предплечье: внешняя сторона (разгибатели)',
+const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS_LONG: 'Трицепс: длинная головка', TRICEPS_LAT: 'Трицепс: латеральная (наружная) головка', TRICEPS_MED: 'Трицепс: медиальная головка', FOREARMS_IN: 'Предплечье: внутренняя сторона (сгибатели)', FOREARMS_OUT: 'Предплечье: внешняя сторона (разгибатели)',
   TRAPEZIUS_UP: 'Трапеция: верхняя часть', TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', LATS: 'Широчайшие', RHOMBOIDS: 'Подостная и круглые мышцы (зона у лопатки)', BACK_LOWER: 'Разгибатели спины (поясница)',
   CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
   HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
