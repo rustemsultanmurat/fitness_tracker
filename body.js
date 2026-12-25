@@ -50,14 +50,14 @@ const bodyHit = (v) => '<g class="hit">' + Object.entries(v.muscles).map(([g, ds
 // тонируется лаймом (blend color), поверх объёмный блик (soft-light/screen), мягкое свечение снизу и тёмный край — рельеф и волокна остаются видны
 function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new Set(), H = []) {
   const v = BODY_DATA[k], cid = `${id}${k}`, defs = [], LIME = '#d4ff1a';
-  const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fade = `${st(0, 1)}${st(.3, 1)}${st(.5, .55)}${st(.68, .14)}${st(.82, 0)}`, fadeR = `${st(0, 1)}${st(.5, 1)}${st(.78, .35)}${st(1, 0)}`;   // часть мышцы: у края работающей части — полная яркость, потом быстрое затухание (примерно до трети–половины мышцы)
+  const st = (o, f, c = LIME) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f}"/>`, fades = (c) => ({fade: `${st(0, 1, c)}${st(.3, 1, c)}${st(.5, .55, c)}${st(.68, .14, c)}${st(.82, 0, c)}`, fadeR: `${st(0, 1, c)}${st(.5, 1, c)}${st(.78, .35, c)}${st(1, 0, c)}`});   // часть мышцы: у края работающей части — полная яркость, потом быстрое затухание (примерно до трети–половины мышцы)
   const L = (d, fill, blend, extra = '') => `<path d="${d}" fill="${fill}" style="mix-blend-mode:${blend}" ${extra}/>`;
   const strong = (d, fill, fade_) => `<path d="${d}" fill="${fill}" filter="url(#${cid}b)" style="mix-blend-mode:screen" opacity=".5"/>`
     + L(d, fill, 'color') + (fade_ ? L(d, fill, 'screen', 'opacity=".32"') : L(d, `url(#${cid}h)`, 'soft-light') + L(d, `url(#${cid}h)`, 'screen', 'opacity=".4"') + `<path d="${d}" fill="none" stroke="rgba(30,50,0,.5)" stroke-width="2.4" style="mix-blend-mode:multiply"/>`);
   const tone = (d, fill, t) => (t === 2 ? strong(d, fill, fill !== LIME) : L(d, fill, 'color', `opacity="${t === 1 ? .55 : t === 0 ? .26 : t}"`) + (t > .35 && t < 1 ? L(d, fill, 'screen', `opacity="${((t - .35) * .55).toFixed(2)}"`) : ''));   // 2 — основная, 1 — помогает, 0 — слабо
-  const paths = (set, tier) => [...set].map((g) => {
-    const [base, mod] = g.split('^'), ds = v.muscles[base] || [];
-    if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => tone(d, LIME, tier)).join('');
+  const paths = (set, tier, color = LIME) => [...set].map((g) => {
+    const [base, mod] = g.split('^'), ds = v.muscles[base] || [], {fade, fadeR} = fades(color);
+    if (!mod || !v.pbox || !v.pbox[base]) return ds.map((d) => tone(d, color, tier)).join('');
     // градиентное затухание: цвет с убывающей прозрачностью по рамке каждой мышцы
     return ds.map((d, i) => {
       const [x0, py0, x1, py1] = v.pbox[base][i], gb = v.box[base], y0 = mod === 'L' || mod === 'T' ? gb[0] : py0, y1 = mod === 'L' || mod === 'T' ? gb[1] : py1, w = x1 - x0, h = y1 - y0, pid = `${cid}${base}${mod}${i}`, inner = (x0 + x1) / 2 < 512;
@@ -71,7 +71,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new
       return tone(d, `url(#${pid})`, tier);
     }).join('');
   }).join('');
-  const body = `<g class="bw">${paths(W, 0)}</g><g class="bs">${paths(S, 1)}</g><g class="bh">${H.map((h) => paths(h.set, h.op)).join('')}</g><g class="bp">${paths(P, 2)}</g>`;
+  const body = `<g class="bw">${paths(W, 0)}</g><g class="bs">${paths(S, 1)}</g><g class="bh">${H.map((h) => paths(h.set, h.op, h.color)).join('')}</g><g class="bp">${paths(P, 2)}</g>`;
   return `<svg viewBox="${vb}" role="img" aria-label="${k === 'front' ? 'Вид спереди' : 'Вид сзади'}">
     <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
       <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
@@ -139,6 +139,8 @@ function bodyPrograms(exId) {
 
 /* ---------- «Мой прогресс»: нагрузка на мышцы по истории тренировок ---------- */
 // «Лучше всего» — мышца была основной в упражнениях за период; «слабее» — только как помощник (или слабо); иначе — не прорабатывалась
+// цвета категорий «Мой прогресс» (лучшая — лаймовая, как везде в приложении)
+const PROG_COLORS = {best: '#d4ff1a', mid: '#d9b43c', weak: '#d98aa6'};
 function bodyProgress(workouts, days, todayStr) {
   const t1 = new Date(todayStr + 'T00:00:00'), dayMs = 864e5;
   const inRange = workouts.filter((w) => !days || (t1 - new Date(w.date + 'T00:00:00')) / dayMs < days);
@@ -155,23 +157,23 @@ function bodyProgress(workouts, days, todayStr) {
   const base = {};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
   const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
-  // Яркость — 20 уровней, отдельно для каждого вида (спереди / сзади): мышца с наибольшим числом подходов (среди видимых с этой стороны) — самый высокий уровень, самый яркий,
-  // остальные — пропорционально числу подходов (вдвое меньше подходов — примерно вдвое ниже уровень), но не ниже 2-го.
-  // Мышцы, работавшие только как помощники, — все на 1-м уровне (самая тусклая подсветка). Часть мышцы (верх груди…) считается вместе с целой зоной.
+  // Подсветка — по трём категориям, у каждой свой цвет (отдельно для каждой стороны тела, считая от самой нагруженной мышцы этой стороны):
+  // «лучше всего» (больше половины подходов лучшей мышцы) — лаймово-зелёный; «средне» (половина и меньше) — жёлтый; только как помощник — розовый.
+  // Часть мышцы (верх груди…) считается вместе с целой зоной.
   const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
-  const LEVELS = 20, opOf = (lv) => Math.round((.16 + (lv - 2) * (.78 / (LEVELS - 3))) * 100) / 100;   // 2-й уровень .16 … 19-й .94 (чем выше, тем ещё и светлее); 1-й (помощники) .12
   const views = {};
   ['front', 'back'].forEach((k) => {
     const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
-    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, buckets = new Map(), levels = {}, top = Math.max(1, ...keys.map(val));
+    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, best = new Set(), mid = new Set(), weak = new Set(), cat = {}, top = Math.max(1, ...keys.map(val));
     keys.forEach((g) => {
-      const v = val(g), lv = v ? Math.min(LEVELS, Math.max(2, Math.ceil(v / top * LEVELS - 1e-9))) : 1;
-      levels[g] = lv;
-      if (lv === LEVELS) heat.P.add(g);
-      else { const op = lv === 1 ? .12 : opOf(lv); (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+      const v = val(g);
+      if (v * 2 > top) { best.add(g); cat[g] = 'best'; } else if (v) { mid.add(g); cat[g] = 'mid'; } else { weak.add(g); cat[g] = 'weak'; }
     });
-    buckets.forEach((set, op) => heat.H.push({set, op}));
-    views[k] = {heat, zones, levels};
+    // внутри категории оттенков нет: все мышцы категории одного цвета
+    heat.P = best;   // лучшая категория — тем же неоновым лаймом и в том же виде, что подсветка мышц в упражнениях
+    if (mid.size) heat.H.push({set: mid, op: .9, color: PROG_COLORS.mid});
+    if (weak.size) heat.H.push({set: weak, op: .9, color: PROG_COLORS.weak});
+    views[k] = {heat, zones, cat};
   });
   return {views, base, by, maxMain, n: inRange.length};
 }
