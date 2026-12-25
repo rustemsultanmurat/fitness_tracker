@@ -155,23 +155,23 @@ function bodyProgress(workouts, days, todayStr) {
   const base = {};
   Object.keys(raw).forEach((g) => { const r = raw[g], z = base[bodyBase(g)] = base[bodyBase(g)] || {main: 0, help: 0, weak: 0}; z.main += r.main; z.help += r.help; z.weak += r.weak; });
   const maxMain = Math.max(1, ...Object.values(base).map((z) => z.main));
-  // Яркость — по месту в рейтинге ОТДЕЛЬНО для каждого вида (спереди / сзади): больше всего подходов среди видимых с этой стороны мышц — 1-й уровень,
-  // следующее по величине число подходов — 2-й и т.д. (одинаковое число — один уровень). Часть мышцы (верх груди…) считается вместе с целой зоной.
-  // Мышцы, работавшие только как помощники, тусклее самого слабого уровня «основных».
+  // Яркость — 8 уровней, отдельно для каждого вида (спереди / сзади): мышца с наибольшим числом подходов (среди видимых с этой стороны) — 8-й, самый яркий,
+  // остальные — пропорционально числу подходов (вдвое меньше подходов — примерно вдвое ниже уровень), но не ниже 2-го.
+  // Мышцы, работавшие только как помощники, — все на 1-м уровне (самая тусклая подсветка). Часть мышцы (верх груди…) считается вместе с целой зоной.
   const val = (g) => raw[g].main ? raw[g].main + (g.includes('^') && raw[bodyBase(g)] ? raw[bodyBase(g)].main : 0) : 0;
-  const ladder = (rank) => Math.max(.2, Math.round(.8 * Math.pow(.82, rank - 2) * 100) / 100);   // 2-й уровень .8, 3-й .66, 4-й .54 …
+  const LEVELS = 8, opOf = (lv) => Math.round((.26 + (lv - 2) * (.64 / (LEVELS - 3))) * 100) / 100;   // 2-й уровень .26 … 7-й .9; 1-й (помощники) .14
   const views = {};
   ['front', 'back'].forEach((k) => {
     const zones = Object.keys(BODY_DATA[k].muscles), keys = Object.keys(raw).filter((g) => zones.includes(bodyBase(g)));
-    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, buckets = new Map();
-    const ranks = [...new Set(keys.map(val).filter((v) => v > 0))].sort((p, q) => q - p);
+    const heat = {P: new Set(), S: new Set(), W: new Set(), H: []}, buckets = new Map(), levels = {}, top = Math.max(1, ...keys.map(val));
     keys.forEach((g) => {
-      const v = val(g), rank = v ? ranks.indexOf(v) + 1 : 0;
-      if (rank === 1) heat.P.add(g);
-      else { const op = rank ? ladder(rank) : raw[g].help ? .14 : .08; (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
+      const v = val(g), lv = v ? Math.min(LEVELS, Math.max(2, Math.ceil(v / top * LEVELS - 1e-9))) : 1;
+      levels[g] = lv;
+      if (lv === LEVELS) heat.P.add(g);
+      else { const op = lv === 1 ? .14 : opOf(lv); (buckets.get(op) || buckets.set(op, new Set()).get(op)).add(g); }
     });
     buckets.forEach((set, op) => heat.H.push({set, op}));
-    views[k] = {heat, zones};
+    views[k] = {heat, zones, levels};
   });
   return {views, base, by, maxMain, n: inRange.length};
 }
