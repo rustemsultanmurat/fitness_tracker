@@ -427,6 +427,34 @@ function weekCard(title, boxId, valFn, minMax, label, avgText) {
 }
 const mealsCard = () => weekCard('Приёмы пищи', 'mweeks', mealsTotal, 5, (c) => c, (a) => r1(a));
 const waterCard = () => weekCard('Вода', 'wtweeks', (d) => S.water[d] || 0, 2500, (c) => r1(c / 1000), (a) => r1(a / 1000) + ' л');
+/* ---------- «Объём по тренировкам»: сколько кг поднято на каждой тренировке выбранной программы ---------- */
+const doneProgs = () => { const m = new Map(); S.workouts.forEach((w) => { const k = w.dayId || w.title; const e = m.get(k) || {id: k, title: DAYS[w.dayId] ? DAYS[w.dayId].title : w.title || '—', n: 0, last: 0}; e.n++; e.last = Math.max(e.last, w.start); m.set(k, e); }); return [...m.values()].sort((x, y) => y.last - x.last); };
+function volumeSection() {
+  const progs = doneProgs();
+  if (!progs.length) return '';
+  const cur = progs.find((p) => p.id === ui.vol) || progs[0];
+  const list = S.workouts.filter((w) => (w.dayId || w.title) === cur.id).slice().sort((x, y) => x.start - y.start).slice(-20);
+  const vols = list.map((w) => Math.round(w.vol || 0)), n = vols.length;
+  const W = 340, H = 180, pl = 44, pr = 12, pt = 16, pb = 26, hi0 = Math.max(...vols), lo0 = Math.min(...vols), pad = Math.max(1, (hi0 - lo0) * .15), hi = hi0 + pad, lo = Math.max(0, lo0 - pad);
+  const X = (i) => n === 1 ? (pl + W - pr) / 2 : pl + i / (n - 1) * (W - pl - pr), Y = (v) => pt + (hi - v) / Math.max(1, hi - lo) * (H - pt - pb);
+  const ticks = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v / 10) * 10);
+  const grid = ticks.map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl - 6}" y="${Y(v) + 4}" style="fill:var(--mut)" font-size="10" text-anchor="end">${nfmt(v)}</text>`).join('');
+  const pts = vols.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
+  const labels = list.map((w, i) => (n <= 8 || i % Math.ceil(n / 8) === 0 || i === n - 1) ? `<text x="${X(i)}" y="${H - 6}" style="fill:var(--mut)" font-size="10" text-anchor="middle">${fmtDate(w.date, {day: 'numeric', month: 'numeric'})}</text>` : '').join('');
+  // тренд: наклон прямой по всем точкам относительно среднего объёма
+  let trend = '';
+  if (n >= 2) {
+    const mean = vols.reduce((s, v) => s + v, 0) / n, xm = (n - 1) / 2, slope = vols.reduce((s, v, i) => s + (i - xm) * (v - mean), 0) / vols.reduce((s, _, i) => s + (i - xm) ** 2, 0), rel = mean ? slope * (n - 1) / mean : 0;
+    trend = rel > .03 ? `<b class="up">растёт ↑</b>` : rel < -.03 ? `<b class="down">снижается ↓</b>` : `<b>стоит на месте →</b>`;
+  }
+  const first = vols[0], last = vols[n - 1], diff = last - first, pct = first ? Math.round(diff / first * 100) : 0;
+  const rows = list.slice().reverse().slice(0, 8).map((w, k, arr) => { const i = n - 1 - k, prev = i > 0 ? vols[i - 1] : null, d = prev === null ? '' : vols[i] - prev; return `<div class="mx"><div class="grow"><b>${fmtDate(w.date)}</b></div><div class="mtags"><span class="mt on">${nfmt(vols[i])} кг</span>${d === '' ? '' : `<span class="mt ${d > 0 ? 'on' : d < 0 ? 'no' : ''}">${d > 0 ? '+' : ''}${nfmt(d)}</span>`}</div></div>`; }).join('');
+  return `<div class="card"><h3>Объём по тренировкам</h3><div class="sm mut">Сколько килограммов поднято за тренировку (вес × повторения) — по выбранной программе</div>
+    <div class="dsel" style="margin-top:12px"><span>Программа</span><button id="volsel" class="dbtn" data-act="volmenu"><b>${esc(cur.title)} · ${cur.n}</b>${ic('chev', 20)}</button></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:10px">${grid}${n > 1 ? `<polyline points="${pts}" fill="none" style="stroke:var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${vols.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4.5" style="fill:var(--bg);stroke:var(--acc)" stroke-width="2.5"/>`).join('')}${labels}</svg>
+    <div class="sm" style="margin-top:6px;font-weight:600">${n >= 2 ? `Динамика: ${trend}. Было ${nfmt(first)} кг, стало ${nfmt(last)} кг (${diff >= 0 ? '+' : ''}${nfmt(diff)} кг, ${pct >= 0 ? '+' : ''}${pct}%).` : 'Пока одна тренировка этой программы — после второй появится динамика.'}</div>
+    <div style="margin-top:10px">${rows}</div></div>`;
+}
 function viewProg() {
   const cw = currentWeight();
   const wk = S.workouts.map(w => `<details class="wk"><summary class="row sp"><div><b>${esc(DAYS[w.dayId] ? DAYS[w.dayId].title : w.title)}</b> <span class="mut sm">${fmtDate(w.date)}</span><div class="sm mut">${w.sets} подходов · ${w.vol} кг объём · ${Math.max(1, Math.round((w.end - w.start) / 60000))} мин</div></div><span class="mut">${ic('chev', 18)}</span></summary>
@@ -439,7 +467,8 @@ function viewProg() {
       <div class="row" style="margin-top:10px"><input id="wnew" type="number" inputmode="decimal" step="0.1" placeholder="Вес сегодня, кг"><button class="btn-p" data-act="addWeight">Записать</button></div></div>
     ${viewStats()}
     ${SHOW_FOOD ? mealsCard() + waterCard() : ''}
-    <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>`;
+    <div class="card"><h3>История тренировок</h3>${wk || '<div class="mut" style="margin-top:6px">Пока нет завершённых тренировок</div>'}</div>
+    ${volumeSection()}`;
 }
 
 /* ---------- вкладка «Тело»: поворот и нажатие на мышцы ---------- */
@@ -583,6 +612,8 @@ const ACT = {
   // выбор программы — свой список в нижней панели (а не системный выпадающий список телефона)
   daymenu: () => openSheet(`<h3>Программа тренировки</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + PROGRAMS.map((id, n) => (n === 3 ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё программы</div>' : '') + `<button class="opt ${id === ui.day ? 'on' : ''}" data-act="pickday" data-id="${id}"><span class="grow"><b>${esc(DAYS[id].title)}</b><div class="sm mut">${esc(DAYS[id].sub)}</div></span>${id === ui.day ? ic('check', 18) : ''}</button>`).join('')),
   pickday: (t) => { if (!PROGRAMS.includes(t.dataset.id)) return; ui.day = t.dataset.id; ui.edit = false; ui.open = 0; closeSheet(); render(); },
+  volmenu: () => openSheet(`<h3>Программа</h3><div class="sm mut">Из истории твоих тренировок</div>` + doneProgs().map((p) => `<button class="opt ${p.id === (ui.vol || doneProgs()[0].id) ? 'on' : ''}" data-act="volpick" data-id="${esc(p.id)}"><span class="grow"><b>${esc(p.title)}</b><div class="sm mut">${p.n} ${p.n === 1 ? 'тренировка' : 'тренировок'}</div></span>${p.id === (ui.vol || doneProgs()[0].id) ? ic('check', 18) : ''}</button>`).join('')),
+  volpick: (t) => { ui.vol = t.dataset.id; closeSheet(); render(); },
   edit: () => { ui.edit = !ui.edit; render(); },
   // в идущей тренировке: ещё один рабочий подход (у суперсета — ещё один круг сразу у обоих упражнений); вес — как в последнем подходе
   addset: (t) => {
