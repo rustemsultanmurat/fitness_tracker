@@ -216,6 +216,7 @@ html.locked #view{padding:0 18px}
 .bt svg[viewBox]{display:block;width:100%;height:100%}
 .hx{display:flex;gap:12px;align-items:center;margin-top:10px}
 .hx .bt{width:56px;height:56px;border-radius:14px}
+.opt .bt{width:56px;height:56px;border-radius:14px}
 
 /* вкладка «Тело» */
 .bstage{margin-top:6px;background:var(--tile);border-radius:22px;padding:8px 0;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
