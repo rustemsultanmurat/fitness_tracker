@@ -11,8 +11,22 @@
   sp('back', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]); sp('back', 'TRAPEZIUS', 'TRAPEZIUS_MID', [2, 3]);
   sp('front', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]);
   sp('front', 'QUADS', 'QUADS_RF', [0, 1]); sp('front', 'QUADS', 'QUADS_VM', [2, 3]);
-  sp('front', 'CALVES', 'TIBIALIS', [0, 1]);   // спереди голень — это передняя большеберцовая (на задний вид икр это не влияет)
-  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; (k === 'front' ? ['TRAPEZIUS', 'QUADS', 'CALVES'] : ['TRAPEZIUS', 'QUADS']).forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
+  sp('front', 'CALVES', 'TIBIALIS', [0, 1]);
+  // Предплечье: в модели каждая рука состоит из нескольких кусков с границами мышц. Делим куски по положению: дальше от тела — внешняя сторона
+  // (плечелучевая и разгибатели), ближе к телу — внутренняя (сгибатели). Сзади видна задняя поверхность — там все куски разгибатели (внешняя).
+  const pieces = (k) => BODY_DATA[k].muscles.FOREARMS.flatMap((d) => d.split(/(?=M)/).filter((x) => x.trim()).map((p) => {
+    const n = (p.match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
+    return {d: p, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]};
+  }));
+  const putZone = (k, name, list) => {
+    const v = BODY_DATA[k]; if (!list.length) return;
+    v.muscles[name] = list.map((x) => x.d); v.pbox[name] = list.map((x) => x.bb); v.box[name] = [Math.min(...list.map((x) => x.bb[1])), Math.max(...list.map((x) => x.bb[3]))];
+  };
+  const fa = pieces('front'), armOf = (x) => (x.bb[0] + x.bb[2]) / 2 < 512 ? 0 : 1, outer = (x, arm) => Math.abs((x.bb[0] + x.bb[2]) / 2 - 512) > Math.abs((Math.min(...arm.map((q) => q.bb[0])) + Math.max(...arm.map((q) => q.bb[2]))) / 2 - 512);
+  const arms = [fa.filter((x) => armOf(x) === 0), fa.filter((x) => armOf(x) === 1)];
+  putZone('front', 'FOREARMS_OUT', fa.filter((x) => outer(x, arms[armOf(x)]))); putZone('front', 'FOREARMS_IN', fa.filter((x) => !outer(x, arms[armOf(x)])));
+  putZone('back', 'FOREARMS_OUT', pieces('back'));
+  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; (k === 'front' ? ['TRAPEZIUS', 'QUADS', 'CALVES', 'FOREARMS'] : ['TRAPEZIUS', 'QUADS', 'FOREARMS']).forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
   // шеи в исходной модели нет (гладкая поверхность): рисуем свои зоны — спереди грудино-ключично-сосцевидные мышцы, сзади разгибатели шеи; вторая половина — зеркально
   const mirror = (d) => d.replace(/([MCLZ])([^MCLZ]*)/g, (m, c, args) => { const a = args.trim() ? args.trim().split(/[ ,]+/).map(Number) : [], o = []; for (let i = 0; i < a.length; i += 2) o.push((1024 - a[i]) + ' ' + a[i + 1]); return c + o.join(' ') + ' '; });
   const own = (k, name, d) => {
@@ -31,7 +45,7 @@ const BODY_MAP = {
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
   'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS_MID'], 'Ромбовидные': ['TRAPEZIUS_MID'],   // середина спины и ромбовидные — средняя и нижняя трапеция (между лопатками)
   'Круглые мышцы и подостная': ['RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS_UP'], 'Разгибатели спины': ['BACK_LOWER'],
-  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (верхняя часть)': ['BICEPS^T'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Бицепс (короткая головка)': ['BICEPS^I'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS'],
+  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (верхняя часть)': ['BICEPS^T'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Бицепс (короткая головка)': ['BICEPS^I'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS_IN', 'FOREARMS_OUT'], 'Предплечья (внутренняя)': ['FOREARMS_IN'], 'Предплечья (внешняя)': ['FOREARMS_OUT'],
   'Пресс': ['CORE'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE^L'], 'Верхний пресс': ['CORE^T'], 'Кор': ['CORE', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS_RF'],
   'Квадрицепс (внутренняя широкая)': ['QUADS_VM'], 'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS^L'], 'Наружная поверхность бедра (верх)': ['ABDUCTORS^T'], 'Ягодицы': ['GLUTES'], 'Ягодицы (средняя, наружная часть)': ['GLUTES^O'], 'Бицепс бедра': ['HAMSTRINGS'],
   'Икры': ['CALVES'], 'Шея (сгибатели)': ['NECK_F'], 'Шея (разгибатели)': ['NECK_B'], 'Передняя большеберцовая': ['TIBIALIS'], 'Икроножная (верх икры)': ['CALVES^T'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['CALVES'], 'Камбаловидная мышца': ['CALVES^L']
@@ -113,7 +127,7 @@ function bodyThumbSets(P, S, W) {
 }
 
 /* ---------- экран «Тело»: нажимаемая модель и связь мышц с упражнениями ---------- */
-const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS: 'Предплечья',
+const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние дельты', SHOULDERS_SIDE: 'Средние дельты', SHOULDERS_REAR: 'Задние дельты', BICEPS: 'Бицепс', TRICEPS: 'Трицепс', FOREARMS_IN: 'Предплечье: внутренняя сторона (сгибатели)', FOREARMS_OUT: 'Предплечье: внешняя сторона (разгибатели)',
   TRAPEZIUS_UP: 'Трапеция: верхняя часть', TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', LATS: 'Широчайшие', RHOMBOIDS: 'Подостная и круглые мышцы (зона у лопатки)', BACK_LOWER: 'Низ спины',
   CORE: 'Пресс', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
   HAMSTRINGS: 'Бицепс бедра', GLUTES: 'Ягодицы', CALVES: 'Икры', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
