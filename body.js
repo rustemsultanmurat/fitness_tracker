@@ -11,10 +11,9 @@
   sp('back', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]); sp('back', 'TRAPEZIUS', 'TRAPEZIUS_MID', [2, 3]);
   sp('front', 'TRAPEZIUS', 'TRAPEZIUS_UP', [0, 1]);
   sp('front', 'QUADS', 'QUADS_RF', [0, 1]); sp('front', 'QUADS', 'QUADS_VM', [2, 3]);
-  sp('front', 'CALVES', 'TIBIALIS', [0, 1]);
   // Предплечье: в модели каждая рука состоит из нескольких кусков с границами мышц. Делим куски по положению: дальше от тела — внешняя сторона
   // (плечелучевая и разгибатели), ближе к телу — внутренняя (сгибатели). Сзади видна задняя поверхность — там все куски разгибатели (внешняя).
-  const pieces = (k) => BODY_DATA[k].muscles.FOREARMS.flatMap((d) => d.split(/(?=M)/).filter((x) => x.trim()).map((p) => {
+  const pieces = (k, grp = 'FOREARMS') => BODY_DATA[k].muscles[grp].flatMap((d) => d.split(/(?=M)/).filter((x) => x.trim()).map((p) => {
     const n = (p.match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
     return {d: p, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]};
   }));
@@ -26,7 +25,15 @@
   const arms = [fa.filter((x) => armOf(x) === 0), fa.filter((x) => armOf(x) === 1)];
   putZone('front', 'FOREARMS_OUT', fa.filter((x) => outer(x, arms[armOf(x)]))); putZone('front', 'FOREARMS_IN', fa.filter((x) => !outer(x, arms[armOf(x)])));
   putZone('back', 'FOREARMS_OUT', pieces('back'));
-  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; (k === 'front' ? ['TRAPEZIUS', 'QUADS', 'CALVES', 'FOREARMS'] : ['TRAPEZIUS', 'QUADS', 'FOREARMS']).forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
+  // Голень: у модели «икры» вперемешку — спереди внутренние куски это икроножная/камбаловидная (видны сбоку), наружные — передняя большеберцовая и малоберцовые;
+  // сзади тонкие наружные куски — малоберцовые (голень), остальное — икроножная и камбаловидная. Делим по положению и ширине куска.
+  const legs = (list) => [list.filter((x) => armOf(x) === 0), list.filter((x) => armOf(x) === 1)];
+  const legMid = (leg) => (Math.min(...leg.map((q) => q.bb[0])) + Math.max(...leg.map((q) => q.bb[2]))) / 2, farther = (x, leg) => Math.abs((x.bb[0] + x.bb[2]) / 2 - 512) > Math.abs(legMid(leg) - 512);
+  const cf = pieces('front', 'CALVES'), lf = legs(cf), cb = pieces('back', 'CALVES'), lb = legs(cb);
+  putZone('front', 'TIBIALIS', cf.filter((x) => farther(x, lf[armOf(x)]))); putZone('front', 'CALVES', cf.filter((x) => !farther(x, lf[armOf(x)])));
+  const thin = (x) => x.bb[2] - x.bb[0] <= 26 && farther(x, lb[armOf(x)]);
+  putZone('back', 'TIBIALIS', cb.filter(thin)); putZone('back', 'CALVES', cb.filter((x) => !thin(x)));
+  ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; ['TRAPEZIUS', 'QUADS', 'FOREARMS'].forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
   // шеи в исходной модели нет (гладкая поверхность): рисуем свои зоны — спереди грудино-ключично-сосцевидные мышцы, сзади разгибатели шеи; вторая половина — зеркально
   const mirror = (d) => d.replace(/([MCLZ])([^MCLZ]*)/g, (m, c, args) => { const a = args.trim() ? args.trim().split(/[ ,]+/).map(Number) : [], o = []; for (let i = 0; i < a.length; i += 2) o.push((1024 - a[i]) + ' ' + a[i + 1]); return c + o.join(' ') + ' '; });
   const own = (k, name, d) => {
