@@ -822,7 +822,7 @@ function pickSheet(i, inSession) {
   const dayId = inSession ? S.session.dayId : ui.day, slot = slotsOf(dayId)[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + slotOpts(slot).map((id, n) => (n === slot.opts.length && n ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё варианты</div>' : '') + `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня. Сверху самые похожие на текущее упражнение</div>` + rankedOpts(slot, cur).map((id) => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}"><span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {
