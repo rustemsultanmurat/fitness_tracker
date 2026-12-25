@@ -814,7 +814,7 @@ function ensurePlan(dayId) {
 function addSheet(cat) {
   const inPlan = new Set(slotsOf(ui.day).map((s, i) => exOf(ui.day, i)));
   if (!cat || !POOLS[cat]) return openSheet(`<h3>Добавить упражнение</h3><div class="sm mut">Оно встанет в конец тренировки; потом его можно переставить</div>`
-    + Object.keys(POOLS).map(k => `<button class="opt" data-act="addcat" data-c="${k}"><span class="grow"><b>${esc(POOL_TITLE[k])}</b><div class="sm mut">${POOLS[k].length} упр.</div></span>${ic('right', 18)}</button>`).join(''));
+    + Object.keys(POOLS).map(k => `<button class="opt" data-act="addcat" data-c="${k}">${bodyThumb([...new Set(POOLS[k].flatMap(id => EX[id].m))], [], [])}<span class="grow"><b>${esc(POOL_TITLE[k])}</b><div class="sm mut">${POOLS[k].length} упр.</div></span>${ic('right', 18)}</button>`).join(''));
   openSheet(`<button class="linkb" data-act="add" style="margin:0 0 6px">${ic('left', 14)} Все группы</button><h3>${esc(POOL_TITLE[cat])}</h3>`
     + POOLS[cat].map(id => `<button class="opt" data-act="addex" data-id="${id}">${bodyThumb(EX[id].m, EX[id].m2, EX[id].m3)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${esc(EX[id].m.join(', '))}${inPlan.has(id) ? ' · уже в тренировке' : ''}</div></span><span class="addi">${ic('plus', 18)}</span></button>`).join(''));
 }
