@@ -822,7 +822,8 @@ function pickSheet(i, inSession) {
   const dayId = inSession ? S.session.dayId : ui.day, slot = slotsOf(dayId)[i];
   if (inSession && S.session.ex[i].sets.some(s => s.done)) return toast('Сначала снимите отметки выполненных подходов');
   const cur = inSession ? S.session.ex[i].exId : exOf(dayId, i);
-  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня. Сверху самые похожие на текущее упражнение</div>` + rankedOpts(slot, cur).map((id) => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}">${bodyThumb(EX[id].m, EX[id].m2, EX[id].m3)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
+  const def = slot.opts[0], reset = cur !== def && EX[def] ? `<button class="opt reset" data-act="choose" data-i="${i}" data-id="${def}" data-s="${inSession ? 1 : 0}">${ic('swap', 20)}<span class="grow"><b>Вернуть по умолчанию</b><div class="sm mut">${esc(EX[def].n)}</div></span></button>` : '';
+  openSheet(`<h3>${esc(slot.g)}</h3><div class="sm mut">Выбери, что делаешь сегодня. Сверху самые похожие на текущее упражнение</div>` + reset + rankedOpts(slot, cur).map((id) => `<button class="opt ${id === cur ? 'on' : ''}" data-act="choose" data-i="${i}" data-id="${id}" data-s="${inSession ? 1 : 0}">${bodyThumb(EX[id].m, EX[id].m2, EX[id].m3)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${EX[id].m.join(', ')}${id === def ? ' · по умолчанию' : ''}</div></span>${id === cur ? ic('check', 18) : ''}</button>`).join(''));
 }
 
 document.addEventListener('click', (e) => {

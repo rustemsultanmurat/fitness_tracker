@@ -25,6 +25,13 @@ assert(await p.evaluate(()=>exOf('lg3',1)==='rdl_bb'&&exOf('lg3',4)==='calf_st'&
 assert(await p.evaluate(()=>{const s=DAYS.u1.slots[0],r=rankedOpts(s,'bb_bench');const s2=DAYS.pl3.slots[1],r2=rankedOpts(s2,'cable_row');return r[0]==='bb_bench'&&r[1]==='db_bench'&&r[2]==='mach_chest'&&r.length===slotOpts(s).length&&new Set(r).size===r.length&&r2[1]==='mach_row'&&r2.indexOf('cs_row')<r2.indexOf('bb_row')&&r.indexOf('inc_bb')<r.indexOf('pec_deck')&&r.indexOf('dips_chest')<r.indexOf('cable_fly_low')}),'swap list: one list, current first, direct analogs (same movement, other equipment) right after, then by muscle similarity');
 await p.evaluate(()=>{ui.tab='train';ui.day='u1';render()});await p.click('[data-act=pick][data-i="0"]');
 assert(await p.locator('#sheet .opt').count()>=5&&await p.locator('#sheet .opt .bt svg[viewBox]').count()===await p.locator('#sheet .opt').count()&&await p.locator('#sheet .opt .bt .bp path').count()>0,'swap list: every option has a small muscle map preview');
+
+assert(await p.locator('#sheet .opt.reset').count()===0&&/по умолчанию/.test(await p.locator('#sheet .opt.on').textContent()),'swap sheet: no reset button while the default exercise is selected; default is marked');
+await p.click('#sheet [data-act=choose][data-id=db_bench]');await p.click('[data-act=pick][data-i="0"]');
+assert(await p.locator('#sheet .opt.reset').count()===1&&/Жим штанги лёжа/.test(await p.locator('#sheet .opt.reset').textContent()),'swap sheet: after a replacement a "reset to default" button shows the default exercise');
+await p.click('#sheet .opt.reset');
+assert(await p.evaluate(()=>exOf('u1',0)==='bb_bench'),'reset to default restores the original exercise');
+await p.click('[data-act=pick][data-i="0"]');
 await p.click('#sheet',{position:{x:5,y:5}});
 // группы: 4 раза в неделю / 3 раза в неделю
 for(const id of ['p3','pl3','lg3']){await pickDay(id);assert(await p.locator('.goal .xcard .bt svg[viewBox]').count()===await p.locator('.goal .xcard').count()&&await p.locator('.goal .xcard .bt .bp path').count()>0,id+': every exercise in the plan has a small body map');assert(await p.locator('.xcard').count()===6,id+' shows '+6+' exercise cards');assert(await p.evaluate((i)=>DAYS[i].slots.every(s=>s.sets===3),id),id+': every exercise has 3 sets');}

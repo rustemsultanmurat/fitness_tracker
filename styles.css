@@ -260,3 +260,5 @@ html.locked #view{padding:0 18px}
 .ex2{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:var(--r2);padding:10px;margin:8px 0}.ex2 b{font-size:15px;line-height:1.25;display:block}
 .ex2 .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.ex2 .mt{background:var(--card3)}.ex2 .mt.on{background:var(--acc-d)}
 .ex2 .add{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card3);color:var(--fg)}.ex2 .add.hot{background:var(--acc);color:var(--on-acc)}
+
+.opt.reset{background:transparent;border:1.5px dashed var(--acct)}.opt.reset svg{color:var(--acct);flex:none}
