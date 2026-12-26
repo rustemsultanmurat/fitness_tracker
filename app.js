@@ -114,6 +114,10 @@ const mealsTotal = (d) => MEALS.reduce((a, m) => a + (dayMeals(d)[m[0]] || 0), 0
 
 
 /* ---------- состояние UI ---------- */
+// набор программ по умолчанию зависит от пола в профиле: «Женский» — свои 7 программ, иначе стандартные; свои программы (S.customs) всегда в конце
+const PROGRAMS_M = PROGRAMS.filter(id => !DAYS[id].custom);
+function applyProgramSet(sex) { PROGRAMS.splice(0, PROGRAMS.length, ...(sex === 'f' ? PROGRAMS_F : PROGRAMS_M), ...S.customs.map(c => c.id)); }
+applyProgramSet(S.profile.sex);
 const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null, wtk: null, st: {mode: 'm', y: new Date().getFullYear(), m: new Date().getMonth()}, open: 0, body: {a: 0, g: null, mode: 'anat', days: 30}, foodDate: today0, rest: null, add: null};
 /* ---------- toast / sheet ---------- */
 let toastT;
@@ -805,7 +809,7 @@ const ACT = {
     p.start = newStart;
     const sx = g('sex');
     Object.assign(p, {name: g('name').trim().slice(0, 40), sex: sx === 'm' || sx === 'f' ? sx : '', age: na || null, weight: nw || null, goal: ng || null, months: nm || null});
-    applyBodySex(p.sex); save(); render(); toast('Сохранено');
+    applyBodySex(p.sex); applyProgramSet(p.sex); if (!PROGRAMS.includes(ui.day)) { ui.day = PROGRAMS[0]; ui.edit = false; ui.open = 0; } save(); render(); toast('Сохранено');
     [bodyImg('front', 1), bodyImg('back', 1), bodyImg('front'), bodyImg('back')].forEach((src) => { const i = new Image(); i.src = src; });
   },
   export: () => {
