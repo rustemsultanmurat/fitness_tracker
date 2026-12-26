@@ -182,8 +182,10 @@ const BODY_NAMES = {CHEST: 'Грудь', SHOULDERS_FRONT: 'Передние де
   CORE_UP: 'Пресс: верхняя часть', CORE_LOW: 'Пресс: нижняя часть', OBLIQUES: 'Косые мышцы живота', QUADS_RF: 'Квадрицепс: прямая мышца бедра', SARTORIUS: 'Портняжная мышца (сгибатель бедра)', QUADS_VM: 'Квадрицепс: внутренняя широкая', ABDUCTORS: 'Наружная широкая мышца бедра',
   HAMSTRINGS_LAT: 'Бицепс бедра: наружная часть (двуглавая)', HAMSTRINGS_MED: 'Бицепс бедра: внутренняя часть (полусухожильная и полуперепончатая)', GLUTES_MAX: 'Большая ягодичная', GLUTES_MED: 'Средняя ягодичная', GASTROC: 'Икроножная мышца', SOLEUS: 'Камбаловидная мышца', TIBIALIS: 'Передняя большеберцовая (голень спереди)', NECK_F: 'Шея: сгибатели (грудино-ключично-сосцевидные)', NECK_B: 'Шея: разгибатели', ADDUCTORS: 'Приводящие мышцы бедра'};
 // обе проекции полного роста: спереди и сзади; sel — выбранная группа мышц (подсвечивается)
+// нижняя граница рамки схемы: по самой нижней точке контуров (у женской модели сзади ступни ниже, чем у мужской — иначе ноги обрезаются)
+const bodyStageEnd = () => Math.min(1536, Math.max(1470, ...[BODY_DATA.front, BODY_DATA.back].map((v) => Math.max(...(v.outline.join(' ').match(/-?\d+(\.\d+)?/g) || []).map(Number).filter((_, i) => i % 2)) + 14)));
 function bodyStage(sel, heat) {   // heat — {front, back}: подсветка «Мой прогресс» для каждого вида отдельно
-  const id = 'bs' + (++bodyUid), vb = '180 30 664 1440', one = (k) => {
+  const id = 'bs' + (++bodyUid), vb = `180 30 664 ${bodyStageEnd() - 30}`, one = (k) => {
     const h = heat ? heat[k] : null, P = h ? h.P : new Set(sel ? [sel] : []), S = h ? h.S : new Set(), W = h ? h.W : new Set(), H = h ? h.H : [];
     return bodyView(k, id, vb, P, S, 6, true, false, W, H);
   };
