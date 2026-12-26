@@ -288,4 +288,36 @@ assert(await p.evaluate(()=>{const z=(id)=>bodyGroups(EX[id].m,EX[id].m2,EX[id].
 assert(await p.evaluate(()=>{const v=(id)=>{const d=document.createElement('div');d.innerHTML=bodyThumb(EX[id].m,EX[id].m2);return d.querySelector('svg[viewBox]').getAttribute('aria-label')};return v('pushdown')==='Вид сзади'&&v('oh_ext')==='Вид сзади'&&v('lat_pd')==='Вид сзади'&&v('bb_bench')==='Вид спереди'&&v('db_curl')==='Вид спереди'&&v('squat')==='Вид спереди'&&v('hamstring_dummy_ok'.replace('hamstring_dummy_ok','rdl_bb'))==='Вид сзади'}),'list preview picks the view where the muscle is best visible (triceps from behind)');
 // скорость картинок: превью берут маленькие файлы, серый вид запечён в картинки (без SVG-фильтра), картинки подгружаются заранее
 assert(await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=bodyThumb(EX.bb_bench.m,EX.bb_bench.m2);const f=document.createElement('div');f.innerHTML=bodyFig(EX.bb_bench.m,EX.bb_bench.m2);return /body-front-s\.webp/.test(d.innerHTML)&&!/feColorMatrix/.test(d.innerHTML+f.innerHTML)&&/body-front\.webp/.test(f.innerHTML)&&bodyPreload.length===4}),'body images: small files for list previews, no SVG filter, preloaded at start');
+// свои программы: создать, добавить упражнения, удалить (только свои); стандартные программы удалить нельзя
+await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
+await p.evaluate(()=>{S.session=null;save()});await p.reload();await p.waitForSelector('.xcard');
+await p.click('#daysel');
+assert(await p.locator('#sheet [data-act=newprog]').count()===1&&await p.locator('#sheet [data-act=pickday]').count()===7,'program picker: 7 standard programs and a "create your own" button');
+await p.click('[data-act=newprog]');await p.click('[data-act=newprogok]');
+assert(await p.evaluate(()=>S.customs.length===0),'custom program: empty name is not accepted');
+await p.fill('#np_name','Мои руки');await p.click('[data-act=newprogok]');
+assert(await p.evaluate(()=>S.customs.length===1&&ui.day===S.customs[0].id&&DAYS[ui.day].title==='Мои руки'&&PROGRAMS.length===8&&slotsOf(ui.day).length===0)&&await p.locator('#sheet [data-act=addcat]').count()>3,'custom program created and selected; the add-exercise list opens right away');
+await p.click('[data-act=addcat][data-c=biceps]');await p.click('[data-act=addex][data-id=hammer]');
+assert(await p.evaluate(()=>slotsOf(ui.day).length===1&&exOf(ui.day,0)==='hammer')&&await p.locator('[data-act=start]').count()===1,'custom program: exercise added, start button appears');
+await p.click('[data-act=add]');await p.click('[data-act=addcat][data-c=triceps]');await p.click('[data-act=addex][data-id=pushdown]');
+assert(await p.evaluate(()=>slotsOf(ui.day).length===2),'custom program: second exercise added');
+assert(await p.locator('[data-act=delprog]').count()===0&&await p.locator('[data-act=resetplan]').count()===0,'custom program: no delete button outside edit mode, no "restore standard"');
+await p.click('[data-act=edit]');
+assert(await p.locator('[data-act=delprog]').count()===1&&await p.locator('[data-act=mv]').count()>0,'custom program: edit mode has reorder, remove exercise and "delete program"');
+await p.reload();await p.waitForSelector('.xcard');
+assert(await p.evaluate(()=>S.customs.length===1&&PROGRAMS.includes(S.customs[0].id)&&slotsOf(S.customs[0].id).length===2),'custom program survives a restart');
+await p.click('#daysel');
+assert(await p.locator('#sheet [data-act=pickday]').count()===8&&/Мои программы/.test(await p.locator('#sheet').textContent())&&/2 упр\./.test(await p.locator('#sheet').textContent()),'picker lists custom programs under "Мои программы" with the exercise count');
+await p.click('#sheet [data-act=pickday][data-id=p3]');await p.click('[data-act=add]');await p.click('[data-act=addcat][data-c=triceps]');
+await p.click('[data-act=closesheet]').catch(()=>{});await p.evaluate(()=>closeSheet());
+await p.click('[data-act=edit]');
+assert(await p.locator('[data-act=delprog]').count()===0,'standard programs cannot be deleted: no delete button in edit mode');
+await p.click('[data-act=edit]');
+await p.evaluate(()=>{ui.day=S.customs[0].id;ui.edit=true;render()});
+await p.click('[data-act=delprog]');await p.click('[data-act=delprogok]');
+assert(await p.evaluate(()=>S.customs.length===0&&ui.day==='p3'&&!DAYS['c_x']&&PROGRAMS.length===7&&!Object.keys(S.plans).some(k=>k.startsWith('c_'))),'delete custom program: removed from list and storage, standard Push selected');
+await p.click('#daysel');await p.click('[data-act=newprog]');await p.fill('#np_name','Пустая');await p.click('[data-act=newprogok]');await p.evaluate(()=>closeSheet());
+assert(await p.locator('[data-act=start]').count()===0&&/нет упражнений/.test(await p.locator('.plan').textContent()),'empty custom program: no start button, hint to add exercises');
+await p.evaluate(()=>{startSession()});
+assert(await p.evaluate(()=>!S.session),'cannot start a workout in an empty program');
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
