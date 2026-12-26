@@ -302,8 +302,8 @@ function setRow(e, i, k, slot, n) {
   const s = e.sets[k], ex = EX[e.exId];
   return `<div class="sr ${s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}"><span class="n">${n}</span>
     <span class="pl num">${s.warm ? 'разм.' : slot.reps[0] + '–' + slot.reps[1]}</span>
-    ${noKg(ex) ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w)}" placeholder="кг" data-in="w" data-i="${i}" data-k="${k}">`}
-    <input type="number" inputmode="numeric" min="0" value="${esc(s.r)}" data-in="r" data-i="${i}" data-k="${k}">
+    ${noKg(ex) ? '<span class="mut" style="text-align:center">—</span>' : `<input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.w)}" placeholder="кг" aria-label="Вес, кг, подход ${k}" data-in="w" data-i="${i}" data-k="${k}">`}
+    <input type="number" inputmode="numeric" min="0" value="${esc(s.r)}" aria-label="${ex.unit === 'сек' ? 'Секунды' : 'Повторы'}, подход ${k}" data-in="r" data-i="${i}" data-k="${k}">
     <button class="ck" data-act="done" data-i="${i}" data-k="${k}" aria-label="Подход выполнен">${ic('check')}</button></div>`;
 }
 function lastText(sg, ex) {
@@ -618,7 +618,6 @@ const ACT = {
   bper: (t) => { ui.body.days = +t.dataset.d; render(); },
   bflip: () => turnBodyTo(Math.round(ui.body.a / 180) * 180 + 180),
   tab: (t) => { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
-  day: (t) => { ui.day = t.dataset.id; render(); },
   resume: () => { ui.inSession = true; render(); window.scrollTo(0, 0); },
   stMode: (t) => { ui.st.mode = t.dataset.v; render(); },
   stNav: (t) => {

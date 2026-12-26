@@ -1,4 +1,4 @@
-const CACHE = 'masa-v168';
+const CACHE = 'masa-v170';
 const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'config.js', 'cloud.js', 'body-data.js', 'body-data-f.js', 'body.js', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'img/body-front.webp', 'img/body-back.webp', 'img/body-front-s.webp', 'img/body-back-s.webp', 'img/body-f-front.webp', 'img/body-f-back.webp', 'img/body-f-front-s.webp', 'img/body-f-back-s.webp'];
 // при установке новой версии берём файлы мимо HTTP-кэша браузера (GitHub Pages отдаёт их с max-age=10 мин): иначе рядом с новым кодом
 // могла остаться старая картинка тела, и подсветка мышц «съезжала»

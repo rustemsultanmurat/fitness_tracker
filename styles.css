@@ -5,12 +5,11 @@
   --bg:#0b0b0c;--card:#161618;--card2:#232326;--card3:#2c2c30;--line:rgba(255,255,255,.07);
   --fg:#f6f6f4;--mut:#8b8b93;
   --acc:#d4ff1a;--acc2:#b5e000;--acc-d:rgba(212,255,26,.14);--on-acc:#0b0c04;
-  --pro:#d4ff1a;--carb:#f6f6f4;--fat:#ff9d3c;--good:#d4ff1a;--warn:#ff9d3c;--bad:#ff5a4f;--bad-d:rgba(255,90,79,.14);
-  --grad:#d4ff1a;--glass:rgba(24,24,27,.86);
+  --warn:#ff9d3c;--bad:#ff5a4f;--bad-d:rgba(255,90,79,.14);
+  --glass:rgba(24,24,27,.86);
   --acct:#d4ff1a;--eyebrow:#c4c4cb;--tile:#0e0e10;--sheetbg:#161618;--grab:rgba(255,255,255,.2);--track:rgba(255,255,255,.12);--shadow:rgba(0,0,0,.6);--optbg:#1d1d20;--chk:#5a5a62;
   --r:28px;--r2:20px;--r3:16px;
   --font:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-  --num:var(--font);
   color-scheme:dark;
 }
 /* светлая тема: переключается в «Профиль → Оформление»; тёмная — по умолчанию */
@@ -32,7 +31,7 @@ h2{font-size:20px;margin:26px 0 12px;font-weight:800;letter-spacing:-.02em;color
 h3{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
 .top{padding:0 0 12px}
 .eyebrow{font-size:15px;font-weight:700;color:var(--eyebrow);margin-bottom:4px}
-.mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acct)}.warn{color:var(--warn)}
+.mut{color:var(--mut)}.sm{font-size:13px}.acc{color:var(--acct)}
 svg.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin:14px 0}
@@ -144,10 +143,10 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:16px 
 .daynav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
 .daynav button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card)}
 .daynav b{font-size:15px;font-weight:800}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--card2);border-radius:var(--r2);padding:14px 6px;text-align:center}
 .stat b{display:block;font-size:22px;line-height:1.15}.stat span{font-size:11px;font-weight:700;color:var(--mut)}
-.g4 .stat:first-child,.g3 .stat:first-child{background:var(--acc)}.g4 .stat:first-child b,.g4 .stat:first-child span,.g3 .stat:first-child b,.g3 .stat:first-child span{color:var(--on-acc)}
+.g3 .stat:first-child{background:var(--acc)}.g3 .stat:first-child b,.g3 .stat:first-child span{color:var(--on-acc)}
 /* столбцы 7 дней */
 .bars{display:flex;gap:8px;height:150px}
 .bc{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;font-size:10px;font-weight:700;color:var(--mut);text-align:center;line-height:1.2}
@@ -242,7 +241,7 @@ html.locked #view{padding:0 18px}
 
 .themes{display:flex;gap:8px;margin-top:10px}.themes .chip{flex:1;text-align:center}
 
-.lv{height:5px;border-radius:3px;background:var(--card2);margin-top:8px;overflow:hidden}.lv i{display:block;height:100%;background:var(--acc);border-radius:3px}
+
 
 .legend{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 4px 0;font-size:12px;color:var(--mut);font-weight:700;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:50%;display:inline-block}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 
@@ -265,3 +264,10 @@ html.locked #view{padding:0 18px}
 .opt .addi{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card3);color:var(--fg)}.opt .addi svg{color:inherit}
 .opt.newprog{background:transparent;border:1.5px dashed var(--acct)}.opt.newprog svg{color:var(--acct);flex:none}.linkb.dangerb{color:var(--bad,#ff6b6b)}
 .opt .addi.sel{background:var(--acc);color:var(--on-acc)}.sfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:14px -20px calc(-24px - env(safe-area-inset-bottom));padding:12px 20px calc(18px + env(safe-area-inset-bottom));background:var(--sheetbg)}.sfoot .btn-p:disabled{opacity:.4}
+
+/* мелочи доступности: крупнее области нажатия у раскрывающихся заголовков и кнопок истории, узкие экраны, контраст */
+.rules summary,.card summary{min-height:44px}
+.wk .x{min-height:38px;padding:8px 12px}
+@media(max-width:360px){.chips .chip{padding:11px 13px;font-size:13px}}
+:root[data-theme=light]{--bad:#c42b21}
+:root .mt{color:#a2a2aa}:root[data-theme=light] .mt{color:#5a5a63}
