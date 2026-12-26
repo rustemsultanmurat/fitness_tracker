@@ -325,8 +325,8 @@ await p.evaluate(()=>{ui.multi={mode:'new',title:'Пустая',sel:['hammer']};
 assert(await p.locator('[data-act=start]').count()===0&&/нет упражнений/.test(await p.locator('.plan').textContent()),'empty custom program: no start button, hint to add exercises');
 await p.evaluate(()=>{startSession()});
 assert(await p.evaluate(()=>!S.session),'cannot start a workout in an empty program');
-// мужская модель: вид сзади той же ширины и на тех же высотах, что вид спереди (иначе при повороте тело «дышит»)
-assert(await p.evaluate(()=>{const m=BODY_SETS.m,w=(v,g)=>m[v].bx[g][1]-m[v].bx[g][0],y=(v,g,i)=>m[v].box[g][i];return Math.abs(w('back','SHOULDERS_SIDE')/w('front','SHOULDERS_SIDE')-1)<0.03&&Math.abs(w('back','ABDUCTORS')/w('front','ABDUCTORS')-1)<0.04&&Math.abs(y('back','SHOULDERS_SIDE',0)-y('front','SHOULDERS_SIDE',0))<=5&&Math.abs(y('back','GASTROC',0)-y('front','GASTROC',0))<=5}),'male model: back view has the same shoulder and hip width and the same shoulder and calf heights as the front');
+// мужская модель: вид сзади на тех же высотах, что вид спереди (голова, плечи, таз относительно паха, икры, ступни), ширина — как в исходной модели
+assert(await p.evaluate(()=>{const m=BODY_SETS.m,y=(v,g,i)=>m[v].box[g][i];const ob=(v)=>{const n=m[v].outline.join(' ').match(/-?\d+(\.\d+)?/g).map(Number);const ys=n.filter((_,i)=>i%2);return [Math.min(...ys),Math.max(...ys)]};const f=ob('front'),k=ob('back');const fold=y('back','GLUTES_MAX',1)-y('front','ADDUCTORS',0);return Math.abs(f[0]-k[0])<=3&&Math.abs(f[1]-k[1])<=3&&Math.abs(y('back','SHOULDERS_SIDE',0)-y('front','SHOULDERS_SIDE',0))<=5&&Math.abs(y('back','GASTROC',0)-y('front','GASTROC',0))<=5&&fold>=10&&fold<=35}),'male model: head, shoulders, calves and feet sit at the same heights front and back; gluteal fold only slightly below the groin');
 // женская модель тела: выбирается полом в профиле; у неё ягодицы и трапеция сзади цельные — зоны объединены, остальное работает как у мужской
 await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
 await p.evaluate(()=>{S.session=null;ui.tab='me';render()});
