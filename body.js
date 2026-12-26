@@ -1,8 +1,10 @@
 /* Схема тела со подсветкой работающих мышц (вид спереди и сзади).
    Тело и контуры мышц — из проекта MuscleMap (MIT, см. LICENSE-MuscleMap.txt); подсветка, обрезка и стиль — наши. */
 
-// Крупные зоны модели состоят из нескольких кусков — разделяем их на отдельные мышцы
-(function () {
+// Крупные зоны модели состоят из нескольких кусков — разделяем их на отдельные мышцы (одна функция для мужской и женской модели: F — женская,
+// у неё кусков меньше, поэтому ягодицы и трапеция сзади не делятся — зоны объединены, см. BODY_ALIAS)
+const FNECK = {front: 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z', back: 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z'};   // шея женской модели — рисуем свою (временно как у мужской)
+function splitZones(BODY_DATA, F) {
   const sp = (k, from, name, idx) => {
     const v = BODY_DATA[k]; if (!v.muscles[from]) return;
     v.muscles[name] = idx.map((i) => v.muscles[from][i]); v.pbox[name] = idx.map((i) => v.pbox[from][i]);
@@ -40,7 +42,7 @@
   ['front', 'back'].forEach((k) => { const cp = pieces(k, 'CALVES'); putZone(k, 'SOLEUS', cp.filter(isSoleus)); putZone(k, 'GASTROC', cp.filter((x) => !isSoleus(x))); delete BODY_DATA[k].muscles.CALVES; delete BODY_DATA[k].pbox.CALVES; delete BODY_DATA[k].box.CALVES; });
   // Ягодицы: сзади три куска на сторону — самый верхний (у подвздошного гребня) средняя ягодичная, остальные — большая
   const gl = pieces('back', 'GLUTES'), topOf = (side) => { const s = gl.filter((x) => armOf(x) === side); return s.reduce((m, x) => (x.bb[1] < m.bb[1] ? x : m), s[0]); };
-  putZone('back', 'GLUTES_MED', gl.filter((x) => topOf(armOf(x)) === x)); putZone('back', 'GLUTES_MAX', gl.filter((x) => topOf(armOf(x)) !== x));
+  if (F) putZone('back', 'GLUTES_MAX', gl); else { putZone('back', 'GLUTES_MED', gl.filter((x) => topOf(armOf(x)) === x)); putZone('back', 'GLUTES_MAX', gl.filter((x) => topOf(armOf(x)) !== x)); }
   delete BODY_DATA.back.muscles.GLUTES; delete BODY_DATA.back.pbox.GLUTES; delete BODY_DATA.back.box.GLUTES;
   // Пресс: спереди четыре куска на сторону (ряды кубиков) — два верхних это верх пресса, два нижних — низ
   const co = pieces('front', 'CORE'), rowsOf = (side) => co.filter((x) => armOf(x) === side).sort((p, q) => p.bb[1] - q.bb[1]);
@@ -63,7 +65,7 @@
   delete BODY_DATA.back.muscles.HAMSTRINGS; delete BODY_DATA.back.pbox.HAMSTRINGS; delete BODY_DATA.back.box.HAMSTRINGS;
   // Трапеция (середина): три полосы на сторону — самая длинная, уходящая вниз к позвоночнику, это нижняя часть, две верхние — средняя
   const tm = pieces('back', 'TRAPEZIUS_MID'), lowT = (side) => { const s = tm.filter((x) => armOf(x) === side); return s.reduce((m, x) => (x.bb[3] > m.bb[3] ? x : m), s[0]); };
-  putZone('back', 'TRAPEZIUS_LOW', tm.filter((x) => lowT(armOf(x)) === x)); putZone('back', 'TRAPEZIUS_MID', tm.filter((x) => lowT(armOf(x)) !== x));
+  if (!F) { putZone('back', 'TRAPEZIUS_LOW', tm.filter((x) => lowT(armOf(x)) === x)); putZone('back', 'TRAPEZIUS_MID', tm.filter((x) => lowT(armOf(x)) !== x)); }
   // Косые спереди: четыре куска на сторону — три узких «пальца» сверху это передняя зубчатая мышца, большой нижний — наружная косая
   const ob = pieces('front', 'OBLIQUES'), lowO = (side) => { const s = ob.filter((x) => armOf(x) === side); return s.reduce((m, x) => (x.bb[3] > m.bb[3] ? x : m), s[0]); };
   putZone('front', 'SERRATUS', ob.filter((x) => lowO(armOf(x)) !== x)); putZone('front', 'OBLIQUES', ob.filter((x) => lowO(armOf(x)) === x));
@@ -73,9 +75,12 @@
     const v = BODY_DATA[k], ds = [d, mirror(d)], nums = ds.map((p) => p.match(/-?\d+(\.\d+)?/g).map(Number)), bb = nums.map((a) => { const xs = a.filter((_, i) => i % 2 === 0), ys = a.filter((_, i) => i % 2); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
     v.muscles[name] = ds; v.pbox[name] = bb; v.box[name] = [Math.min(...bb.map((x) => x[1])), Math.max(...bb.map((x) => x[3]))];
   };
-  own('front', 'NECK_F', 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z');
-  own('back', 'NECK_B', 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z');
-})();
+  const NECK = F ? FNECK : {front: 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z', back: 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z'};
+  own('front', 'NECK_F', NECK.front);
+  own('back', 'NECK_B', NECK.back);
+}
+const BODY_SETS = {m: {front: BODY_DATA.front, back: BODY_DATA.back}, f: typeof BODY_DATA_F !== 'undefined' ? BODY_DATA_F : null};
+splitZones(BODY_SETS.m, false); if (BODY_SETS.f) splitZones(BODY_SETS.f, true);
 
 // «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
 const BODY_MAP = {
@@ -130,7 +135,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new
     <defs><clipPath id="${cid}">${v.outline.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
       <filter id="${cid}b" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><feGaussianBlur stdDeviation="${glow + 2}"/></filter>
       <radialGradient id="${cid}h" cx=".4" cy=".28" r=".85"><stop offset="0" stop-color="#f6ffb0" stop-opacity=".95"/><stop offset=".55" stop-color="${LIME}" stop-opacity=".55"/><stop offset="1" stop-color="#8fb800" stop-opacity=".25"/></radialGradient>${defs.join('')}</defs>
-    <g clip-path="url(#${cid})"><image href="img/body-${k}${small ? '-s' : ''}.webp" width="1024" height="1536"/></g>
+    <g clip-path="url(#${cid})"><image href="${bodyImg(k, small)}" width="1024" height="1536"/></g>
     ${body}${hit ? bodyHit(v) : ''}</svg>`;
 }
 /* prim / sec — списки названий мышц (как в EX.m / EX.m2). Два рисунка рядом (спереди и сзади), обрезанные по работающим мышцам. */
@@ -178,6 +183,24 @@ function bodyStage(sel, heat) {   // heat — {front, back}: подсветка 
     return bodyView(k, id, vb, P, S, 6, true, false, W, H);
   };
   return `<div class="vf">${one('front')}</div><div class="vb">${one('back')}</div>`;
+}
+// пол из профиля: «ж» — женская модель (свои картинки и контуры); у неё ягодицы и трапеция сзади нарисованы цельными кусками, поэтому
+// «средняя ягодичная» и «нижняя трапеция» объединены с соседними зонами (BODY_ALIAS_F), а названия зон уточняются (BODY_NAMES_F)
+const BODY_ALIAS_F = {TRAPEZIUS_LOW: 'TRAPEZIUS_MID', GLUTES_MED: 'GLUTES_MAX'};
+const BODY_NAMES_F = {TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', GLUTES_MAX: 'Ягодицы: большая и средняя'};
+const BODY_MAP_M = JSON.parse(JSON.stringify(BODY_MAP)), BODY_NAMES_M = Object.assign({}, BODY_NAMES);
+let bodySex = 'm';
+const bodyImg = (k, small) => `img/body-${bodySex === 'f' ? 'f-' : ''}${k}${small ? '-s' : ''}.webp`;
+function applyBodySex(sex) {
+  const s = sex === 'f' && BODY_SETS.f ? 'f' : 'm';
+  if (s === bodySex && BODY_DATA.front === BODY_SETS[s].front) return false;
+  bodySex = s; BODY_DATA.front = BODY_SETS[s].front; BODY_DATA.back = BODY_SETS[s].back;
+  const has = (z) => BODY_DATA.front.muscles[z] || BODY_DATA.back.muscles[z];
+  Object.keys(BODY_MAP_M).forEach((n) => {
+    BODY_MAP[n] = BODY_MAP_M[n].map((z) => { const [base, mod] = z.split('^'); if (has(base) || s === 'm') return z; const a = BODY_ALIAS_F[base]; return a ? a + (mod ? '^' + mod : '') : z; }).filter((z, i, l) => l.indexOf(z) === i);
+  });
+  Object.keys(BODY_NAMES).forEach((k) => { delete BODY_NAMES[k]; }); Object.assign(BODY_NAMES, BODY_NAMES_M, s === 'f' ? BODY_NAMES_F : {});
+  return true;
 }
 // какие упражнения из справочника качают группу g: [{id, role: 'main' | 'help'}]
 function bodyExercises(g) {

@@ -805,7 +805,8 @@ const ACT = {
     p.start = newStart;
     const sx = g('sex');
     Object.assign(p, {name: g('name').trim().slice(0, 40), sex: sx === 'm' || sx === 'f' ? sx : '', age: na || null, weight: nw || null, goal: ng || null, months: nm || null});
-    save(); render(); toast('Сохранено');
+    applyBodySex(p.sex); save(); render(); toast('Сохранено');
+    [bodyImg('front', 1), bodyImg('back', 1), bodyImg('front'), bodyImg('back')].forEach((src) => { const i = new Image(); i.src = src; });
   },
   export: () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
@@ -892,7 +893,8 @@ window.addEventListener('online', () => cloudSync());
 
 if (SHOW_FOOD) $('#tabFood').hidden = false;
 // заранее подгружаем и «распаковываем» картинки тела, чтобы схемы мышц появлялись сразу, а не с задержкой
-const bodyPreload = ['body-front-s', 'body-back-s', 'body-front', 'body-back'].map((n) => { const i = new Image(); i.src = `img/${n}.webp`; if (i.decode) i.decode().catch(() => {}); return i; });
+applyBodySex(S.profile.sex);   // пол «ж» в профиле — женская модель тела
+const bodyPreload = [bodyImg('front', 1), bodyImg('back', 1), bodyImg('front'), bodyImg('back')].map((src) => { const i = new Image(); i.src = src; if (i.decode) i.decode().catch(() => {}); return i; });
 render();
 cloudSync();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // просим браузер не вычищать данные
