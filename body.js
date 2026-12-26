@@ -38,8 +38,9 @@ function splitZones(BODY_DATA, F) {
   putZone('back', 'TIBIALIS', cb.filter(thin)); putZone('back', 'CALVES', cb.filter((x) => !thin(x)));
   ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; ['TRAPEZIUS', 'QUADS', 'FOREARMS'].forEach((g) => { delete v.muscles[g]; delete v.pbox[g]; delete v.box[g]; }); });
   // Икры: сзади три куска на ногу — две головки икроножной и (самый нижний) камбаловидная; спереди видны внутренний край икроножной и тонкая полоска камбаловидной
-  const isSoleus = (x) => x.bb[1] > 1120;
-  ['front', 'back'].forEach((k) => { const cp = pieces(k, 'CALVES'); putZone(k, 'SOLEUS', cp.filter(isSoleus)); putZone(k, 'GASTROC', cp.filter((x) => !isSoleus(x))); delete BODY_DATA[k].muscles.CALVES; delete BODY_DATA[k].pbox.CALVES; delete BODY_DATA[k].box.CALVES; });
+  // у мужской модели камбаловидная начинается ниже 1120; у женской икры расположены ниже — там две верхние головки (по высоте начала куска в пределах 60 от самого верхнего у ноги) это икроножная, остальное камбаловидная
+  const isSoleus = (x, all) => F ? x.bb[1] - Math.min(...all.filter((q) => armOf(q) === armOf(x)).map((q) => q.bb[1])) >= 60 : x.bb[1] > 1120;
+  ['front', 'back'].forEach((k) => { const cp = pieces(k, 'CALVES'); putZone(k, 'SOLEUS', cp.filter((x) => isSoleus(x, cp))); putZone(k, 'GASTROC', cp.filter((x) => !isSoleus(x, cp))); delete BODY_DATA[k].muscles.CALVES; delete BODY_DATA[k].pbox.CALVES; delete BODY_DATA[k].box.CALVES; });
   // Ягодицы: сзади три куска на сторону — самый верхний (у подвздошного гребня) средняя ягодичная, остальные — большая
   const gl = pieces('back', 'GLUTES'), topOf = (side) => { const s = gl.filter((x) => armOf(x) === side); return s.reduce((m, x) => (x.bb[1] < m.bb[1] ? x : m), s[0]); };
   if (F) putZone('back', 'GLUTES_MAX', gl); else { putZone('back', 'GLUTES_MED', gl.filter((x) => topOf(armOf(x)) === x)); putZone('back', 'GLUTES_MAX', gl.filter((x) => topOf(armOf(x)) !== x)); }
@@ -50,14 +51,16 @@ function splitZones(BODY_DATA, F) {
   delete BODY_DATA.front.muscles.CORE; delete BODY_DATA.front.pbox.CORE; delete BODY_DATA.front.box.CORE;
   // Квадрицепс: в «прямой мышце бедра» были ещё узкие куски ленты по внутреннему краю бедра — это портняжная мышца (сгибатель бедра), она отдельная зона; в квадрицепсе остаётся самый широкий кусок каждой ноги
   const rf = pieces('front', 'QUADS_RF'), widest = (side) => { const s = rf.filter((x) => armOf(x) === side); return s.reduce((m, x) => (x.bb[2] - x.bb[0] > m.bb[2] - m.bb[0] ? x : m), s[0]); };
-  putZone('front', 'SARTORIUS', rf.filter((x) => x !== widest(armOf(x)))); putZone('front', 'QUADS_RF', [widest(0), widest(1)]);
+  // у женской модели тонкая полоска с наружной стороны от прямой мышцы — латеральная широкая, она относится к квадрицепсу
+  const mid = (x) => Math.abs((x.bb[0] + x.bb[2]) / 2 - 512), outerRF = (x) => F && x !== widest(armOf(x)) && mid(x) > mid(widest(armOf(x)));
+  putZone('front', 'SARTORIUS', rf.filter((x) => x !== widest(armOf(x)) && !outerRF(x))); putZone('front', 'QUADS_RF', [widest(0), widest(1)].concat(rf.filter(outerRF)));
   // Трицепс: сзади у каждой руки три куска. Самый низкий (дистальный) — медиальная головка; из двух верхних ближе к телу — длинная, дальше от тела — латеральная.
   // Спереди из-за плеча виден только узкий край руки — это наружная (латеральная) головка.
   const tb = pieces('back', 'TRICEPS'), tl = [tb.filter((x) => armOf(x) === 0), tb.filter((x) => armOf(x) === 1)];
   const medOf = (leg) => leg.reduce((m, x) => (x.bb[3] > m.bb[3] ? x : m), leg[0]), isMed = (x) => medOf(tl[armOf(x)]) === x;
   const longOf = (x) => { const rest = tl[armOf(x)].filter((q) => q !== medOf(tl[armOf(x)])); return rest.reduce((m, q) => (Math.abs((q.bb[0] + q.bb[2]) / 2 - 512) < Math.abs((m.bb[0] + m.bb[2]) / 2 - 512) ? q : m), rest[0]) === x; };
-  putZone('back', 'TRICEPS_MED', tb.filter(isMed)); putZone('back', 'TRICEPS_LONG', tb.filter((x) => !isMed(x) && longOf(x))); putZone('back', 'TRICEPS_LAT', tb.filter((x) => !isMed(x) && !longOf(x)));
-  putZone('front', 'TRICEPS_LAT', pieces('front', 'TRICEPS'));
+  if (F) { putZone('back', 'TRICEPS_LONG', tb); putZone('front', 'TRICEPS_LONG', pieces('front', 'TRICEPS')); }   // у женской модели куски трицепса другие (большой центральный и две тонкие полоски по краям) — головки не различаем
+  else { putZone('back', 'TRICEPS_MED', tb.filter(isMed)); putZone('back', 'TRICEPS_LONG', tb.filter((x) => !isMed(x) && longOf(x))); putZone('back', 'TRICEPS_LAT', tb.filter((x) => !isMed(x) && !longOf(x))); putZone('front', 'TRICEPS_LAT', pieces('front', 'TRICEPS')); }
   ['back', 'front'].forEach((k) => { const v = BODY_DATA[k]; delete v.muscles.TRICEPS; delete v.pbox.TRICEPS; delete v.box.TRICEPS; });
   // Бицепс бедра: сзади три куска на ногу — самый близкий к центру тела внутренний (полусухожильная и полуперепончатая), остальные два — наружная часть (двуглавая: длинная и короткая головки)
   const hm = pieces('back', 'HAMSTRINGS'), medH = (side) => { const s = hm.filter((x) => armOf(x) === side); return s.reduce((m, x) => (Math.abs((x.bb[0] + x.bb[2]) / 2 - 512) < Math.abs((m.bb[0] + m.bb[2]) / 2 - 512) ? x : m), s[0]); };
@@ -186,8 +189,8 @@ function bodyStage(sel, heat) {   // heat — {front, back}: подсветка 
 }
 // пол из профиля: «ж» — женская модель (свои картинки и контуры); у неё ягодицы и трапеция сзади нарисованы цельными кусками, поэтому
 // «средняя ягодичная» и «нижняя трапеция» объединены с соседними зонами (BODY_ALIAS_F), а названия зон уточняются (BODY_NAMES_F)
-const BODY_ALIAS_F = {TRAPEZIUS_LOW: 'TRAPEZIUS_MID', GLUTES_MED: 'GLUTES_MAX'};
-const BODY_NAMES_F = {TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', GLUTES_MAX: 'Ягодицы: большая и средняя'};
+const BODY_ALIAS_F = {TRAPEZIUS_LOW: 'TRAPEZIUS_MID', GLUTES_MED: 'GLUTES_MAX', TRICEPS_LAT: 'TRICEPS_LONG', TRICEPS_MED: 'TRICEPS_LONG'};
+const BODY_NAMES_F = {TRAPEZIUS_MID: 'Трапеция: средняя и нижняя части', GLUTES_MAX: 'Ягодицы: большая и средняя', TRICEPS_LONG: 'Трицепс (все головки)'};
 const BODY_MAP_M = JSON.parse(JSON.stringify(BODY_MAP)), BODY_NAMES_M = Object.assign({}, BODY_NAMES);
 let bodySex = 'm';
 const bodyImg = (k, small) => `img/body-${bodySex === 'f' ? 'f-' : ''}${k}${small ? '-s' : ''}.webp`;
