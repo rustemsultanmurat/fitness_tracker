@@ -256,9 +256,9 @@ const DAYS = {
     {g:'Ноги — жим / присед', sets:3, reps:[8,10], opts:['leg_press','squat','hack'], pool:'quad_base'},
     {g:'Ягодичный мост', sets:3, reps:[8,12], opts:['hip_thrust','glute_bridge'], pool:'glutes'},
     {g:'Выпады (на каждую ногу)', sets:3, reps:[8,12], opts:['bulg','walk_lunge','rev_lunge'], pool:'lunge'},
-    {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
     {g:'Отведение ноги (средняя ягодичная)', sets:3, reps:[12,15], opts:['abd_mach','cable_abd','side_lying_abd'], pool:'glutes'},
-    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m'], pool:'abs'}
+    {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow','pallof','side_plank'], pool:'core_static'},
+    {g:'Пресс — скручивания', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','bicycle'], pool:'abs'}
   ]},
   wu: { title:'Upper Body', sub:'Грудь, спина, плечи, трицепс', slots:[
     {g:'Грудь — жим', sets:3, reps:[8,12], opts:['db_bench','inc_db','mach_chest'], pool:'chest'},
@@ -272,9 +272,9 @@ const DAYS = {
     {g:'Задняя поверхность / ягодицы — тяга', sets:3, reps:[8,10], opts:['rdl_db','rdl_bb'], pool:'hinge'},
     {g:'Ягодицы — отведение назад', sets:3, reps:[10,15], opts:['cable_kick','glute_bridge'], pool:'glutes'},
     {g:'Сгибания ног', sets:3, reps:[10,15], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
-    {g:'Боковые шаги / отведение', sets:3, reps:[12,15], opts:['band_walk','cable_abd','abd_mach'], pool:'glutes'},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit'], pool:'calves'},
-    {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow'], pool:'core_static'}
+    {g:'Кор', sets:3, reps:[30,60], opts:['hollow','plank','pallof','side_plank'], pool:'core_static'},
+    {g:'Пресс — обратные скручивания / подъём ног', sets:3, reps:[10,15], opts:['rev_crunch','leg_raise','knee_raise'], pool:'abs'}
   ]},
   wu1: { title:'Upper Body A', sub:'Горизонтальные жимы и тяги', slots:[
     {g:'Грудь — жим', sets:3, reps:[8,12], opts:['db_bench','mach_chest','inc_db'], pool:'chest'},
@@ -296,17 +296,17 @@ const DAYS = {
     {g:'Ноги — жим / присед', sets:3, reps:[8,10], opts:['leg_press','squat','hack'], pool:'quad_base'},
     {g:'Ягодичный мост', sets:3, reps:[8,12], opts:['hip_thrust','glute_bridge'], pool:'glutes'},
     {g:'Выпады (на каждую ногу)', sets:3, reps:[8,12], opts:['bulg','walk_lunge','rev_lunge'], pool:'lunge'},
-    {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
     {g:'Отведение ноги (средняя ягодичная)', sets:3, reps:[12,15], opts:['abd_mach','cable_abd','side_lying_abd'], pool:'glutes'},
-    {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m'], pool:'abs'}
+    {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow','pallof','side_plank'], pool:'core_static'},
+    {g:'Пресс — скручивания', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','bicycle'], pool:'abs'}
   ]},
   wl2: { title:'Legs B', sub:'Ягодицы и бицепс бедра', slots:[
     {g:'Задняя поверхность / ягодицы — тяга', sets:3, reps:[8,10], opts:['rdl_db','rdl_bb'], pool:'hinge'},
     {g:'Ягодицы — отведение назад', sets:3, reps:[10,15], opts:['cable_kick','glute_bridge'], pool:'glutes'},
     {g:'Сгибания ног', sets:3, reps:[10,15], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
-    {g:'Боковые шаги / отведение', sets:3, reps:[12,15], opts:['band_walk','cable_abd','abd_mach'], pool:'glutes'},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit'], pool:'calves'},
-    {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow'], pool:'core_static'}
+    {g:'Кор', sets:3, reps:[30,60], opts:['hollow','plank','pallof','side_plank'], pool:'core_static'},
+    {g:'Пресс — обратные скручивания / подъём ног', sets:3, reps:[10,15], opts:['rev_crunch','leg_raise','knee_raise'], pool:'abs'}
   ]}
 };
 // Группы упражнений для замены и для каталога: у каждого слота программы есть pool — из него берутся все варианты замены (сначала те, что указаны в opts)
