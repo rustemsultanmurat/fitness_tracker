@@ -244,9 +244,9 @@ const DAYS = {
   ]},
   lg3: { title:'Legs', sub:'Ноги, икры, пресс', slots:[
     {g:'Ноги — присед / жим', sets:3, reps:[6,10], opts:['squat','leg_press'], pool:'quad_base'},
-    {g:'Задняя поверхность — тяга', sets:3, reps:[8,10], opts:['rdl_bb','rdl_db'], pool:'hinge'},
-    {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
     {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
+    {g:'Сгибания ног (бицепс бедра)', sets:3, reps:[10,12], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
+    {g:'Сгибания ног (другой тренажёр)', sets:3, reps:[10,15], opts:['leg_curl_st','leg_curl_l','nordic'], pool:'leg_curl'},
     {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_press'], pool:'calves'},
     {g:'Пресс', sets:3, reps:[10,15], opts:['leg_raise','cable_crunch'], pool:'abs'}
   ]}
