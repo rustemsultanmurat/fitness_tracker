@@ -89,16 +89,16 @@ splitZones(BODY_SETS.m, false); if (BODY_SETS.f) splitZones(BODY_SETS.f, true);
 
 // «Середина спины» и «ромбовидные» — это средняя и нижняя часть трапеции (между лопатками) плюс зона у лопаток
 const BODY_MAP = {
-  'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'], 'Низ груди': ['CHEST^L'],   // ^U — верх (с плавным затуханием вниз), ^L — низ, ^T — верх по высоте группы, ^O / ^I — наружная / внутренняя часть
+  'Грудь': ['CHEST'], 'Верх груди': ['CHEST^U'], 'Низ груди': ['CHEST^L'],   // ^U — верх (с плавным затуханием вниз), ^L — низ, ^T — верх по высоте группы
   'Трицепс': ['TRICEPS_LONG', 'TRICEPS_LAT', 'TRICEPS_MED'], 'Трицепс (длинная головка)': ['TRICEPS_LONG'], 'Трицепс (латеральная головка)': ['TRICEPS_LAT'], 'Трицепс (медиальная головка)': ['TRICEPS_MED'],
   'Передние дельты': ['SHOULDERS_FRONT'], 'Средние дельты': ['SHOULDERS_SIDE'], 'Задние дельты': ['SHOULDERS_REAR'],
   'Плечи (дельты)': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'], 'Плечи': ['SHOULDERS_FRONT', 'SHOULDERS_SIDE'],   // жимы работают передней и средней дельтой
   'Широчайшие': ['LATS'], 'Середина спины': ['TRAPEZIUS_MID'], 'Ромбовидные': ['TRAPEZIUS_MID'],   // середина спины и ромбовидные — средняя часть трапеции (между лопатками)
   'Круглые мышцы и подостная': ['RHOMBOIDS'], 'Трапеции': ['TRAPEZIUS_UP'], 'Разгибатели спины': ['BACK_LOWER'],
-  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (верхняя часть)': ['BICEPS^T'], 'Бицепс (длинная головка)': ['BICEPS^O'], 'Бицепс (короткая головка)': ['BICEPS^I'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS_IN', 'FOREARMS_OUT'], 'Предплечья (внутренняя)': ['FOREARMS_IN'], 'Предплечья (внешняя)': ['FOREARMS_OUT'],
+  'Бицепс': ['BICEPS'], 'Бицепс (нижняя часть)': ['BICEPS^L'], 'Бицепс (верхняя часть)': ['BICEPS^T'], 'Брахиалис': ['BICEPS^L'], 'Предплечья': ['FOREARMS_IN', 'FOREARMS_OUT'], 'Предплечья (внутренняя)': ['FOREARMS_IN'], 'Предплечья (внешняя)': ['FOREARMS_OUT'],
   'Пресс': ['CORE_UP', 'CORE_LOW'], 'Косые мышцы живота': ['OBLIQUES'], 'Нижний пресс': ['CORE_LOW'], 'Верхний пресс': ['CORE_UP'], 'Кор': ['CORE_UP', 'CORE_LOW', 'OBLIQUES', 'BACK_LOWER'], 'Сгибатели бедра': ['QUADS_RF', 'SARTORIUS'], 'Портняжная мышца': ['SARTORIUS'],
-  'Квадрицепс (внутренняя широкая)': ['QUADS_VM'], 'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS^L'], 'Наружная поверхность бедра (верх)': ['ABDUCTORS^T'], 'Ягодицы': ['GLUTES_MAX'], 'Ягодицы (средняя, наружная часть)': ['GLUTES_MED'], 'Бицепс бедра': ['HAMSTRINGS_LAT', 'HAMSTRINGS_MED'], 'Бицепс бедра (наружная часть)': ['HAMSTRINGS_LAT'], 'Бицепс бедра (внутренняя часть)': ['HAMSTRINGS_MED'], 'Нижняя трапеция': ['TRAPEZIUS_LOW'], 'Зубчатая мышца': ['SERRATUS'],
-  'Икры': ['GASTROC', 'SOLEUS'], 'Шея (сгибатели)': ['NECK_F'], 'Шея (разгибатели)': ['NECK_B'], 'Передняя большеберцовая': ['TIBIALIS'], 'Икроножная (верх икры)': ['GASTROC'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['GASTROC', 'SOLEUS'], 'Камбаловидная мышца': ['SOLEUS']
+  'Квадрицепс (внутренняя широкая)': ['QUADS_VM'], 'Квадрицепс': ['QUADS_RF', 'QUADS_VM', 'ABDUCTORS^L'], 'Наружная поверхность бедра (верх)': ['ABDUCTORS^T'], 'Ягодицы': ['GLUTES_MAX'], 'Ягодицы (средняя, наружная часть)': ['GLUTES_MED'], 'Бицепс бедра': ['HAMSTRINGS_LAT', 'HAMSTRINGS_MED'], 'Нижняя трапеция': ['TRAPEZIUS_LOW'], 'Зубчатая мышца': ['SERRATUS'],
+  'Шея (сгибатели)': ['NECK_F'], 'Шея (разгибатели)': ['NECK_B'], 'Передняя большеберцовая': ['TIBIALIS'], 'Икроножная (верх икры)': ['GASTROC'], 'Приводящие мышцы': ['ADDUCTORS'], 'Икры (камбаловидная+икроножная)': ['GASTROC', 'SOLEUS'], 'Камбаловидная мышца': ['SOLEUS']
 };
 const bodyBase = (g) => g.split('^')[0];
 let bodyUid = 0;
@@ -128,9 +128,7 @@ function bodyView(k, id, vb, P, S, glow = 5, hit = false, small = false, W = new
       let grad;
       if (mod === 'U') grad = `<radialGradient id="${pid}" gradientUnits="userSpaceOnUse" cx="${inner ? x1 - w * .12 : x0 + w * .12}" cy="${Math.round(y0 + h * .1)}" r="${Math.round(Math.max(w, h) * .62)}">${fadeR}</radialGradient>`;
       else if (mod === 'L') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y0}">${fade}</linearGradient>`;
-      else if (mod === 'T') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}">${fade}</linearGradient>`;
-      else if (mod === 'I') grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="${inner ? x1 : x0}" y1="0" x2="${inner ? x0 : x1}" y2="0">${fade}</linearGradient>`;
-      else grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="${inner ? x0 : x1}" y1="0" x2="${inner ? x1 : x0}" y2="0">${fade}</linearGradient>`;   // O: от наружного края к внутреннему
+      else grad = `<linearGradient id="${pid}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}">${fade}</linearGradient>`;
       defs.push(grad);
       return tone(d, `url(#${pid})`, tier);
     }).join('');
