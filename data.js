@@ -292,19 +292,19 @@ const DAYS = {
     {g:'Бицепс', sets:3, reps:[10,15], opts:['db_curl','hammer','cable_curl'], pool:'biceps'},
     {g:'Средние дельты', sets:3, reps:[12,15], opts:['cable_lat','db_lat'], pool:'delt_side'}
   ]},
-  wl1: { title:'Legs A', sub:'Ягодицы и квадрицепс', slots:[
-    {g:'Ноги — жим / присед', sets:3, reps:[8,10], opts:['leg_press','squat','hack'], pool:'quad_base'},
+  wl1: { title:'Legs A', sub:'Квадрицепс и ягодицы', slots:[
+    {g:'Ноги — присед', sets:3, reps:[8,10], opts:['squat','smith_sq','goblet_sq'], pool:'quad_base'},
     {g:'Ягодичный мост', sets:3, reps:[8,12], opts:['hip_thrust','glute_bridge'], pool:'glutes'},
-    {g:'Выпады (на каждую ногу)', sets:3, reps:[8,12], opts:['bulg','walk_lunge','rev_lunge'], pool:'lunge'},
-    {g:'Отведение ноги (средняя ягодичная)', sets:3, reps:[12,15], opts:['abd_mach','cable_abd','side_lying_abd'], pool:'glutes'},
+    {g:'Выпады / зашагивания', sets:3, reps:[8,12], opts:['walk_lunge','step_up','rev_lunge','bulg'], pool:'lunge'},
+    {g:'Квадрицепс — изоляция', sets:3, reps:[12,15], opts:['leg_ext'], pool:'quad_iso'},
     {g:'Кор', sets:3, reps:[30,60], opts:['plank','hollow','pallof','side_plank'], pool:'core_static'},
     {g:'Пресс — скручивания', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m','bicycle'], pool:'abs'}
   ]},
-  wl2: { title:'Legs B', sub:'Ягодицы и бицепс бедра', slots:[
-    {g:'Задняя поверхность / ягодицы — тяга', sets:3, reps:[8,10], opts:['rdl_db','rdl_bb'], pool:'hinge'},
-    {g:'Ягодицы — отведение назад', sets:3, reps:[10,15], opts:['cable_kick','glute_bridge'], pool:'glutes'},
-    {g:'Сгибания ног', sets:3, reps:[10,15], opts:['leg_curl_s','leg_curl_l'], pool:'leg_curl'},
-    {g:'Икры', sets:3, reps:[12,15], opts:['calf_st','calf_sit'], pool:'calves'},
+  wl2: { title:'Legs B', sub:'Бицепс бедра и ягодицы', slots:[
+    {g:'Задняя поверхность / ягодицы — тяга', sets:3, reps:[8,10], opts:['rdl_bb','sl_rdl','rdl_db'], pool:'hinge'},
+    {g:'Отведение ноги (средняя ягодичная)', sets:3, reps:[12,15], opts:['abd_mach','cable_abd','band_walk'], pool:'glutes'},
+    {g:'Сгибания ног', sets:3, reps:[10,15], opts:['leg_curl_l','leg_curl_s','leg_curl_st'], pool:'leg_curl'},
+    {g:'Икры', sets:3, reps:[12,15], opts:['calf_sit','calf_st'], pool:'calves'},
     {g:'Кор', sets:3, reps:[30,60], opts:['hollow','plank','pallof','side_plank'], pool:'core_static'},
     {g:'Пресс — обратные скручивания / подъём ног', sets:3, reps:[10,15], opts:['rev_crunch','leg_raise','knee_raise'], pool:'abs'}
   ]}
