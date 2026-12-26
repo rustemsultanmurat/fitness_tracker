@@ -1,5 +1,5 @@
-const CACHE = 'masa-v155';
-const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'config.js', 'cloud.js', 'body-data.js', 'body.js', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'img/body-front.webp', 'img/body-back.webp', 'img/body-front-s.webp', 'img/body-back-s.webp'];
+const CACHE = 'masa-v156';
+const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'config.js', 'cloud.js', 'body-data.js', 'body-data-f.js', 'body.js', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'img/body-front.webp', 'img/body-back.webp', 'img/body-front-s.webp', 'img/body-back-s.webp', 'img/body-f-front.webp', 'img/body-f-back.webp', 'img/body-f-front-s.webp', 'img/body-f-back-s.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 // Картинки схем тела (img/) не меняются без смены версии кэша — берём сразу из кэша, без обращения к сети (быстро и в слабой сети).

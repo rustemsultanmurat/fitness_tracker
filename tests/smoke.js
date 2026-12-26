@@ -325,4 +325,17 @@ await p.evaluate(()=>{ui.multi={mode:'new',title:'Пустая',sel:['hammer']};
 assert(await p.locator('[data-act=start]').count()===0&&/нет упражнений/.test(await p.locator('.plan').textContent()),'empty custom program: no start button, hint to add exercises');
 await p.evaluate(()=>{startSession()});
 assert(await p.evaluate(()=>!S.session),'cannot start a workout in an empty program');
+// женская модель тела: выбирается полом в профиле; у неё ягодицы и трапеция сзади цельные — зоны объединены, остальное работает как у мужской
+await p.goto('http://localhost:8123/');await p.waitForSelector('.xcard');
+await p.evaluate(()=>{S.session=null;ui.tab='me';render()});
+await p.selectOption('#p_sex','f');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>bodySex==='f'&&S.profile.sex==='f'&&!!BODY_DATA.back.muscles.GLUTES_MAX&&!BODY_DATA.back.muscles.GLUTES_MED&&!BODY_DATA.back.muscles.TRAPEZIUS_LOW&&BODY_MAP['Нижняя трапеция'].join()==='TRAPEZIUS_MID'&&BODY_MAP['Ягодицы (средняя, наружная часть)'].join()==='GLUTES_MAX'&&/body-f-/.test(bodyThumb(EX.bb_bench.m,EX.bb_bench.m2))&&/body-f-front\.webp/.test(bodyFig(EX.bb_bench.m,EX.bb_bench.m2))&&BODY_NAMES.TRAPEZIUS_MID==='Трапеция: средняя и нижняя части'),'female profile: female model, merged glute and trapezius zones, female images, zone name updated');
+assert(await p.evaluate(()=>{const zones=[...new Set([...Object.keys(BODY_DATA.front.muscles),...Object.keys(BODY_DATA.back.muscles)])];const main=(g)=>bodyExercises(g).filter(x=>x.role==='main').length;const all=Object.values(BODY_MAP).flat().map(z=>z.split('^')[0]);return zones.length>=30&&zones.every(g=>main(g)>=3)&&all.every(g=>zones.includes(g))}),'female model: every zone has 3+ main exercises and every muscle name maps to an existing zone');
+await p.evaluate(()=>{ui.tab='body';ui.body.mode='anat';ui.body.g='GLUTES_MAX';render()});
+assert(await p.locator('.bp path').count()>0&&await p.locator('image[href*="body-f-"]').count()>=2,'female anatomy: glutes highlighted on the female image');
+await p.evaluate(()=>{ui.tab='me';render()});await p.selectOption('#p_sex','m');await p.click('[data-act=saveProfile]');
+assert(await p.evaluate(()=>bodySex==='m'&&!!BODY_DATA.back.muscles.GLUTES_MED&&!!BODY_DATA.back.muscles.TRAPEZIUS_LOW&&BODY_MAP['Нижняя трапеция'].join()==='TRAPEZIUS_LOW'&&!/body-f-/.test(bodyThumb(EX.bb_bench.m,EX.bb_bench.m2))),'switching back to male restores the male model and all zones');
+await p.evaluate(()=>{S.profile.sex='f';save()});await p.reload();await p.waitForSelector('.xcard');
+assert(await p.evaluate(()=>bodySex==='f'&&/body-f-front-s\.webp/.test(document.head.innerHTML)),'female model and preloaded images after restart');
+await p.evaluate(()=>{S.profile.sex='';save()});
 console.log('page errors:',errs);if(errs.length)process.exitCode=1;await b.close();})();
