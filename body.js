@@ -5,6 +5,8 @@
 // у неё кусков меньше, поэтому ягодицы и трапеция сзади не делятся — зоны объединены, см. BODY_ALIAS)
 const FNECK = {front: 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z', back: 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z'};   // шея женской модели — рисуем свою (временно как у мужской)
 function splitZones(BODY_DATA, F) {
+  // в женской модели спереди подписи «отводящие» и «приводящие» перепутаны (первые — внутренняя поверхность у паха, вторые — наружная), меняем местами
+  if (F) { const v = BODY_DATA.front; ['muscles', 'box', 'bx', 'pbox'].forEach((p) => { const t = v[p].ABDUCTORS; v[p].ABDUCTORS = v[p].ADDUCTORS; v[p].ADDUCTORS = t; }); }
   const sp = (k, from, name, idx) => {
     const v = BODY_DATA[k]; if (!v.muscles[from]) return;
     v.muscles[name] = idx.map((i) => v.muscles[from][i]); v.pbox[name] = idx.map((i) => v.pbox[from][i]);
