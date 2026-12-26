@@ -80,7 +80,7 @@ function splitZones(BODY_DATA, F) {
     const v = BODY_DATA[k], ds = [d, mirror(d)], nums = ds.map((p) => p.match(/-?\d+(\.\d+)?/g).map(Number)), bb = nums.map((a) => { const xs = a.filter((_, i) => i % 2 === 0), ys = a.filter((_, i) => i % 2); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
     v.muscles[name] = ds; v.pbox[name] = bb; v.box[name] = [Math.min(...bb.map((x) => x[1])), Math.max(...bb.map((x) => x[3]))];
   };
-  const NECK = F ? FNECK : {front: 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z', back: 'M490 210 L510 210 L510 266 L500 266 C496 250 492 230 490 210 Z'};
+  const NECK = F ? FNECK : {front: 'M466 232 C472 230 477 236 482 246 C490 262 500 280 508 296 L498 302 C488 290 478 274 470 258 C465 248 463 239 466 232 Z', back: 'M490.3 210.3 L509.3 210.3 L509.3 264.4 L499.8 264.4 C496 249 492.2 229.6 490.3 210.3 Z'};
   own('front', 'NECK_F', NECK.front);
   own('back', 'NECK_B', NECK.back);
 }
