@@ -382,8 +382,8 @@ const rankedOpts = (slot, cur) => {
   return [cur].concat(rest.map((id, n) => ({id, n, sc: score(id)})).sort((p, q) => q.sc - p.sc || p.n - q.n).map((x) => x.id)).filter((id) => all.includes(id));
 };
 // Порядок программ в списке выбора (по умолчанию при запуске — первая, Push)
-const PROGRAMS = ['p3', 'pl3', 'lg3', 'u1', 'u2', 'l1', 'l2'];
-const PROGRAMS_F = ['wb1', 'wu', 'wb2', 'wu1', 'wu2', 'wl1', 'wl2'];   // набор по умолчанию для пола «Женский» (те же места в списке: 3 дня, затем 4 дня)
+const PROGRAMS = ['p3', 'pl3', 'lg3', 'u1', 'l1', 'u2', 'l2'];
+const PROGRAMS_F = ['wb1', 'wu', 'wb2', 'wu1', 'wl1', 'wu2', 'wl2'];   // набор по умолчанию для пола «Женский» (те же места в списке: 3 дня, затем 4 дня)
 // Показывать ли раздел «Питание» (приёмы пищи, вода) и его графики в «Прогрессе». false — скрыт; данные и код сохранены.
 const SHOW_FOOD = false;
 
