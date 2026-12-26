@@ -119,7 +119,7 @@ const ui = {tab: 'train', inSession: false, day: PROGRAMS[0], wk: null, mk: null
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
 function openSheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`; s.hidden = false; }
-function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; ui.add = null; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; ui.add = null; ui.multi = null; }
 
 /* ---------- тренировки: логика ---------- */
 const exOf = (dayId, i) => { const s = slotsOf(dayId)[i], o = slotOpts(s), c = Array.isArray(S.plans[dayId]) ? s.ch : S.choices[dayId + '.' + i]; return o.includes(c) ? c : o[0]; };
@@ -627,13 +627,12 @@ const ACT = {
   theme: (t) => { S.theme = t.dataset.t === 'light' ? 'light' : 'dark'; applyTheme(); save(); render(); },
   // выбор программы — свой список в нижней панели (а не системный выпадающий список телефона)
   daymenu: () => openSheet(`<h3>Программа тренировки</h3><div class="sm mut">Выбери, что делаешь сегодня</div>` + PROGRAMS.map((id, n) => (n === 3 ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Ещё программы</div>' : n === 7 ? '<div class="sm mut" style="margin:16px 2px 0;font-weight:700">Мои программы</div>' : '') + `<button class="opt ${id === ui.day ? 'on' : ''}" data-act="pickday" data-id="${id}"><span class="grow"><b>${esc(DAYS[id].title)}</b><div class="sm mut">${DAYS[id].custom ? slotsOf(id).length + ' упр.' : esc(DAYS[id].sub)}</div></span>${id === ui.day ? ic('check', 18) : ''}</button>`).join('') + `<button class="opt newprog" data-act="newprog">${ic('plus', 20)}<span class="grow"><b>Создать свою программу</b><div class="sm mut">Назвать и собрать из любых упражнений</div></span></button>`),
-  newprog: () => openSheet(`<h3>Новая программа</h3><div class="sm mut">Назови её, потом добавь упражнения</div><input id="np_name" type="text" maxlength="30" placeholder="Например: Руки и плечи" autocomplete="off" style="margin-top:12px"><div class="row" style="margin-top:14px"><button class="btn-p grow" data-act="newprogok">Создать</button><button class="btn-d" data-act="closesheet">Отмена</button></div>`),
+  newprog: () => openSheet(`<h3>Новая программа</h3><div class="sm mut">Назови её — потом выберешь сразу несколько упражнений</div><input id="np_name" type="text" maxlength="30" placeholder="Например: Руки и плечи" autocomplete="off" style="margin-top:12px"><div class="row" style="margin-top:14px"><button class="btn-p grow" data-act="newprogok">Создать</button><button class="btn-d" data-act="closesheet">Отмена</button></div>`),
   newprogok: () => {
     const el = document.getElementById('np_name'), title = el ? el.value.trim().slice(0, 30) : '';
     if (!title) return toast('Введи название программы');
     if (S.customs.length >= 20) return toast('Можно создать не больше 20 программ');
-    const c = {id: 'c_' + uid().replace(/[^a-z0-9]/g, ''), title}; S.customs.push(c); regCustom(c);
-    ui.day = c.id; ui.edit = false; ui.open = 0; save(); closeSheet(); render(); toast('Программа создана — добавь упражнения'); ACT.add();
+    ui.multi = {mode: 'new', title, sel: []}; addSheet();
   },
   delprog: () => { const d = DAYS[ui.day]; if (!d || !d.custom) return; openSheet(`<h3>Удалить программу «${esc(d.title)}»?</h3><div class="sm mut">Программа и её упражнения исчезнут. История прошлых тренировок останется.</div>
     <div class="row" style="margin-top:16px"><button class="btn-d grow" data-act="delprogok">Удалить</button><button class="btn-g" data-act="closesheet">Отмена</button></div>`); },
@@ -667,12 +666,29 @@ const ACT = {
     if (u.length < 2) return toast('В тренировке должно остаться хотя бы одно упражнение');
     pl.splice(x.s, x.n); save(); render();
   },
-  add: () => { if (planGuard()) addSheet(); },
+  add: () => { if (planGuard()) { ui.multi = {mode: 'add', sel: []}; addSheet(); } },
+  addback: () => addSheet(),
   addcat: (t) => addSheet(t.dataset.c),
-  addex: (t) => {
-    if (!planGuard() || !EX[t.dataset.id]) return;
-    addExToDay(ui.day, t.dataset.id);
-    save(); closeSheet(); render(); toast('Добавлено в конец: ' + EX[t.dataset.id].n);
+  togex: (t) => {
+    const m = ui.multi, id = t.dataset.id; if (!m || !EX[id]) return;
+    const k = m.sel.indexOf(id), room = 30 - (m.mode === 'add' ? slotsOf(ui.day).length : 0);
+    if (k < 0 && m.sel.length >= room) return toast('В программе может быть не больше 30 упражнений');
+    if (k < 0) m.sel.push(id); else m.sel.splice(k, 1);
+    t.classList.toggle('on', k < 0); const b = t.querySelector('.addi'); b.classList.toggle('sel', k < 0); b.innerHTML = ic(k < 0 ? 'check' : 'plus', 18);
+    const f = document.querySelector('#sheet .sfoot'); if (f) f.outerHTML = multiFoot();
+  },
+  multiok: () => {
+    const m = ui.multi; if (!m || !m.sel.length) return;
+    if (m.mode === 'new') {
+      if (S.customs.length >= 20) return toast('Можно создать не больше 20 программ');
+      const c = {id: 'c_' + uid().replace(/[^a-z0-9]/g, ''), title: m.title}; S.customs.push(c); regCustom(c);
+      m.sel.forEach(id => addExToDay(c.id, id)); ui.day = c.id; ui.edit = false; ui.open = 0;
+      save(); closeSheet(); render(); toast(`Программа «${c.title}» создана: ${m.sel.length} упр.`);
+    } else {
+      if (!planGuard()) return;
+      m.sel.forEach(id => addExToDay(ui.day, id));
+      const n = m.sel.length; save(); closeSheet(); render(); toast(n === 1 ? 'Добавлено в конец: ' + EX[m.sel[0]].n : `Добавлено в конец: ${n} упр.`);
+    }
   },
   // «+» у упражнения в «Подборе упражнений»: выбрать программу, в которую добавить
   addprog: (t) => {
@@ -831,12 +847,15 @@ function ensurePlan(dayId) {
   return S.plans[dayId];
 }
 // окно «Добавить упражнение»: сначала группы мышц, потом упражнения группы
+// выбор упражнений сразу пачкой: ui.multi = {mode: 'new' | 'add', title, sel: [id…]}; «Создать / Добавить» внизу срабатывает один раз
+const multiFoot = () => { const m = ui.multi, n = m.sel.length; return `<div class="sfoot"><button class="btn-p btn-w" data-act="multiok" ${n ? '' : 'disabled'}>${m.mode === 'new' ? 'Создать программу' : 'Добавить в программу'}${n ? ' (' + n + ')' : ''}</button></div>`; };
 function addSheet(cat) {
-  const inPlan = new Set(slotsOf(ui.day).map((s, i) => exOf(ui.day, i)));
-  if (!cat || !POOLS[cat]) return openSheet(`<h3>Добавить упражнение</h3><div class="sm mut">Оно встанет в конец тренировки; потом его можно переставить</div>`
-    + Object.keys(POOLS).map(k => `<button class="opt" data-act="addcat" data-c="${k}">${bodyThumb([...new Set(POOLS[k].flatMap(id => EX[id].m))], [], [])}<span class="grow"><b>${esc(POOL_TITLE[k])}</b><div class="sm mut">${POOLS[k].length} упр.</div></span>${ic('right', 18)}</button>`).join(''));
-  openSheet(`<button class="linkb" data-act="add" style="margin:0 0 6px">${ic('left', 14)} Все группы</button><h3>${esc(POOL_TITLE[cat])}</h3>`
-    + POOLS[cat].map(id => `<button class="opt" data-act="addex" data-id="${id}">${bodyThumb(EX[id].m, EX[id].m2, EX[id].m3)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${esc(EX[id].m.join(', '))}${inPlan.has(id) ? ' · уже в тренировке' : ''}</div></span><span class="addi">${ic('plus', 18)}</span></button>`).join(''));
+  const m = ui.multi; if (!m) return;
+  const inPlan = new Set(m.mode === 'add' ? slotsOf(ui.day).map((s, i) => exOf(ui.day, i)) : []), head = m.mode === 'new' ? `Упражнения для «${esc(m.title)}»` : 'Добавить упражнения';
+  if (!cat || !POOLS[cat]) return openSheet(`<h3>${head}</h3><div class="sm mut">Заходи в группы и отмечай сколько нужно, потом нажми кнопку внизу. Упражнения встанут по порядку выбора</div>`
+    + Object.keys(POOLS).map(k => { const c = POOLS[k].filter(id => m.sel.includes(id)).length; return `<button class="opt" data-act="addcat" data-c="${k}">${bodyThumb([...new Set(POOLS[k].flatMap(id => EX[id].m))], [], [])}<span class="grow"><b>${esc(POOL_TITLE[k])}</b><div class="sm mut">${POOLS[k].length} упр.${c ? ' · выбрано ' + c : ''}</div></span>${ic('right', 18)}</button>`; }).join('') + multiFoot());
+  openSheet(`<button class="linkb" data-act="addback" style="margin:0 0 6px">${ic('left', 14)} Все группы</button><h3>${esc(POOL_TITLE[cat])}</h3>`
+    + POOLS[cat].map(id => { const on = m.sel.includes(id); return `<button class="opt ${on ? 'on' : ''}" data-act="togex" data-id="${id}">${bodyThumb(EX[id].m, EX[id].m2, EX[id].m3)}<span class="grow"><b>${esc(EX[id].n)}</b><div class="sm mut">${esc(EX[id].m.join(', '))}${inPlan.has(id) ? ' · уже в тренировке' : ''}</div></span><span class="addi ${on ? 'sel' : ''}">${ic(on ? 'check' : 'plus', 18)}</span></button>`; }).join('') + multiFoot());
 }
 function pickSheet(i, inSession) {
   const dayId = inSession ? S.session.dayId : ui.day, slot = slotsOf(dayId)[i];

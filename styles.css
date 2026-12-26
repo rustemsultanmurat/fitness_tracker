@@ -264,3 +264,4 @@ html.locked #view{padding:0 18px}
 .opt.reset{background:transparent;border:1.5px dashed var(--acct)}.opt.reset svg{color:var(--acct);flex:none}
 .opt .addi{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card3);color:var(--fg)}.opt .addi svg{color:inherit}
 .opt.newprog{background:transparent;border:1.5px dashed var(--acct)}.opt.newprog svg{color:var(--acct);flex:none}.linkb.dangerb{color:var(--bad,#ff6b6b)}
+.opt .addi.sel{background:var(--acc);color:var(--on-acc)}.sfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:14px -20px calc(-24px - env(safe-area-inset-bottom));padding:12px 20px calc(18px + env(safe-area-inset-bottom));background:var(--sheetbg)}.sfoot .btn-p:disabled{opacity:.4}
