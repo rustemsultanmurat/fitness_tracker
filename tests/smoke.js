@@ -341,6 +341,7 @@ await p.evaluate(()=>{ui.tab='train';render()});await p.click('#daysel');
 assert(await p.locator('#sheet [data-act=pickday]').count()===7+(await p.evaluate(()=>S.customs.length))&&/Booty A/.test(await p.locator('#sheet').textContent())&&!/Push/.test(await p.locator('#sheet').textContent()),'female profile: picker shows the women programs, not Push/Pull/Legs');
 await p.evaluate(()=>closeSheet());
 await p.evaluate(()=>{ui.tab='body';ui.body.mode='anat';ui.body.g='GLUTES_MAX';render()});
+assert(await p.evaluate(()=>{const vb=document.querySelector('.bstage svg').getAttribute('viewBox').split(' ').map(Number);const out=BODY_DATA.back.outline.join(' ').match(/-?\d+(\.\d+)?/g).map(Number).filter((_,i)=>i%2);return vb[1]+vb[3]>=Math.max(...out)}),'female anatomy: the whole figure (feet included) fits the frame');
 assert(await p.locator('.bp path').count()>0&&await p.locator('image[href*="body-f-"]').count()>=2,'female anatomy: glutes highlighted on the female image');
 await p.evaluate(()=>{ui.tab='me';render()});await p.selectOption('#p_sex','m');await p.click('[data-act=saveProfile]');
 assert(await p.evaluate(()=>PROGRAMS.slice(0,7).join()==='p3,pl3,lg3,u1,l1,u2,l2'&&ui.day==='p3'&&PROGRAMS.length===7+S.customs.length),'switching back to male restores the standard programs');
