@@ -235,9 +235,9 @@ const DAYS = {
     {g:'Пресс', sets:3, reps:[12,15], opts:['crunch_b','cable_crunch'], pool:'abs'}
   ]},
   pl3: { title:'Pull', sub:'Спина, задние дельты, бицепс, пресс', slots:[
+    {g:'Становая тяга', sets:3, reps:[5,8], opts:['deadlift','sumo_dl'], pool:'hinge'},
     {g:'Спина — вертикальная тяга', sets:3, reps:[8,12], opts:['lat_pd','pullup'], pool:'back_v'},
     {g:'Спина — горизонтальная тяга', sets:3, reps:[8,10], opts:['cable_row','bb_row'], pool:'back_h'},
-    {g:'Трапеции — шраги', sets:3, reps:[8,12], opts:['shrug_db','shrug_bb'], pool:'traps'},
     {g:'Задние дельты', sets:3, reps:[12,15], opts:['rear_mach','rear_db'], pool:'delt_rear'},
     {g:'Бицепс', sets:3, reps:[10,12], opts:['bb_curl','db_curl'], pool:'biceps'},
     {g:'Пресс', sets:3, reps:[12,15], opts:['cable_crunch','crunch_m'], pool:'abs'}
